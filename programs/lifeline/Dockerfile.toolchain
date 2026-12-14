@@ -1,0 +1,12 @@
+FROM rust:1.91-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends curl pkg-config libssl-dev libudev-dev build-essential git ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN sh -c "$(curl -sSfL https://release.anza.xyz/v2.3.13/install)" || true
+ENV PATH="/root/.local/share/solana/install/active_release/bin:${PATH}"
+RUN sh -c "$(curl -sSfL https://release.anza.xyz/v4.1.2/install)" || true
+RUN solana --version
+RUN cargo install --git https://github.com/solana-foundation/anchor avm --locked --force
+RUN avm install 1.2.2 && avm use 1.2.2 && anchor --version
+RUN cargo build-sbf --version || true
+WORKDIR /work
+# Host toolchain new enough for litesvm/agave 4.4 test dependencies (SBF builds use platform-tools rustc).
+RUN rustup toolchain install 1.100.1 --profile minimal && rustup default 1.100.1 && rustc --version

@@ -1,0 +1,123 @@
+{
+  "generator": "programs/lifeline/tests/suite/t_golden.rs (Rust, cargo test -p lifeline)",
+  "genesis_hash": {
+    "base58": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+    "hex": "ce59db5080fc2c6d3bcf7ca90712d3c2e5e6c28f27f0dfbb9953bdb0894c03ab"
+  },
+  "note": "Fixed inputs; byte layouts per docs/CONTRACTS.md 3.1/3.2. Integers little-endian. Pubkeys given as base58 and hex. vault = Vault PDA [\"vault\", 0]; policy = Policy PDA [\"policy\", quote_id] under program_id.",
+  "pdas": {
+    "book_seq0": {
+      "base58": "5bBCarCBG7Ur3XpesDxBMjcTMyYrNhNg7pQJ9nDPFPsM",
+      "hex": "4430072fa5c8e5d4619edba12eb2495928f8a781ef331fb077135430caf30dd0"
+    },
+    "config": {
+      "base58": "62eDFspR2pafArzCxSfAtzuVEBfZcrKWfAbVv8Chh4nm",
+      "hex": "4ab617254f3950e122a18b018e71be5b3bbb58e3736604628eb8a1258a824caa"
+    },
+    "exposure_tier0_token_mint": {
+      "base58": "1RyQqsa5EFCA6CUaE39Ck8K444znq94QiXfW1pjGfwh",
+      "hex": "001c3c92c112d42d611490bed10825231f867adfabb3fe5f03ad4e650ebef394"
+    },
+    "policy_for_quote_id": {
+      "base58": "9p4D6XBfGtiiS3T2yK5k2sCQ6Jm6nUQzT8ugyHdDSfK8",
+      "hex": "82eb6bdd17a03393ba26a89b608b4992e93a081478c6eae8daa4fff36e38c79b"
+    },
+    "vault_tier0": {
+      "base58": "gtJoMihP9guQTbaSePaR58zQksfcCm7nKRvL5ihFwjL",
+      "hex": "0a37aa183e5a2615ec8d3e103b347868bd5e80ca278d3464995bc0fae56ed3ff"
+    },
+    "vault_tier1": {
+      "base58": "Cq5doufTBhnLdr5rbxrKTFVEJPbeWJ1MyHMoJcoxcF1N",
+      "hex": "afc1ace87e8b508ba23b2c960c23377e99709f659f4e1c75de681fddf57ebff5"
+    },
+    "vault_usdc_tier0": {
+      "base58": "6HhANeYzxsgGMxttcKwC733bwo69D5asA2Ynfj7Fh44f",
+      "hex": "4e9123718ae68756c46579d8fb4afdc9190b73bf9da2c296ef7853b256706ba0"
+    }
+  },
+  "program_id": {
+    "base58": "FqqS8sjGb2Durn8z1z115DK4AzD9RuScwjZM4axdU2T2",
+    "hex": "dc864274ec8b8201d02cc143bc8505fc17769890eda2128eb52513fc01c63aa1"
+  },
+  "quote_v1": {
+    "hex": "4c4946454c494e455f51554f54455f5631dc864274ec8b8201d02cc143bc8505fc17769890eda2128eb52513fc01c63aa1ce59db5080fc2c6d3bcf7ca90712d3c2e5e6c28f27f0dfbb9953bdb0894c03ab019b1f2e3d4c7a5b8c6d9e0f1a2b3c4d111111111111111111111111111111111111111111111111111111111111111122222222222222222222222222222222222222222222222222222222222222220a37aa183e5a2615ec8d3e103b347868bd5e80ca278d3464995bc0fae56ed3ff80b2e60e00000000f0267000000000008051010080311f6b00000000da311f6b0000000033333333333333333333333333333333333333333333333333333333333333330103020100",
+    "inputs": {
+      "buyer": {
+        "base58": "29d2S7vB453rNYFdR5Ycwt7y9haRT5fwVwL9zTmBhfV2",
+        "hex": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "cover_usdc": 250000000,
+      "expires_at": 1797206490,
+      "flags": 1,
+      "issued_at": 1797206400,
+      "model_version": 66051,
+      "model_version_semver": "1.2.3",
+      "premium_usdc": 7350000,
+      "quote_id": "019b1f2e3d4c7a5b8c6d9e0f1a2b3c4d",
+      "terms_commit": "3333333333333333333333333333333333333333333333333333333333333333",
+      "token_mint": {
+        "base58": "3JF3sEqM796hk5WFqA6EtmEwJQ9quALszsfJyvXNQKy3",
+        "hex": "2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      "vault": {
+        "base58": "gtJoMihP9guQTbaSePaR58zQksfcCm7nKRvL5ihFwjL",
+        "hex": "0a37aa183e5a2615ec8d3e103b347868bd5e80ca278d3464995bc0fae56ed3ff"
+      },
+      "window_secs": 86400
+    },
+    "len": 266
+  },
+  "verdict_v1": [
+    {
+      "hex": "4c4946454c494e455f564552444943545f5631dc864274ec8b8201d02cc143bc8505fc17769890eda2128eb52513fc01c63aa1ce59db5080fc2c6d3bcf7ca90712d3c2e5e6c28f27f0dfbb9953bdb0894c03ab82eb6bdd17a03393ba26a89b608b4992e93a081478c6eae8daa4fff36e38c79b01000000000100903f1f6b000000004444444444444444444444444444444444444444444444444444444444444444",
+      "inputs": {
+        "code": 0,
+        "decided_at": 1797210000,
+        "evidence_commit": "4444444444444444444444444444444444444444444444444444444444444444",
+        "policy": {
+          "base58": "9p4D6XBfGtiiS3T2yK5k2sCQ6Jm6nUQzT8ugyHdDSfK8",
+          "hex": "82eb6bdd17a03393ba26a89b608b4992e93a081478c6eae8daa4fff36e38c79b"
+        },
+        "rule_version": 65536,
+        "rule_version_semver": "1.0.0",
+        "verdict": 1
+      },
+      "len": 162,
+      "name": "payout"
+    },
+    {
+      "hex": "4c4946454c494e455f564552444943545f5631dc864274ec8b8201d02cc143bc8505fc17769890eda2128eb52513fc01c63aa1ce59db5080fc2c6d3bcf7ca90712d3c2e5e6c28f27f0dfbb9953bdb0894c03ab82eb6bdd17a03393ba26a89b608b4992e93a081478c6eae8daa4fff36e38c79b03c90000000100903f1f6b000000004444444444444444444444444444444444444444444444444444444444444444",
+      "inputs": {
+        "code": 201,
+        "decided_at": 1797210000,
+        "evidence_commit": "4444444444444444444444444444444444444444444444444444444444444444",
+        "policy": {
+          "base58": "9p4D6XBfGtiiS3T2yK5k2sCQ6Jm6nUQzT8ugyHdDSfK8",
+          "hex": "82eb6bdd17a03393ba26a89b608b4992e93a081478c6eae8daa4fff36e38c79b"
+        },
+        "rule_version": 65536,
+        "rule_version_semver": "1.0.0",
+        "verdict": 3
+      },
+      "len": 162,
+      "name": "refuse_201"
+    },
+    {
+      "hex": "4c4946454c494e455f564552444943545f5631dc864274ec8b8201d02cc143bc8505fc17769890eda2128eb52513fc01c63aa1ce59db5080fc2c6d3bcf7ca90712d3c2e5e6c28f27f0dfbb9953bdb0894c03ab82eb6bdd17a03393ba26a89b608b4992e93a081478c6eae8daa4fff36e38c79b020000000001003c83206b000000004444444444444444444444444444444444444444444444444444444444444444",
+      "inputs": {
+        "code": 0,
+        "decided_at": 1797292860,
+        "evidence_commit": "4444444444444444444444444444444444444444444444444444444444444444",
+        "policy": {
+          "base58": "9p4D6XBfGtiiS3T2yK5k2sCQ6Jm6nUQzT8ugyHdDSfK8",
+          "hex": "82eb6bdd17a03393ba26a89b608b4992e93a081478c6eae8daa4fff36e38c79b"
+        },
+        "rule_version": 65536,
+        "rule_version_semver": "1.0.0",
+        "verdict": 2
+      },
+      "len": 162,
+      "name": "no_event"
+    }
+  ]
+}

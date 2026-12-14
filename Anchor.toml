@@ -1,0 +1,16 @@
+[toolchain]
+anchor_version = "1.2.2"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+lifeline = "FqqS8sjGb2Durn8z1z115DK4AzD9RuScwjZM4axdU2T2"
+
+[programs.devnet]
+lifeline = "FqqS8sjGb2Durn8z1z115DK4AzD9RuScwjZM4axdU2T2"
+
+[provider]
+cluster = "devnet"
+wallet = "keys/admin.json"

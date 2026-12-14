@@ -1,0 +1,223 @@
+{
+ "units": 5329,
+ "pool_days": 4423.458333333333,
+ "pools": 541,
+ "events": 28,
+ "units_with_event": 28,
+ "pred_events": 16.342993522705743,
+ "pred_events_baseline": 20.8873975468837,
+ "brier": 0.005214907516058853,
+ "brier_baseline": 0.005230034323909934,
+ "brier_skill": 0.0028922960948700727,
+ "loglik": -176.00537175327153,
+ "loglik_baseline": -178.7164842464607,
+ "loglik_gain": 2.7111124931891766,
+ "reliability": [
+  {
+   "pred_mean": 0.0005069029694467121,
+   "pred_min": 7.041093653359365e-05,
+   "pred_max": 0.0007725167407426348,
+   "units": 1066,
+   "events": 3,
+   "obs": 0.0028142589118198874,
+   "obs_lo": 0.0009575362129556992,
+   "obs_hi": 0.008241582609868167
+  },
+  {
+   "pred_mean": 0.0009634318855528829,
+   "pred_min": 0.0007725167407426348,
+   "pred_max": 0.00155016806833419,
+   "units": 1066,
+   "events": 3,
+   "obs": 0.0028142589118198874,
+   "obs_lo": 0.0009575362129556992,
+   "obs_hi": 0.008241582609868167
+  },
+  {
+   "pred_mean": 0.001715145864588955,
+   "pred_min": 0.00155016806833419,
+   "pred_max": 0.001853037687110981,
+   "units": 1066,
+   "events": 5,
+   "obs": 0.004690431519699813,
+   "obs_lo": 0.002005056491437538,
+   "obs_hi": 0.010932933581111522
+  },
+  {
+   "pred_mean": 0.002900578220523551,
+   "pred_min": 0.001853037687110981,
+   "pred_max": 0.004903145035964895,
+   "units": 1066,
+   "events": 4,
+   "obs": 0.00375234521575985,
+   "obs_lo": 0.0014601283870797092,
+   "obs_hi": 0.009608426060606752
+  },
+  {
+   "pred_mean": 0.009259259800323952,
+   "pred_min": 0.004903145035964895,
+   "pred_max": 0.018356675709827908,
+   "units": 1065,
+   "events": 13,
+   "obs": 0.012206572769953052,
+   "obs_lo": 0.007147243201464746,
+   "obs_hi": 0.020772328791242124
+  }
+ ],
+ "cells": [
+  {
+   "cell": "7-14d | $1k-10k",
+   "pool_days": 391.04166666666663,
+   "pools": 178,
+   "pred_events": 4.82321277788348,
+   "pred_lo": 1,
+   "pred_hi": 10,
+   "events": 5,
+   "inside": true
+  },
+  {
+   "cell": "7-14d | $10k-100k",
+   "pool_days": 164.0,
+   "pools": 64,
+   "pred_events": 2.2942080120595,
+   "pred_lo": 0,
+   "pred_hi": 6,
+   "events": 5,
+   "inside": true
+  },
+  {
+   "cell": "7-14d | $100k+",
+   "pool_days": 55.16666666666667,
+   "pools": 17,
+   "pred_events": 1.0126766099921727,
+   "pred_lo": 0,
+   "pred_hi": 3,
+   "events": 0,
+   "inside": true
+  },
+  {
+   "cell": "14-30d | $1k-10k",
+   "pool_days": 520.7916666666666,
+   "pools": 134,
+   "pred_events": 2.621987819003513,
+   "pred_lo": 0,
+   "pred_hi": 6,
+   "events": 4,
+   "inside": true
+  },
+  {
+   "cell": "14-30d | $10k-100k",
+   "pool_days": 173.375,
+   "pools": 48,
+   "pred_events": 0.8500827706104064,
+   "pred_lo": 0,
+   "pred_hi": 3,
+   "events": 2,
+   "inside": true
+  },
+  {
+   "cell": "14-30d | $100k+",
+   "pool_days": 80.0,
+   "pools": 10,
+   "pred_events": 0.28337725901014515,
+   "pred_lo": 0,
+   "pred_hi": 2,
+   "events": 1,
+   "inside": true
+  },
+  {
+   "cell": "30-90d | $1k-10k",
+   "pool_days": 1077.7083333333335,
+   "pools": 181,
+   "pred_events": 1.8197049791271114,
+   "pred_lo": 0,
+   "pred_hi": 5,
+   "events": 5,
+   "inside": true
+  },
+  {
+   "cell": "30-90d | $10k-100k",
+   "pool_days": 403.29166666666663,
+   "pools": 62,
+   "pred_events": 0.9334521722339668,
+   "pred_lo": 0,
+   "pred_hi": 3,
+   "events": 2,
+   "inside": true
+  },
+  {
+   "cell": "30-90d | $100k+",
+   "pool_days": 277.3333333333333,
+   "pools": 28,
+   "pred_events": 0.19566926879826027,
+   "pred_lo": 0,
+   "pred_hi": 1,
+   "events": 1,
+   "inside": true
+  },
+  {
+   "cell": "90d+ | $1k-10k",
+   "pool_days": 503.16666666666663,
+   "pools": 83,
+   "pred_events": 0.9323867962313591,
+   "pred_lo": 0,
+   "pred_hi": 3,
+   "events": 2,
+   "inside": true
+  },
+  {
+   "cell": "90d+ | $10k-100k",
+   "pool_days": 208.58333333333334,
+   "pools": 30,
+   "pred_events": 0.1339103912876458,
+   "pred_lo": 0,
+   "pred_hi": 1,
+   "events": 0,
+   "inside": true
+  },
+  {
+   "cell": "90d+ | $100k+",
+   "pool_days": 569.0,
+   "pools": 28,
+   "pred_events": 0.4423246664681834,
+   "pred_lo": 0,
+   "pred_hi": 2,
+   "events": 1,
+   "inside": true
+  }
+ ],
+ "book": {
+  "policies": 5329,
+  "refused": 0,
+  "payouts": 25,
+  "premium_usdc": 4571.3,
+  "payout_usdc": 2500.0,
+  "fee_usdc": 457.13,
+  "loss_ratio": 0.5468903812919739,
+  "loss_ratio_vault": 0.6076559792133043,
+  "underwriter_pnl_usdc": 1614.17,
+  "loss_ratio_p5_p50_p95": [
+   0.37745509387790904,
+   0.5459685753645673,
+   0.7349064633637282
+  ],
+  "p_loss_ratio_gt_1": 0.0
+ },
+ "book_baseline": {
+  "policies": 5329,
+  "refused": 0,
+  "payouts": 25,
+  "premium_usdc": 4209.91,
+  "payout_usdc": 2500.0,
+  "fee_usdc": 420.991,
+  "loss_ratio": 0.5938369228795864,
+  "loss_ratio_vault": 0.6598188031995406,
+  "underwriter_pnl_usdc": 1288.919,
+  "loss_ratio_p5_p50_p95": [
+   0.40795556637235664,
+   0.5934865743186473,
+   0.8054042289849148
+  ],
+  "p_loss_ratio_gt_1": 0.002
+ }
+}

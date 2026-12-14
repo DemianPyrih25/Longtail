@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% set sym = (q.symbol if q and q.symbol else ((pol.mint if pol else q.mint) | short(5))) %}
+{% block title %}Lifeline · Policy {{ (pol.policy_pda or pol.quote_id) | short if pol else ident | short }} · {{ status }}{% endblock %}
+{% block head %}
+<style>
+  .pol-hero { display: grid; grid-template-columns: 1fr 400px; gap: 40px; align-items: center; padding: 56px 0 40px; }
+  @media (max-width: 1040px) { .pol-hero { grid-template-columns: 1fr; } }
+  .status-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 22px; }
+  .status-row .chip { opacity: .45; }
+  .status-row .chip.on { opacity: 1; }
+  .side-card { padding: 26px 26px 22px; }
+  .clock { width: 300px; height: 300px; margin: 0 auto; position: relative; }
+  .clock svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .clock .c { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 8px; }
+  .clock .t { font: 400 50px/1 var(--display); letter-spacing: -1px; }
+  .clock .s { font: 400 11px/1.5 var(--mono); color: var(--dim); }
+  .chart-foot { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; padding: 18px 24px 22px; border-top: 1px solid var(--line); }
+  .chart-foot .n { font: 400 13px/1 var(--mono); } .chart-foot .l { font-size: 11px; color: var(--dim); margin-top: 7px; }
+  @media (max-width: 720px) { .chart-foot { grid-template-columns: 1fr 1fr; } .clock { width: 240px; height: 240px; } .clock .t { font-size: 40px; } }
+  .ev-wallets { display: grid; gap: 3px; font: 400 11px/1.4 var(--mono); }
+  .ev-wallets a { color: var(--muted); } .ev-wallets a:hover { color: var(--text); }
+  .row-3 { display: grid; grid-template-columns: 1fr 1.3fr; gap: 24px; margin-top: 24px; }
+  @media (max-width: 980px) { .row-3 { grid-template-columns: 1fr; } }
+  .verdict-big { font: 500 46px/1 var(--display); letter-spacing: -1.4px; margin: 8px 0 6px; }
+  .sellers { display: grid; gap: 6px; margin-top: 8px; }
+  .seller { display: grid; grid-template-columns: 1fr auto; gap: 10px; font: 400 11px/1.3 var(--mono); color: var(--muted); }
+  .seller .bar { grid-column: 1 / -1; height: 3px; background: rgba(236,234,228,.07); border-radius: 2px; }
+  .seller .bar span { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+</style>
+{% endblock %}
+{% block body %}
+<div class="wrap">
+  <header class="pol-hero">
+    <div>
+      <div class="eyebrow">Policy {{ (pol.policy_pda or pol.quote_id) | short if pol else ident | short }} · {{ sym }}
+        {% if replay %}<span class="chip replay" title="Real onchain policy that judges a historical 24 h window with the same rules; excluded from live statistics">REPLAY</span>{% endif %}
+        {% if house %}<span class="chip slate" title="Shadow quote on a real eligible token, never bought, settled offchain by the same resolver">HOUSE · shadow</span>{% endif %}
+      </div>
+      {% if chips %}
+      <div class="status-row" id="status-row">
+        {% for c in chips %}
+          {% set cls = {'PAYOUT':'good','CLAIMED':'good','NO_EVENT':'slate','REFUSE':'bad','DELAY':'delay','EXPIRED':'slate','ACTIVE':''}[c] %}
+          <span class="chip {{ cls }} {{ 'on' if c == status or (finalized and c == 'EXPIRED') else '' }}">{{ c }}{% if c == status and c == 'REFUSE' and pol.verdict_code %} · {{ pol.verdict_code }}{% endif %}{% if c == status and c == 'DELAY' and verdicts %} · {{ verdicts[-1].code }}{% endif %}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <h1 id="headline">{{ headline }}</h1>
+      <p class="lede">{{ sub }}</p>
+      {% if pol %}
+      <div class="mini-stats">
+        <div><div class="n">{{ pol.cover_usdc | usd }}</div><div class="l">cover · test USDC</div></div>
+        <div><div class="n">{{ pol.premium_usdc | usd }}</div><div class="l">premium paid</div></div>
+        <div><div class="n">{{ ref_price | price }}</div><div class="l">reference close</div></div>
+        <div><div class="n">{{ low_ppm | times_x }}</div><div class="l">lowest clean close</div></div>
+        <div><div class="n">{{ '%.2f' % (trig_ppm / 1e6) }}×</div><div class="l">price trigger</div></div>
+      </div>
+      {% endif %}
+    </div>
+
+    <aside class="panel raised side-card">
+      {% if not pol %}
+        <div class="dim" style="font-size:12px">Quote {{ q.quote_id | short(6) }}</div>
+        <div class="verdict-big">{{ (q.status or '') | upper }}</div>
+        <div class="kv" style="margin-top:14px">
+          <div class="k">Mint</div><div class="v"><a href="https://explorer.solana.com/address/{{ q.mint }}">{{ q.mint | short(6) }}</a></div>
+          <div class="k">Cover asked</div><div class="v">{{ q.cover_usdc | usd }}</div>
+          {% if q.refusal_code %}<div class="k">Refusal</div><div class="v">{{ q.refusal_code }}</div>{% endif %}
+          <div class="k">Issued</div><div class="v">{{ q.issued_at | ts_utc }}</div>
+        </div>
+        <div style="margin-top:18px"><a class="btn block" href="/protect?mint={{ q.mint }}">Get a fresh quote</a></div>
+      {% elif countdown_to %}
+        <div class="clock" id="clock" data-end="{{ countdown_to }}" data-start="{{ pol.start_ts }}">
+          <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" fill="none" stroke="rgba(236,234,228,.08)" stroke-width="2"/>
+            <circle id="clock-arc" cx="100" cy="100" r="92" fill="none" stroke="#ECEAE4" stroke-opacity=".85" stroke-width="2" stroke-linecap="round" stroke-dasharray="578" stroke-dashoffset="0"/></svg>
+          <div class="c"><div class="s">window closes in</div><div class="t" id="clock-t">--:--:--</div><div class="s" id="clock-s">ends {{ pol.end_ts | ts_utc }}</div></div>
+        </div>
+      {% else %}
+        {% if status == 'PAYOUT' %}<div class="dim" style="font-size:12px">Claimable now</div>
+          <div class="bignum" style="margin:14px 0 8px">{{ pol.cover_usdc | usd }}</div>
+          <div class="muted" style="font-size:13px">test USDC from the {{ pol.tier or '' }} vault to {{ pol.buyer | short }}</div>
+        {% else %}<div class="dim" style="font-size:12px">Verdict</div>
+          <div class="verdict-big {{ 'amber' if status in ('PAYOUT','CLAIMED') else '' }}">{{ pol.verdict or status }}{% if pol.verdict_code %} <span class="mono dim" style="font-size:20px">{{ pol.verdict_code }}</span>{% endif %}</div>
+          {% if verdict_plain %}<div class="muted" style="font-size:13px">{{ verdict_name }} · {{ verdict_plain }}</div>{% endif %}
+        {% endif %}
+        <div class="kv" style="margin-top:18px">
+          <div class="k">Verdict</div><div class="v">{{ pol.verdict or '—' }} · code {{ pol.verdict_code or 0 }}</div>
+          <div class="k">Decided</div><div class="v">{{ pol.decided_at | ts_utc }}</div>
+          <div class="k">Settle tx</div><div class="v">{% if links.settle %}<a href="{{ links.settle }}" target="_blank" rel="noopener">{{ pol.settle_tx | short(5) }}</a>{% else %}{{ 'offchain (house)' if house else '—' }}{% endif %}</div>
+          <div class="k">Premium</div><div class="v">{{ pol.premium_usdc | usd }} · {{ 'kept by the vault' if status in ('NO_EVENT','REFUSE','PAYOUT','CLAIMED') or expired_after_verdict else 'refunded (net)' if status == 'EXPIRED' else 'paid' }}</div>
+        </div>
+        {% for c in checks if c.num == 201 and c.result == 'FIRED' %}
+          <div class="notice bad" style="margin-top:16px"><b>Dominant sellers named in the evidence</b>
+            <div class="sellers">{% for s in c.top_sellers %}<div class="seller"><a href="{{ s.url }}" target="_blank" rel="noopener">{{ s.wallet | short(6) }}</a><span>{{ s.share_ppm | pct_ppm }}</span><div class="bar"><span style="width:{{ (s.share_ppm / 10000) | round(1) }}%"></span></div></div>{% endfor %}</div></div>
+        {% endfor %}
+        {% if claimable %}
+          <button class="btn primary block" id="claim-btn" type="button" style="margin-top:18px" data-ident="{{ pol.policy_pda }}" data-buyer="{{ pol.buyer }}">Claim {{ pol.cover_usdc | usd }} USDC · one signature →</button>
+          <div class="dim" style="font-size:11px;margin-top:8px">Connect the buyer wallet {{ pol.buyer | short }} to claim.</div>
+        {% endif %}
+      {% endif %}
+      {% if pol %}<div style="margin-top:18px"><span class="copy" data-copy="{{ verify_full }}"><span>$ {{ verify_command }}</span></span></div>{% endif %}
+    </aside>
+  </header>
+
+  {% if pol %}
+  <section class="panel">
+    <div class="panel-head">
+      <div><h3>Clean price vs trigger{% if window[0] %} · {{ window[0] | ts_utc('%d %b %H:%M') }} → {{ window[1] | ts_utc('%d %b %H:%M') }}{% endif %}{% if replay %} · REPLAY{% endif %}</h3>
+        <div class="panel-sub">Liquidity-weighted clean hourly close across {{ (ev.terms.pools | length ~ ' pool(s)') if ev and ev.terms else 'the covered pools' }}, as a multiple of the reference close{% if ref_price %} {{ ref_price | price }}{% endif %}.</div></div>
+      <div class="legend"><span><i></i>clean close</span><span><i class="ref"></i>reference</span><span><i class="trig"></i>trigger {{ '%.2f' % (trig_ppm / 1e6) }}×</span></div>
+    </div>
+    <div class="panel-body" style="padding-top:12px">
+      {% if price_svg %}<div class="chart-scroll">{{ price_svg }}</div>{% else %}
+        <div class="notice">No hourly evidence published yet. {% if status in ('ACTIVE','DELAY') %}Fair Settle checks a live policy every 30 minutes inside its window; the chart appears with the first check.{% endif %}</div>
+      {% endif %}
+    </div>
+    {% if ev %}
+    {% set s = ev.series or {} %}
+    <div class="chart-foot">
+      <div><div class="n">{{ (s.traded or []) | select | list | length }} traded hours</div><div class="l">of {{ (s.boundaries or []) | length }} hourly closes</div></div>
+      <div><div class="n">{{ (s.removed_prints or []) | length }} bad prints</div><div class="l">replaced by the previous close</div></div>
+      <div><div class="n">{{ episodes | length }} trigger episode(s)</div><div class="l">{% for e in episodes %}{{ e.kind }} · {{ e.outcome }}{% if e.code %} {{ e.code }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% if not episodes %}none fired{% endif %}</div></div>
+      <div><div class="n">CoinGecko API · hourly OHLCV</div><div class="l">trades and holders · reserves via RPC</div></div>
+    </div>
+    {% endif %}
+  </section>
+
+  <div class="row-3">
+    <section class="panel">
+      <div class="panel-head"><div><h3>Main-pool reserve vs −{{ (drain_ppm / 10000) | int }}% trigger</h3><div class="panel-sub">Quote-side reserve of the main pools, sampled from RPC.</div></div>
+        <span class="chip {{ 'good' if liq.status == 'ok' else 'delay' }}">{{ liq.status or 'no data' }}</span></div>
+      <div class="panel-body">
+        {% if reserve_svg %}
+          <div class="chart-scroll">{{ reserve_svg }}</div>
+          <div class="kv" style="margin-top:12px"><div class="k">Reserve now</div><div class="v">{{ reserve_now_ppm | pct_ppm }} of baseline</div>
+            <div class="k">Samples</div><div class="v">{{ liq.sample_count }}{% if liq.max_gap_s %} · max gap {{ (liq.max_gap_s / 60) | round(0) | int }} min{% endif %}</div></div>
+        {% elif replay %}
+          <div class="notice">Not established for a REPLAY: there are no historical reserve readings for a past window, so only the price trigger can decide it (note 503).</div>
+        {% else %}
+          <div class="notice">{% if liq.status %}Liquidity status <b>{{ liq.status }}</b>, {{ liq.sample_count or 0 }} sample(s).{% else %}No reserve evidence yet.{% endif %}
+            The settler samples the main pools every 5 minutes; a drain of {{ (drain_ppm / 10000) | int }}% confirmed by two samples at least 5 minutes apart triggers.</div>
+        {% endif %}
+        <div class="kv" style="margin-top:18px">
+          <div class="k">Main pool(s)</div><div class="v">{% for p in liq.main_pools or [] %}<a href="https://explorer.solana.com/address/{{ p }}" target="_blank" rel="noopener">{{ p | short(5) }}</a>{% if not loop.last %}, {% endif %}{% else %}—{% endfor %}</div>
+          <div class="k">Liquidity status</div><div class="v">{{ liq.status or '—' }}</div>
+          <div class="k">Reserve samples</div><div class="v">{{ liq.sample_count or 0 }}{% if not replay %} · every 5 min{% endif %}</div>
+          <div class="k">Trigger</div><div class="v">reserve ≤ {{ 100 - (drain_ppm / 10000) | int }}% of baseline, 2 samples ≥ 5 min apart</div>
+          {% for pool, src in (liq.baseline_source or {}).items() %}<div class="k">Baseline {{ pool | short(4) }}</div><div class="v">{{ src }}</div>{% endfor %}
+        </div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h3>Onchain facts</h3><span class="badge">{{ cluster }}</span></div>
+      <div class="panel-body" style="padding-top:8px;padding-bottom:8px">
+        <div class="kv">
+          <div class="k">Policy PDA</div><div class="v">{% if links.policy %}<a href="{{ links.policy }}" target="_blank" rel="noopener">{{ pol.policy_pda | short(6) }}</a>{% else %}house key {{ pol.policy | short(6) }}{% endif %}</div>
+          <div class="k">Buy tx</div><div class="v">{% if links.buy %}<a href="{{ links.buy }}" target="_blank" rel="noopener">{{ pol.buy_tx | short(6) }}</a>{% else %}—{% endif %}</div>
+          <div class="k">Settle tx</div><div class="v">{% if links.settle %}<a href="{{ links.settle }}" target="_blank" rel="noopener">{{ pol.settle_tx | short(6) }}</a>{% else %}—{% endif %}</div>
+          <div class="k">Quote id</div><div class="v">{{ pol.quote_id }}</div>
+          <div class="k">Covered mint (mainnet)</div><div class="v"><a href="{{ links.mint }}" target="_blank" rel="noopener">{{ pol.mint | short(6) }}</a></div>
+          <div class="k">Buyer</div><div class="v"><a href="{{ links.buyer }}" target="_blank" rel="noopener">{{ pol.buyer | short(6) }}</a></div>
+          <div class="k">Vault</div><div class="v">{% if links.vault %}<a href="{{ links.vault }}" target="_blank" rel="noopener">{{ pol.tier }} · {{ pol.vault | short(5) }}</a>{% endif %}</div>
+          <div class="k">Window</div><div class="v">{{ pol.start_ts | ts_utc('%d %b %H:%M') }} → {{ pol.end_ts | ts_utc('%d %b %H:%M') }}</div>
+          {% if replay and window[0] %}<div class="k">Judged window (REPLAY)</div><div class="v">{{ window[0] | ts_utc('%d %b %H:%M') }} → {{ window[1] | ts_utc('%d %b %H:%M') }}</div>{% endif %}
+          <div class="k">Terms commit</div><div class="v" title="{{ pol.terms_commit }}">sha256 {{ (pol.terms_commit or '') | short(6) }}{% if pv.terms %} · {{ 'matches' if pv.terms.matches_commit else 'MISMATCH' }}{% else %} · revealed after the verdict{% endif %}</div>
+          <div class="k">Evidence commit</div><div class="v" title="{{ pol.evidence_commit }}">{{ (pol.evidence_commit or '—') | short(6) }}</div>
+          <div class="k">Model / rules</div><div class="v">model {{ q.model_version }} · rules {{ pol.rule_version or (ev.rule_version if ev else '—') }}</div>
+        </div>
+      </div>
+      <div class="panel-foot"><span>No CoinGecko data is written onchain: only hashes of our own terms and evidence.</span></div>
+    </section>
+  </div>
+
+  <section class="panel" style="margin-top:24px">
+    <div class="panel-head">
+      <div><h3>Verdict and evidence{% if replay %} · REPLAY{% endif %}</h3>
+        <div class="panel-sub">{% if checks %}Five checks ran on the trigger. Each names the wallets and transactions it used (mainnet).{% else %}The checks run when a trigger fires or the window ends.{% endif %}</div></div>
+      <div class="chips">{% if replay %}<span class="chip replay">REPLAY</span>{% endif %}{% if pol.verdict %}<span class="chip {{ {'PAYOUT':'good','NO_EVENT':'slate','REFUSE':'bad'}.get(pol.verdict, '') }}">{{ pol.verdict }}{% if pol.verdict_code %} · {{ pol.verdict_code }}{% endif %}</span>{% elif verdicts %}<span class="chip delay">{{ verdicts[-1].verdict }} {{ verdicts[-1].code or '' }}</span>{% else %}<span class="chip">PENDING</span>{% endif %}</div>
+    </div>
+    {% if checks %}
+    <div class="scroll-x"><table class="table">
+      <thead><tr><th>Check</th><th>Rule</th><th>Measured</th><th>Result</th><th>Evidence</th></tr></thead>
+      <tbody>
+      {% for c in checks %}
+        <tr>
+          <td class="code">{{ c.short }}<small>{{ c.num }} {{ c.code }}</small></td>
+          <td class="muted" style="max-width:300px">{{ c.rule }}</td>
+          <td class="mono" style="font-size:12px;max-width:300px">{{ c.measured }}</td>
+          <td><span class="chip {{ c.cls }}">{{ c.result }}</span></td>
+          <td><div class="ev-wallets">
+            {% for w, url in c.wallets[:4] %}<a href="{{ url }}" target="_blank" rel="noopener" title="{{ w }}">wallet {{ w | short(5) }}</a>{% endfor %}
+            {% for t, url in c.tx_sigs[:3] %}<a href="{{ url }}" target="_blank" rel="noopener" title="{{ t }}">tx {{ t | short(5) }}</a>{% endfor %}
+            {% if not c.wallets and not c.tx_sigs %}<span class="dim">—</span>{% endif %}
+          </div></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}
+      <div class="panel-body"><div class="notice">{% if verdicts %}Latest check: {{ verdicts[-1].verdict }} {{ verdicts[-1].code or '' }} at {{ verdicts[-1].decided_at | ts_utc }}{% if verdicts[-1].code_text %}: {{ verdicts[-1].code_text }}{% endif %}{% else %}No check has run yet.{% endif %}</div></div>
+    {% endif %}
+    {% if notes %}
+    <div class="panel-body" style="border-top:1px solid var(--line)">
+      <div class="dim" style="font-size:11px;margin-bottom:8px" class="mono">Resolver notes</div>
+      <ul class="muted" style="margin:0;padding-left:18px;font-size:12.5px;display:grid;gap:4px">{% for n in notes %}<li>{{ n }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+    <div class="panel-foot">
+      <span class="mono">verdict {{ pol.verdict or 'pending' }} · code {{ pol.verdict_code or 0 }} · rules {{ pol.rule_version or '—' }} · signed by settler {{ settler_pubkey | short }} · evidence {{ (pol.evidence_commit or '—') | short(5) }} · decided {{ pol.decided_at | ts_utc }}</span>
+      <span class="cg">Data by CoinGecko API</span>
+    </div>
+  </section>
+
+  <div class="row-3" style="grid-template-columns:1.3fr 1fr">
+    <section class="term">
+      <div class="term-head"><i></i><i></i><i></i><span style="margin-left:6px">re-run Fair Settle with your own data access</span></div>
+      <div class="term-body"><b>$ {{ verify_full }}</b>
+policy    {{ pol.policy_pda or pol.policy }}
+status    {{ status }}{% if replay %} (REPLAY){% endif %}
+verdict   {{ pol.verdict or 'pending' }} · code {{ pol.verdict_code or 0 }}
+evidence  {{ pol.evidence_commit or '—' }}
+checks    onchain account, terms_commit, evidence, verdict, code, evidence_commit</div>
+      <div style="padding:0 16px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <span class="copy" data-copy="{{ verify_full }}"><span>$ {{ verify_command }}</span></span>
+        <span class="dim" style="font-family:var(--sans);font-size:12px">Uses your own CoinGecko API key and RPC; exit 0 means MATCH.{% if cluster != 'devnet' %} Add <span class="mono">--api {{ api_base }}</span> to read this backend.{% endif %}</span>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h3>Settler attempts</h3><span class="mono dim" style="font-size:11px">{{ verdicts | length }} signed</span></div>
+      <div class="scroll-x"><table class="table">
+        <thead><tr><th>#</th><th>Verdict</th><th>Decided</th><th>Posted</th></tr></thead>
+        <tbody>
+        {% for v in verdicts %}
+          <tr><td class="mono">{{ v.attempt }}</td><td><span class="chip {{ {'PAYOUT':'good','NO_EVENT':'slate','REFUSE':'bad','DELAY':'delay'}.get(v.verdict, '') }}">{{ v.verdict }}{% if v.code %} {{ v.code }}{% endif %}</span></td>
+            <td class="mono" style="font-size:12px">{{ v.decided_at | ts_utc('%d %b %H:%M') }}</td>
+            <td class="mono" style="font-size:12px">{% if v.tx_sig %}<a href="https://explorer.solana.com/tx/{{ v.tx_sig }}{{ explorer_suffix }}" target="_blank" rel="noopener">{{ v.tx_sig | short(4) }}</a>{% elif v.verdict == 'DELAY' %}never posted{% else %}{{ 'offchain' if house else 'pending' }}{% endif %}</td></tr>
+        {% else %}
+          <tr><td colspan="4" class="dim">No verdict signed yet.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </section>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.POLICY = {{ {"ident": ident, "status": status, "verdict": pol.verdict if pol else None, "claimable": claimable or false} | tojson }};</script>
+{% if claimable %}<script src="/static/vendor/solana-web3-1.98.0.iife.min.js" defer></script>{% endif %}
+<script src="/static/js/policy.js" defer></script>
+{% endblock %}

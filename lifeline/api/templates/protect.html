@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% block title %}Lifeline · Protect a token{% endblock %}
+{% block head %}
+<style>
+  .protect-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
+  .protect-head > div:first-child { flex: 1 1 640px; max-width: 860px; }
+  .protect-head .lede { max-width: 640px; }
+  .steps { display: flex; align-items: center; gap: 8px; background: rgba(30, 34, 62, .85); border: 1px solid var(--line-soft);
+    border-radius: 999px; padding: 8px 10px; font-size: 13px; color: var(--dim); }
+  .step { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+  .step .n { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line-soft); display: grid; place-items: center; font: 400 10px/1 var(--mono); }
+  .step.done { color: var(--text); } .step.done .n { background: rgba(236,234,228,.12); border-color: transparent; }
+  .step.on { background: rgba(236,234,228,.07); color: var(--text); } .step.on .n { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .steps .sep { width: 18px; height: 1px; background: var(--line-soft); }
+  .protect-main { display: grid; grid-template-columns: 400px 1fr; gap: 24px; align-items: start; }
+  @media (max-width: 1040px) { .protect-main { grid-template-columns: 1fr; } }
+  .tok-head { display: grid; grid-template-columns: 1fr 90px 80px; gap: 12px; padding: 12px 22px 8px; font-size: 11px; color: var(--dim); }
+  .tok-head span:not(:first-child) { text-align: right; }
+  .tok { display: grid; grid-template-columns: 1fr 90px 80px; gap: 12px; align-items: center; padding: 12px 22px; border-top: 1px solid var(--line); cursor: pointer; }
+  .tok:hover { background: rgba(236,234,228,.025); }
+  .tok.sel { background: rgba(214,164,101,.06); box-shadow: inset 0 0 0 1px rgba(214,164,101,.4); }
+  .tok .who { display: flex; gap: 10px; align-items: center; min-width: 0; }
+  .avatar { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 500 12px/1 var(--display);
+    background: rgba(236,234,228,.05); border: 1px solid rgba(236,234,228,.15); color: var(--muted); }
+  .tok.sel .avatar, .avatar.amber { background: rgba(214,164,101,.12); border-color: rgba(214,164,101,.4); color: var(--accent); }
+  .tok .nm { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tok .sub { font: 400 10.5px/1.3 var(--mono); color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tok .amt { text-align: right; font: 400 12px/1 var(--mono); color: var(--muted); }
+  .tok .st { text-align: right; }
+  .empty { padding: 26px 22px; color: var(--dim); font-size: 13px; line-height: 1.6; }
+  .q-head { padding: 26px 28px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 20px; }
+  .q-title { display: flex; align-items: center; gap: 12px; }
+  .q-title h3 { font: 500 24px/1.1 var(--display); letter-spacing: -.5px; }
+  .q-meta { font: 400 11px/1.4 var(--mono); color: var(--dim); margin: 6px 0 12px; word-break: break-all; }
+  .ring { width: 116px; height: 116px; flex: none; position: relative; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring .c { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .ring .t { font: 400 26px/1 var(--mono); }
+  .ring .s { font-size: 10px; color: var(--dim); margin-top: 6px; }
+  .cover-block { padding: 24px 28px; border-bottom: 1px solid var(--line); }
+  .cover-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+  .cover-val { font: 500 38px/1 var(--display); letter-spacing: -1px; margin-top: 8px; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; background: transparent; margin: 22px 0 6px; height: 18px; }
+  input[type=range]::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(to right, var(--accent) var(--fill, 50%), rgba(236,234,228,.1) var(--fill, 50%)); }
+  input[type=range]::-moz-range-track { height: 3px; border-radius: 2px; background: rgba(236,234,228,.1); }
+  input[type=range]::-moz-range-progress { height: 3px; background: var(--accent); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--text); border: 3px solid var(--accent); margin-top: -7.5px; cursor: grab; }
+  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--text); border: 3px solid var(--accent); }
+  .ticks { display: flex; justify-content: space-between; font: 400 10px/1 var(--mono); color: var(--dim); }
+  .prem-block { padding: 26px 28px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1.25fr; gap: 32px; }
+  @media (max-width: 720px) { .prem-block { grid-template-columns: 1fr; } .q-head { flex-direction: column-reverse; } .bignum { font-size: 60px; } }
+  .bd-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); margin-bottom: 10px; gap: 10px; }
+  .bd-bar { display: flex; gap: 2px; height: 5px; margin-bottom: 14px; }
+  .bd-bar span { background: rgba(236,234,228,.75); border-radius: 1px; }
+  .bd-bar span:nth-child(2) { background: rgba(236,234,228,.45); } .bd-bar span:nth-child(3) { background: rgba(236,234,228,.28); }
+  .bd-bar span:nth-child(n+4) { background: rgba(214,164,101,.6); }
+  .bd-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; font-size: 13px; padding: 5px 0; align-items: baseline; }
+  .bd-row .l { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+  .bd-row .l i { width: 7px; height: 7px; background: rgba(236,234,228,.7); flex: none; transform: translateY(-1px); }
+  .bd-row .l small { color: var(--dim); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bd-row .v { font: 400 12px/1 var(--mono); white-space: nowrap; }
+  .bd-total { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 10px; display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  .buy-block { padding: 24px 28px 24px; display: grid; gap: 14px; }
+  .pays { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 720px) { .pays { grid-template-columns: 1fr; } }
+  .pay { background: rgba(236,234,228,.03); border: 1px solid rgba(236,234,228,.08); border-radius: 10px; padding: 11px 12px; font-size: 12.5px; }
+  .pay small { display: block; font: 400 10.5px/1.5 var(--mono); color: var(--dim); margin-top: 4px; }
+  .buy-notes { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--dim); }
+  .progress { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--dim); }
+  .progress .p { display: flex; align-items: center; gap: 6px; } .progress .p i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--line-soft); }
+  .progress .p.done { color: var(--text); } .progress .p.done i { background: rgba(236,234,228,.5); border-color: transparent; }
+  .progress .p.on { color: var(--text); } .progress .p.on i { border: 3px solid var(--accent); }
+  .progress .sep { flex: 1; height: 1px; background: var(--line-soft); }
+  .refusal { padding: 30px 28px; display: grid; gap: 18px; }
+  .refusal h3 { font: 500 30px/1.1 var(--display); letter-spacing: -.8px; }
+  .facts { border: 1px solid var(--line); border-radius: 12px; }
+  .facts > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+  .facts > div:last-child { border-bottom: 0; } .facts .v { font-family: var(--mono); color: var(--text); }
+  .placeholder { padding: 56px 32px; text-align: left; display: grid; gap: 14px; }
+  .placeholder h3 { font: 500 28px/1.15 var(--display); letter-spacing: -.6px; max-width: 520px; }
+  .reasons .r { display: grid; grid-template-columns: 220px 1fr 110px; gap: 20px; padding: 16px 24px; border-top: 1px solid var(--line); align-items: start; }
+  .reasons .r:first-child { border-top: 0; }
+  .reasons .r .n { font-size: 14px; } .reasons .r .n small { display: block; font: 400 11px/1.4 var(--mono); color: var(--dim); margin-top: 3px; }
+  .reasons .r .t { color: var(--muted); font-size: 13px; line-height: 1.6; }
+  .reasons .r .e { text-align: right; font: 400 13px/1 var(--mono); }
+  @media (max-width: 720px) { .reasons .r { grid-template-columns: 1fr auto; } .reasons .r .t { grid-column: 1 / -1; order: 3; } }
+  .terms-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  @media (max-width: 980px) { .terms-strip { grid-template-columns: 1fr; } }
+  .ol { display: grid; gap: 14px; font-size: 13px; color: var(--muted); counter-reset: s; }
+  .ol > div { display: grid; grid-template-columns: 24px 1fr; gap: 8px; }
+  .ol > div::before { counter-increment: s; content: "0" counter(s); font: 400 11px/1.8 var(--mono); color: var(--accent); }
+  .cap-row { margin-bottom: 14px; } .cap-row .top { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 7px; gap: 8px; }
+  .cap-row .top b { font: 400 12px/1 var(--mono); color: var(--text); }
+  .meter { height: 3px; background: rgba(236,234,228,.08); border-radius: 2px; overflow: hidden; } .meter span { display: block; height: 100%; background: rgba(236,234,228,.55); }
+  .preview { display: grid; gap: 8px; padding: 0 22px 18px; }
+  .preview label { font-size: 11px; color: var(--dim); }
+</style>
+{% endblock %}
+{% block body %}
+<div class="wrap">
+  <header class="page-head protect-head">
+    <div>
+      <div class="eyebrow">Protect · 24-hour cover <span class="chip amber tag">{{ cluster }} · test USDC</span></div>
+      <h1>Pick the bag. See the price.</h1>
+      <p class="lede">24-hour cover on a token in your wallet. If its liquidity-weighted clean hourly close falls to 20% of the
+        reference, or its main pool loses 90% of its reserve, you are paid in USDC. Your tokens never move.</p>
+    </div>
+    <div class="steps" id="steps">
+      <div class="step on" data-step="1"><span class="n">1</span>Connect wallet</div><span class="sep"></span>
+      <div class="step" data-step="2"><span class="n">2</span>Pick a token</div><span class="sep"></span>
+      <div class="step" data-step="3"><span class="n">3</span>Sign and buy</div>
+    </div>
+  </header>
+
+  <section class="protect-main">
+    <!-- wallet / token picker -->
+    <div class="panel" id="wallet-panel">
+      <div class="panel-head" style="display:grid;gap:14px;justify-content:stretch;align-items:stretch">
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline">
+          <h3 id="tok-title">Tokens in your wallet</h3>
+          <span class="mono dim" style="font-size:11px" id="tok-count">mainnet</span>
+        </div>
+        <form class="field" id="mint-form" autocomplete="off">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6C7088" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>
+          <input id="mint-input" name="mint" placeholder="Or paste a mint address" value="{{ prefill_mint }}" spellcheck="false" aria-label="Token mint address">
+          <button class="kbd" type="submit">quote</button>
+        </form>
+      </div>
+      <div class="tok-head"><span>Token</span><span>Balance</span><span>Last quote</span></div>
+      <div id="tok-list"><div class="empty">Connect a wallet to list the tokens it holds on Solana mainnet, or paste any mint above.</div></div>
+      <div class="preview hidden" id="preview-box">
+        <label for="preview-input">No wallet extension? Price for any address (read-only, buying needs a wallet)</label>
+        <div class="field"><input id="preview-input" placeholder="Wallet address to price for" spellcheck="false"></div>
+      </div>
+      <div class="panel-foot"><span>Balances read from mainnet RPC · getTokenAccountsByOwner</span><span>mainnet</span></div>
+    </div>
+
+    <!-- quote panel -->
+    <div class="panel raised" id="quote-panel">
+      <div class="placeholder" id="q-empty">
+        <div class="eyebrow" style="margin:0">Signed quote · 90 s</div>
+        <h3>Pick a token to see its price, the reasons behind it, or why we refuse it.</h3>
+        <p class="muted" style="margin:0;max-width:560px">Every quote is priced by the fitted Beta-binomial model from our own crash history, adjusted by
+          live signals, signed with the pricing key and published in the <a class="amber" href="/book">public book</a>, refusals included.</p>
+      </div>
+      <div class="placeholder hidden" id="q-loading"><div class="progress"><span class="spinner"></span> Pricing with live data…</div></div>
+      <div id="q-refused" class="hidden"></div>
+      <div id="q-ok" class="hidden">
+        <div class="q-head">
+          <div style="min-width:0">
+            <div class="q-title"><span class="avatar amber" id="q-avatar">?</span><h3 id="q-sym">—</h3><span class="chip good" id="q-state">QUOTED</span></div>
+            <div class="q-meta" id="q-meta"></div>
+            <div class="chips" id="q-chips"></div>
+          </div>
+          <div class="ring" aria-label="quote expiry">
+            <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(236,234,228,.1)" stroke-width="3"/>
+              <circle id="ring-arc" cx="60" cy="60" r="52" fill="none" stroke="#D6A465" stroke-width="3" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="0"/></svg>
+            <div class="c"><div class="t" id="ring-t">1:30</div><div class="s" id="ring-s">of 90 s</div></div>
+          </div>
+        </div>
+        <div class="cover-block">
+          <div class="cover-top">
+            <div><div class="dim" style="font-size:12px">Cover · 24 hours · paid in USDC</div><div class="cover-val" id="cover-val">$50.00</div></div>
+            <div class="dim" style="font-size:12px;text-align:right" id="cover-note">min ${{ '%.0f' % cover_min }} · max ${{ '{:,.0f}'.format(cover_max) }} per policy</div>
+          </div>
+          <input type="range" id="cover" min="{{ cover_min }}" max="{{ cover_max }}" step="5" value="50" aria-label="Cover amount in USDC">
+          <div class="ticks"><span>${{ '%.0f' % cover_min }}</span><span>$250</span><span>$500</span><span>$750</span><span>Max ${{ '{:,.0f}'.format(cover_max) }}</span></div>
+        </div>
+        <div class="prem-block">
+          <div>
+            <div class="dim" style="font-size:12px">Premium for 24 hours</div>
+            <div class="bignum" id="premium" style="margin:10px 0 12px">—</div>
+            <div class="muted" style="font-size:12px" id="premium-rate"></div>
+          </div>
+          <div>
+            <div class="bd-head"><span id="bd-title">Why this price</span><span class="mono" style="font-size:10.5px">hazard + load + capital + signals + fee</span></div>
+            <div class="bd-bar" id="bd-bar"></div>
+            <div id="bd-rows"></div>
+            <div class="bd-total"><span>Total, rounded up to the cent</span><span class="mono amber" id="bd-total">—</span></div>
+          </div>
+        </div>
+        <div class="buy-block">
+          <div class="pays">
+            <div class="pay">Price trigger<small id="pay-price">clean hourly close ≤ 20% of the reference close</small></div>
+            <div class="pay">Liquidity trigger<small>main-pool reserve ≤ 10% of the reserve at purchase (−90%)</small></div>
+          </div>
+          <div class="notice warn hidden" id="tx-unavail"></div>
+          <div class="progress hidden" id="buy-progress">
+            <span class="p" data-p="quote"><i></i>Quote signed</span><span class="sep"></span>
+            <span class="p" data-p="sign"><i></i>Wallet signature</span><span class="sep"></span>
+            <span class="p" data-p="send"><i></i>Confirmed onchain</span>
+          </div>
+          <button class="btn primary block" id="buy-btn" type="button">Buy cover</button>
+          <div class="buy-notes"><span>Tokens never leave your wallet · quote signed by the pricing key, checked onchain at purchase</span><span class="mono" id="q-id"></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section hidden" id="reasons-section">
+    <div class="grid-2" style="grid-template-columns: 1.7fr 1fr; align-items: start">
+      <div class="panel">
+        <div class="panel-head"><div><h3 id="reasons-title">Why this price, in plain words</h3>
+          <div class="panel-sub">Every factor the model used. Signals can only raise the price or refuse the quote, never lower it.</div></div>
+          <span class="mono dim" style="font-size:11px" id="reasons-model"></span></div>
+        <div class="reasons" id="reasons"></div>
+        <div class="panel-foot"><span>Signals from mainnet RPC and CoinGecko API trades and holders</span><span class="cg">Data by CoinGecko API</span></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><h3>Base hazard comes from history</h3><div class="panel-sub">Model cell of this token, from the fitted crash history.</div></div></div>
+        <div class="panel-body" id="hazard-box"></div>
+        <div class="panel-foot"><span>Calibration and every constant: <a class="amber" href="/proof">/proof</a></span><span class="cg">Data by CoinGecko API</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="terms-strip">
+      <div class="panel"><div class="panel-body">
+        <h3 style="margin-bottom:16px">How this cover is decided</h3>
+        <div class="ol">
+          <div>Fair Settle reads the clean hourly closes of up to 5 pools, weighted by liquidity at purchase, and samples the main-pool reserve every 5 minutes.</div>
+          <div>If a trigger fires, five manipulation checks run: dominant seller, self-dealing, cross-pool, spike-and-revert, anomalous-only.</div>
+          <div>The verdict is signed by the settler key and written onchain. A PAYOUT is claimable at once and never expires.</div>
+        </div>
+        <div style="margin-top:18px"><span class="copy" data-copy="uv run lifeline verify &lt;policy&gt;"><span>$ lifeline verify &lt;policy&gt;</span></span></div>
+      </div></div>
+      <div class="panel"><div class="panel-body" id="vault-box">
+        <h3 style="margin-bottom:16px">Capacity in the vaults</h3>
+        <div class="dim" style="font-size:12px">Reading vaults from {{ cluster }}…</div>
+      </div></div>
+      <div class="panel"><div class="panel-body">
+        <h3 style="margin-bottom:16px">Test USDC for the demo</h3>
+        <p class="muted" style="font-size:13px;margin:0 0 14px">Premiums are paid in test USDC on {{ cluster }}. The faucet mints 1,000 per wallet per 24 h.
+          Network fees need a little {{ cluster }} SOL (<a class="amber" href="https://faucet.solana.com" target="_blank" rel="noopener">faucet.solana.com</a>).</p>
+        <div class="kv" style="margin-bottom:16px">
+          <div class="k">Test USDC</div><div class="v" id="bal-usdc">—</div>
+          <div class="k">SOL for fees</div><div class="v" id="bal-sol">—</div>
+        </div>
+        <button class="btn block" id="faucet-btn" type="button">Get 1,000 test USDC</button>
+      </div></div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.PROTECT = {{ {"codes": codes, "cover_min": cover_min, "cover_max": cover_max, "prefill_mint": prefill_mint} | tojson }};</script>
+<script src="/static/vendor/solana-web3-1.98.0.iife.min.js" defer></script>
+<script src="/static/js/protect.js" defer></script>
+{% endblock %}

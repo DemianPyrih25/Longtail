@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% block title %}Lifeline · Proof · out-of-sample calibration{% endblock %}
+{% block head %}
+<style>
+  .proof-hero { padding: 72px 0 20px; position: relative; }
+  .hero-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 26px; }
+  .hero-chips span { font: 400 11px/1 var(--mono); color: var(--muted); border: 1px solid var(--line-soft); border-radius: 999px; padding: 7px 12px; }
+  .pulse { position: absolute; right: -60px; top: 300px; width: 600px; height: 220px; opacity: .5; pointer-events: none; }
+  .proof-hero h1 { max-width: 760px; }
+  .table.compact td, .table.compact th { padding: 11px 12px; }
+  @media (max-width: 1100px) { .pulse { display: none; } }
+  .score { padding: 24px 26px; border-bottom: 1px solid var(--line); }
+  .score:last-child { border-bottom: 0; }
+  .score .big { display: flex; gap: 22px; align-items: baseline; flex-wrap: wrap; margin: 10px 0 6px; }
+  .score .big .a { font: 500 40px/1 var(--display); letter-spacing: -1px; }
+  .score .big .b { font: 400 26px/1 var(--display); color: var(--dim); }
+  .lab { font: 400 11px/1 var(--mono); }
+  .band { position: relative; height: 34px; margin: 18px 0 6px; }
+  .band .axis { position: absolute; left: 0; right: 0; top: 16px; height: 1px; background: var(--line-soft); }
+  .band .range { position: absolute; top: 8px; height: 16px; border: 1px solid var(--line-soft); background: rgba(236,234,228,.06); border-radius: 3px; }
+  .band .pred { position: absolute; top: 4px; width: 1px; height: 24px; background: var(--text); }
+  .band .real { position: absolute; top: 10px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--accent); }
+  .band-ticks { position: relative; height: 14px; font: 400 10px/1 var(--mono); color: var(--dim); }
+  .band-ticks span { position: absolute; transform: translateX(-50%); }
+  .cellbar { position: relative; height: 14px; min-width: 200px; }
+  .cellbar .axis { position: absolute; left: 0; right: 0; top: 7px; height: 1px; background: var(--line); }
+  .cellbar .range { position: absolute; top: 3px; height: 8px; background: rgba(236,234,228,.1); border: 1px solid rgba(236,234,228,.14); border-radius: 3px; }
+  .cellbar .pred { position: absolute; top: 0; width: 1px; height: 14px; background: var(--muted); }
+  .cellbar .real { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--accent); }
+  .cellbar .real.below { background: transparent; border: 1.5px solid var(--accent); }
+  .split { display: grid; grid-template-columns: 54px 1fr; gap: 10px; font-size: 12.5px; color: var(--muted); padding: 6px 0; }
+  .split .lab { color: var(--dim); padding-top: 2px; }
+  .formula { font: 400 12.5px/1.8 var(--mono); color: var(--muted); white-space: pre; overflow-x: auto; }
+  .limits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  @media (max-width: 980px) { .limits { grid-template-columns: 1fr; } }
+  .limit { border-top: 1px solid var(--line-soft); padding-top: 16px; }
+  .limit h3 { font-size: 14px; margin-bottom: 8px; } .limit p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+</style>
+{% endblock %}
+{% block body %}
+<div class="wrap">
+  <header class="proof-hero">
+    <svg class="pulse" viewBox="0 0 560 220" fill="none" aria-hidden="true">
+      <defs><linearGradient id="pg" x1="0" x2="1"><stop offset="0" stop-color="#D6A465" stop-opacity="0"/><stop offset=".35" stop-color="#D6A465" stop-opacity=".9"/><stop offset="1" stop-color="#D6A465" stop-opacity=".25"/></linearGradient></defs>
+      <path d="M0 150 H120 l14 -10 10 10 H180 l10 -110 12 160 10 -60 H300 l8 -8 8 8 H360 l10 -120 12 170 10 -55 H470 l10 -8 10 8 H560" stroke="url(#pg)" stroke-width="2.2"/>
+    </svg>
+    <div class="eyebrow">Proof · out-of-sample calibration</div>
+    <h1>We fit the model on the past, then scored it on four weeks it never saw.</h1>
+    {% if available %}
+    <p class="lede">Fit on pool-days that ended before {{ split }}. Tested on {{ split }} → {{ test_end }}. Every number on this page is read from the
+      artifacts <span class="mono">scripts/calibrate.py</span> writes; nothing is typed by hand.</p>
+    <div class="beam-line"><span class="beam-node" style="top:-4px"></span></div>
+    <div class="hero-chips"><span>model v{{ mt.model_version }}</span>{% if generated %}<span>generated {{ generated }}</span>{% endif %}{% if data_end %}<span>data end {{ data_end | ts_utc }}</span>{% endif %}</div>
+    {% else %}
+    <p class="lede">The calibration artifacts are not on this server yet (<span class="mono">data/calibration.json</span>, <span class="mono">data/model_train.json</span>).
+      Run <span class="mono">uv run python scripts/calibrate.py</span> to generate them. Nothing is shown until they exist.</p>
+    {% endif %}
+    <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><a class="btn primary" href="/proof.md">Read docs/PROOF.md →</a>
+      <span class="mono dim" style="font-size:12px">&gt;_ uv run python scripts/calibrate.py</span></div>
+  </header>
+
+  {% if available %}
+  <section class="stat-row" style="margin-top:56px">
+    <div><div class="n">{{ summary.pools | num if summary.pools else '—' }}</div><div class="l">pools sampled by creation time</div><div class="s">alive and dead alike</div></div>
+    <div><div class="n">{{ mf.totals.pool_days | num if mf else '—' }}</div><div class="l">long-tail pool-days of exposure</div><div class="s">{{ mf.totals.pools | num if mf else '—' }} qualifying pools</div></div>
+    <div><div class="n">{{ mf.totals.events if mf else '—' }}</div><div class="l">distinct ≥ {{ (consts.EVENT_THRESHOLD * 100) | int }}% crash events</div><div class="s">one crash counted once</div></div>
+    <div><div class="n amber">{{ '%.6f' % cal.brier }}</div><div class="l">Brier per pool-day, test</div><div class="s">naive rate {{ '%.6f' % cal.brier_baseline }}</div></div>
+    <div><div class="n">{{ '%.1f' % (cal.book.loss_ratio * 100) }}%</div><div class="l">simulated loss ratio</div><div class="s">P5–P95 {{ '%.0f' % (cal.book.loss_ratio_p5_p50_p95[0] * 100) }}%–{{ '%.0f' % (cal.book.loss_ratio_p5_p50_p95[2] * 100) }}%</div></div>
+  </section>
+
+  <section class="section">
+    <div class="section-eyebrow"><span class="beam-node"></span><span class="section-k">01</span>Calibration in the large</div>
+    {% if calib_verdict == 'under-predicted' %}
+    <h2>Out of sample, the model under-predicted crashes. The loads in the premium covered the gap.</h2>
+    {% elif calib_verdict == 'over-predicted' %}
+    <h2>Out of sample, the model over-predicted crashes.</h2>
+    {% else %}
+    <h2>Out of sample, realized crashes landed inside the model's 95% range.</h2>
+    {% endif %}
+    <p class="lede" style="max-width:820px">The test period ran {{ 'hotter' if te_rate > tr_rate else 'cooler' }} than the fit: {{ '%.3f' % (te_rate * 100) }}% events per pool-day against
+      {{ '%.3f' % (tr_rate * 100) }}% before {{ split }} (×{{ '%.2f' % rate_ratio }}). Predicted {{ '%.1f' % cal.pred_events }} events, realized {{ cal.events }}
+      (Poisson 95% range of the prediction {{ pred_lo }}–{{ pred_hi }}).</p>
+    <div class="grid-2" style="margin-top:36px">
+      <div class="panel">
+        <div class="panel-head"><div><h3>Reliability diagram · test set</h3>
+          <div class="panel-sub">{{ cal.reliability | length }} equal bins of about {{ cal.reliability[0].units | num }} pool-days by predicted hazard. Whiskers: Wilson 95% interval of the observed rate.</div></div>
+          <div class="legend"><span><i class="ref"></i>perfect calibration</span><span><i></i>observed</span></div></div>
+        <div class="panel-body">{{ reliability_svg }}</div>
+        <div class="scroll-x"><table class="table compact" style="min-width:0">
+          <thead><tr><th>Bin</th><th>Predicted range</th><th class="num">Mean predicted</th><th class="num">Pool-days</th><th class="num">Events</th><th class="num">Observed [95%]</th></tr></thead>
+          <tbody>{% for b in cal.reliability %}<tr><td class="mono">{{ loop.index }}</td><td class="mono" style="font-size:12px">{{ b.pred_min | pct(3) }}–{{ b.pred_max | pct(3) }}</td>
+            <td class="num">{{ b.pred_mean | pct(3) }}</td><td class="num">{{ b.units | num }}</td><td class="num">{{ b.events }}</td>
+            <td class="num {{ 'amber' if b.obs > b.pred_max else '' }}">{{ b.obs | pct(3) }} [{{ b.obs_lo | pct(3) }}–{{ b.obs_hi | pct(3) }}]</td></tr>{% endfor %}</tbody>
+        </table></div>
+        <div class="panel-foot"><span>Observed above the mean prediction in {{ n_rel_above }} of {{ cal.reliability | length }} bins.</span><span class="cg">Data by CoinGecko API</span></div>
+      </div>
+      <div class="panel">
+        <div class="score">
+          <div class="dim" style="font-size:12px">Brier score per pool-day · lower is better</div>
+          <div class="big"><span class="a">{{ '%.6f' % cal.brier }}</span><span class="b">{{ '%.6f' % cal.brier_baseline }}</span></div>
+          <div style="display:flex;gap:46px"><span class="lab amber">Lifeline model</span><span class="lab dim">naive global rate {{ '%.3f' % (tr_rate * 100) }}%</span></div>
+          <p class="muted" style="font-size:12.5px;margin:14px 0 0">Skill {{ '%+.2f' % (cal.brier_skill * 100) }}% over one rate for every pool. Small: the base rate is low and the test holds {{ cal.events }} events.</p>
+        </div>
+        <div class="score"><div class="kv">
+          <div class="k">Log-likelihood</div><div class="v">{{ '%.2f' % cal.loglik }} vs {{ '%.2f' % cal.loglik_baseline }} · {{ '%+.1f' % cal.loglik_gain }} nats</div>
+          <div class="k">Scored units</div><div class="v">{{ cal.units | num }} units · {{ cal.pool_days | num }} pool-days · {{ cal.pools }} pools</div>
+          <div class="k">Naive predicted events</div><div class="v">{{ '%.1f' % cal.pred_events_baseline }}</div>
+        </div></div>
+        <div class="score">
+          <div class="dim" style="font-size:12px">Crash events in the test period</div>
+          <div class="big"><span class="a" style="color:var(--muted)">{{ '%.1f' % cal.pred_events }}</span><span class="dim">→</span><span class="a amber">{{ cal.events }}</span></div>
+          <div style="display:flex;gap:56px"><span class="lab dim">predicted</span><span class="lab amber">realized</span></div>
+          <div class="band" aria-label="Poisson 95% range of the prediction vs realized">
+            <div class="axis"></div>
+            <div class="range" style="left:{{ pred_lo / band_max * 100 }}%;width:{{ (pred_hi - pred_lo) / band_max * 100 }}%"></div>
+            <div class="pred" style="left:{{ cal.pred_events / band_max * 100 }}%"></div>
+            <div class="real" style="left:{{ cal.events / band_max * 100 }}%"></div>
+          </div>
+          <div class="band-ticks"><span style="left:0;transform:none">0</span><span style="left:{{ pred_lo / band_max * 100 }}%">{{ pred_lo }}</span><span style="left:{{ pred_hi / band_max * 100 }}%">{{ pred_hi }}</span><span style="left:{{ cal.events / band_max * 100 }}%">{{ cal.events }}</span></div>
+          <p class="muted" style="font-size:12.5px;margin:14px 0 0">{% if calib_verdict == 'under-predicted' %}Outside the band, above it: the model under-predicted this period.{% elif calib_verdict == 'over-predicted' %}Outside the band, below it.{% else %}Inside the band.{% endif %}</p>
+        </div>
+        <div class="score">
+          <div class="split"><span class="lab">FIT</span><span>pool-days ending before {{ split }} · {{ mt.totals.pool_days | num }} pool-days · {{ mt.totals.events }} events</span></div>
+          <div class="split"><span class="lab amber">TEST</span><span>{{ split }} → {{ test_end }} · {{ cal.pool_days | num }} pool-days · {{ cal.events }} events</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-eyebrow"><span class="beam-node"></span><span class="section-k">02</span>Every cell, predicted vs realized</div>
+    <h2>{{ cells | length }} age × volume cells. {{ n_inside }} of {{ cells | length }} land inside their 95% range; {{ n_above }} land above the point prediction.</h2>
+    <p class="lede" style="max-width:820px">Predicted = Σ train-model posterior mean × pool-days over the cell's test pool-days. Range = central 95% Poisson interval of that prediction.</p>
+    <div class="panel" style="margin-top:32px">
+      <div class="scroll-x"><table class="table">
+        <thead><tr><th>Cell</th><th class="num">Pools</th><th class="num">Pool-days</th><th class="num">Predicted [95%]</th><th>Range and realized</th><th class="num">Realized</th><th class="num">Inside</th></tr></thead>
+        <tbody>
+        {% for c in cells %}
+          <tr><td>{{ c.cell }}</td><td class="num">{{ c.pools }}</td><td class="num">{{ c.pool_days | num }}</td>
+            <td class="num">{{ '%.2f' % c.pred_events }} [{{ c.pred_lo }}–{{ c.pred_hi }}]</td>
+            <td><div class="cellbar"><div class="axis"></div><div class="range" style="left:{{ c.bar.lo }}%;width:{{ c.bar.hi - c.bar.lo }}%"></div>
+              <div class="pred" style="left:{{ c.bar.pred }}%"></div><div class="real {{ 'below' if c.events < c.pred_events else '' }}" style="left:{{ c.bar.real }}%"></div></div></td>
+            <td class="num {{ 'amber' if c.events > c.pred_events else '' }}">{{ c.events }}</td><td class="num">{{ 'yes' if c.inside else 'no' }}</td></tr>
+        {% endfor %}
+          <tr><td><b>All cells</b></td><td class="num">{{ cal.pools }}</td><td class="num">{{ cal.pool_days | num }}</td><td class="num">{{ '%.2f' % cal.pred_events }} [{{ pred_lo }}–{{ pred_hi }}]</td>
+            <td class="mono dim" style="font-size:11px">scale 0–{{ scale_max }} events per cell · filled dot = realized above prediction</td>
+            <td class="num amber">{{ cal.events }}</td><td class="num {{ 'amber' if calib_verdict != 'inside' else '' }}">{{ 'yes' if calib_verdict == 'inside' else ('above' if calib_verdict == 'under-predicted' else 'below') }}</td></tr>
+        </tbody>
+      </table></div>
+      <div class="panel-foot"><span>Per-cell checks have little power with {{ cal.events }} test events; all cells inside their own range is a weak check.</span><span class="cg">Data by CoinGecko API</span></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-eyebrow"><span class="beam-node"></span><span class="section-k">03</span>Simulated book</div>
+    <h2>A 100 USDC cover on every test pool-day would have paid out {{ '%.0f' % (cal.book.loss_ratio * 100) }} cents per premium dollar.</h2>
+    <p class="lede" style="max-width:820px">One 24 h cover bought at the first qualifying hour of every test pool-day, priced by the train model with the production premium formula and
+      no live signals (historical signal inputs do not exist). It pays when that start point is a hit.</p>
+    <div class="panel" style="margin-top:32px">
+      <div class="scroll-x"><table class="table">
+        <thead><tr><th>Book</th><th class="num">Policies</th><th class="num">Payouts</th><th class="num">Gross premium</th><th class="num">Paid</th><th class="num">Loss ratio (gross)</th><th class="num">Loss ratio (vault)</th><th class="num">Underwriter P&amp;L</th><th class="num">P5 / P50 / P95</th></tr></thead>
+        <tbody>
+        {% for name, b in [('Model prices', cal.book), ('Naive global rate, no loads', cal.book_baseline)] %}
+          <tr><td>{{ name }}</td><td class="num">{{ b.policies | num }}</td><td class="num">{{ b.payouts }}</td><td class="num">{{ b.premium_usdc | num }} USDC</td><td class="num">{{ b.payout_usdc | num }} USDC</td>
+            <td class="num {{ 'amber' if loop.first else '' }}">{{ '%.1f' % (b.loss_ratio * 100) }}%</td><td class="num">{{ '%.1f' % (b.loss_ratio_vault * 100) }}%</td><td class="num">{{ b.underwriter_pnl_usdc | num }} USDC</td>
+            <td class="num">{% for x in b.loss_ratio_p5_p50_p95 %}{{ '%.0f' % (x * 100) }}%{% if not loop.last %} / {% endif %}{% endfor %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      <div class="panel-foot"><span>Pool-cluster bootstrap inside the test period: P(loss ratio &gt; 100%) = {{ '%.1f' % (cal.book.p_loss_ratio_gt_1 * 100) }}%. It does not cover a change of market regime.</span><span class="cg">Data by CoinGecko API</span></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-eyebrow"><span class="beam-node"></span><span class="section-k">04</span>Premium formula and every constant</div>
+    <h2>Nothing is tuned by hand at quote time. These are all the numbers the price depends on.</h2>
+    <div class="grid-2" style="margin-top:32px;grid-template-columns:1fr 1fr">
+      <div class="panel"><div class="panel-body">
+        <div class="formula">rate_net = [ h_mean × (1 + ADVERSE_LOAD)
+           + CAPITAL_CHARGE_K × (h_upper95 − h_mean) ] × M_sig
+premium  = max( cover × rate_net / (1 − PROTOCOL_FEE),
+                MIN_PREMIUM ), rounded up to {{ consts.PREMIUM_TICK_USDC }} USDC
+fee      = premium × PROTOCOL_FEE_BPS / 10,000</div>
+        <div class="kv" style="margin-top:18px">
+          {% for k, v in consts.items() %}<div class="k mono" style="font-size:11.5px">{{ k }}</div><div class="v">{{ v }}</div>{% endfor %}
+        </div>
+      </div></div>
+      <div class="panel">
+        <div class="panel-head"><div><h3>Live signal curves</h3><div class="panel-sub">Multipliers ≥ 1, linear between knots; above the last threshold the quote is refused.</div></div></div>
+        <div class="scroll-x"><table class="table">
+          <thead><tr><th>Signal</th><th>Knots (value → multiplier)</th><th class="num">Refuse above</th><th class="num">Code</th></tr></thead>
+          <tbody>{% for c in curves %}<tr><td class="code" style="font-size:12px">{{ c.name }}</td>
+            <td class="mono" style="font-size:11.5px">{% for x in c.x %}{{ x }}→{{ c.m[loop.index0] }}{% if not loop.last %}, {% endif %}{% endfor %}{% if c.step %} (step){% endif %}</td>
+            <td class="num">{{ c.refuse_above }}</td><td class="num">{{ c.code }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+        <div class="panel-foot"><span>Signal stack cap M_MAX {{ sig_extra.M_MAX }} · thin data (&lt; {{ sig_extra.MIN_TRADES_ANOMALOUS }} trades) ×{{ sig_extra.THIN_DATA_MULT }}</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-eyebrow"><span class="beam-node"></span><span class="section-k">05</span>Limits</div>
+    <h2>What this check does not prove.</h2>
+    <div class="limits" style="margin-top:32px">
+      <div class="limit"><h3>Few events</h3><p>The test period holds {{ cal.events }} events. Per-cell checks have little power and the reliability bins have wide intervals.</p></div>
+      <div class="limit"><h3>One market regime</h3><p>The test covers four weeks that ran ×{{ '%.2f' % rate_ratio }} the fit period's crash rate. The bootstrap does not cover a regime change.</p></div>
+      <div class="limit"><h3>No signals in the backtest</h3><p>There is no historical input for the live signals. They only raise prices or refuse, so the simulated book is priced at or below live prices.</p></div>
+      <div class="limit"><h3>Close-based history</h3><p>Wicks that recover inside the hour are not events, and the history has no reserves: the liquidity trigger is live-only.</p></div>
+      <div class="limit"><h3>Survivorship in the index</h3><p>Only pools the megafilter still lists are sampled; pools dropped from the index are missing, which can bias rates down.</p></div>
+      <div class="limit"><h3>Activity split not proven</h3><p>Age is what the data clearly prices. The volume split inside an age group is the maximum-likelihood fit but not significant at 5% (docs/PROOF.md §2).</p></div>
+    </div>
+    <div class="term" style="margin-top:36px">
+      <div class="term-head"><i></i><i></i><i></i><span style="margin-left:6px">reproduce</span></div>
+      <div class="term-body"><b>$ uv run python scripts/build_cohort.py</b>   # resumable; cached CoinGecko responses cost 0 calls
+<b>$ uv run python scripts/fit_model.py</b>
+<b>$ uv run python scripts/calibrate.py</b>     # writes docs/PROOF.md and data/calibration.json{% if cg_calls %}
+# cohort build used {{ cg_calls | num }} CoinGecko API calls{% endif %}</div>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+
+# Probe data (raw API responses, may be large)
+# repo-root data dir only: an unanchored data/ would also hide the lifeline/data/ package
+/data/
+__pycache__/
+*.pyc
+.pytest_cache/
+keys/
+*.keypair.json
+target/
+node_modules/
+.venv/
+
+# Internal working files (not part of the public repo)
+CLAUDE.md
+BRIEF.md
+IMPLEMENTATION_PLAN.md
+design/
+.claude/
+*.log

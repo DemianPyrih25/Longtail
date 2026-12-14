@@ -1,0 +1,103 @@
+[
+ {
+  "name": "solv-linked-wallets-dump",
+  "mint": "5wQn3vMRohsB5ep6jRnu6MoHFGEsmy9oXP8WRJz4pump",
+  "at": 1794967200,
+  "as_of": 1795068900,
+  "pools": [
+   [
+    "7JsAV59CnHWZiaRaHzUbHe9s3q4S6xXLKz5XQWxWFaqg",
+    "base"
+   ]
+  ],
+  "funding": true,
+  "verdict": "REFUSE",
+  "code": 201,
+  "evidence_commit": "ea17357f931412d68e038f9e2fa05439ff7ef9f75ce503868c18da78b7aef7fe",
+  "fired_wallets": {
+   "201": "78zAsTbEW2qc7vKkP2VSEGhbNokpbLBvHKM5nVxvoAy9"
+  }
+ },
+ {
+  "name": "pcb-bot-dominant-seller",
+  "mint": "PpYYE5KdVWc2r5W7RsvVA3Lcs4PLBkASxGVZGbmNX6r",
+  "at": 1796612400,
+  "as_of": 1796714100,
+  "pools": [
+   [
+    "3NojBkGcbYxYY7YZexxSPPcd3cYTNamQ4pjKsTVQk8sZ",
+    "base"
+   ]
+  ],
+  "funding": true,
+  "verdict": "REFUSE",
+  "code": 201,
+  "evidence_commit": "665f22430f9f2b41dbca2ae5e153f1f5d90edf515c76a134324ffaad611ceaf4",
+  "fired_wallets": {
+   "201": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR"
+  }
+ },
+ {
+  "name": "u0df-single-wallet-dump",
+  "mint": "CCkWusdPcjMVi3qjMeV5e9q3GPHpMsZHq7ErV9egXDzf",
+  "at": 1795755600,
+  "as_of": 1795857300,
+  "pools": [
+   [
+    "5itL9WTRVeo6XDEcBKUyPN6BnHkhWjeG1kSz1G9zrVgR",
+    "base"
+   ]
+  ],
+  "funding": true,
+  "verdict": "REFUSE",
+  "code": 201,
+  "evidence_commit": "1831e0570b4c9c6b8b7c9df651a20fdd9896ea9876986d84eedfe63d2f103ea2",
+  "fired_wallets": {
+   "201": "3eWmAxQcepHqqg2tA2PRRDZg7KiL1Q2uNoDRxmB9zRTo"
+  }
+ },
+ {
+  "name": "oif-52-second-dump",
+  "mint": "7V4U1jf2y4NScGs61tFLuGgNFq4uqtbTFKUL7EFNhxpr",
+  "at": 1794848400,
+  "as_of": 1794950100,
+  "pools": [
+   [
+    "5nHC4FpH6qopR1HVoqTpPwMD6uNjV5XN9y8wtkVYU3Br",
+    "base"
+   ]
+  ],
+  "funding": true,
+  "verdict": "REFUSE",
+  "code": 201,
+  "evidence_commit": "232eb1a936a61839fbe6b36181e51c3dbae682800920277f6c0b1b6029c71d1a",
+  "fired_wallets": {
+   "201": "35BZsQiXmmATLspQuVd89Bg52zZYhxwyuQBTTYuWbAyq"
+  }
+ },
+ {
+  "name": "d42t-stale-last-print",
+  "mint": "D42TjMjz5H7toPu5md5KBXreZkCSdZMEfLQwmBhJXvb1",
+  "at": 1794103200,
+  "as_of": 1794204900,
+  "pools": [
+   [
+    "CxyUG8PvWbbKW41MLAq7J87ft3dryDJZV2A5pgwb31an",
+    "base"
+   ],
+   [
+    "EQEu6NyEq8nECAiem1YkTu3uDBiGTEA2tYBLBmr9YJ7Y",
+    "base"
+   ],
+   [
+    "5jmKohrtreUNYxkPfJr2Ycr4cAyXTyTmh1d3te6x2pXs",
+    "quote"
+   ]
+  ],
+  "funding": false,
+  "verdict": "NO_EVENT",
+  "code": 0,
+  "evidence_commit": "eb7ee070702e4a1599a1eed96648e86fb206bbe62c8ac86a54e6c80d5f7d27a8",
+  "fired_wallets": {}
+ }
+]

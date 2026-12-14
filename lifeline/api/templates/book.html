@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Lifeline · Public forward book{% endblock %}
+{% block head %}
+<style>
+  .book-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
+  .book-head > div:first-child { flex: 1 1 640px; max-width: 820px; }
+  .live { font: 400 12px/1.8 var(--mono); color: var(--muted); text-align: right; }
+  .live .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--good); margin-right: 8px; animation: pulse 2s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .counters { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 8px 0 32px; }
+  .counters > div { padding: 24px 22px 24px 0; border-right: 1px solid var(--line); }
+  .counters > div:nth-child(4n) { border-right: 0; }
+  .counters > div:nth-child(n+5) { border-top: 1px solid var(--line); }
+  .counters > div:not(:nth-child(4n+1)) { padding-left: 22px; }
+  .counters .v { font: 400 30px/1 var(--display); letter-spacing: -.8px; font-variant-numeric: tabular-nums; }
+  .counters .v small { font: 400 13px/1 var(--mono); color: var(--dim); margin-left: 4px; }
+  .counters .k { color: var(--muted); font-size: 12.5px; margin-top: 10px; }
+  @media (max-width: 860px) { .counters { grid-template-columns: 1fr 1fr; } .counters > div { border-right: 0 !important; border-top: 1px solid var(--line); padding-left: 0 !important; } }
+  #rows td, #commits td { white-space: nowrap; font-size: 12.5px; }
+  .banner { margin-top: 16px; }
+</style>
+{% endblock %}
+{% block body %}
+<div class="wrap">
+  <header class="page-head book-head">
+    <div>
+      <div class="eyebrow">Public forward book · live from day one</div>
+      <h1>Every quote, policy and verdict, published as it happens.</h1>
+      <p class="lede">Every quote we sign (refusals included), every policy sold and every verdict, anchored onchain in Merkle commits.
+        Predicted risk next to what actually happened. Not a backtest.</p>
+    </div>
+    <div class="live">
+      <div><span class="dot"></span><span id="updated">live</span></div>
+      <div>program <a href="https://explorer.solana.com/address/{{ program_id }}{{ explorer_suffix }}">{{ program_id[:6] }}…{{ program_id[-6:] }}</a></div>
+    </div>
+  </header>
+  {% if pricing_stub %}
+  <div class="notice warn banner">Pricing is running on the temporary STUB pricer, not the fitted model. Quotes made with it are labelled STUB.</div>
+  {% endif %}
+
+  <section class="counters" id="counters">
+    <div><div class="v" id="c-quotes">{{ stats.quotes }}</div><div class="k">Quotes signed</div></div>
+    <div><div class="v" id="c-refusals">{{ stats.refusals }}</div><div class="k">Refusals, each with its reason</div></div>
+    <div><div class="v" id="c-policies">{{ stats.policies }}</div><div class="k">Live policies</div></div>
+    <div><div class="v" id="c-active">${{ '%.2f' % (stats.live.active_cover_usdc / 1e6) }}</div><div class="k">Active cover (live)</div></div>
+    <div><div class="v" id="c-ev-live">{{ stats.live.expected_events }} <small>/ {{ stats.live.observed_payouts }}</small></div><div class="k">Expected vs observed events · live</div></div>
+    <div><div class="v" id="c-ev-house">{{ stats.house.expected_events }} <small>/ {{ stats.house.observed_payouts }}</small></div><div class="k">Expected vs observed events · house</div></div>
+    <div><div class="v" id="c-pnl">${{ '%.2f' % (stats.live.underwriter_pnl_usdc / 1e6) }}</div><div class="k">Underwriter P&amp;L (live)</div></div>
+    <div><div class="v" id="c-commits">{{ stats.book.onchain }} <small>/ {{ stats.book.commits }}</small></div><div class="k">Book commits onchain</div></div>
+  </section>
+
+  <div class="grid-2" style="grid-template-columns:1.1fr .9fr;align-items:start">
+    <section class="panel">
+      <div class="panel-head"><div><h3>Predicted vs realized</h3><div class="panel-sub">Bars: mean predicted 24 h event probability per bucket. Dots: observed PAYOUT rate.</div></div></div>
+      <div class="panel-body"><div id="chart"></div></div>
+      <div class="panel-foot"><span>Settled policies only (live + house shadow quotes). n per bucket below each pair.</span><span class="cg">Data by CoinGecko API</span></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><div><h3>Onchain commits</h3><div class="panel-sub">Each commit is a BookCommit account holding a Merkle root of our own records.</div></div></div>
+      <div class="scroll-x"><table class="table" style="min-width:0">
+        <thead><tr><th>seq</th><th>kind</th><th>records</th><th>root</th><th>status</th></tr></thead>
+        <tbody id="commits"></tbody>
+      </table></div>
+      <div class="panel-foot"><span>Inclusion proof for any row: <span class="mono">GET /v1/book/proof/q:&lt;quote_id&gt;</span></span></div>
+    </section>
+  </div>
+
+  <section class="panel" style="margin-top:24px">
+    <div class="panel-head"><div><h3>Quotes &amp; policies</h3>
+      <div class="panel-sub">HOUSE = shadow quote on a rotating sample of real eligible tokens ($100 notional, never bought), settled offchain by the same resolver so calibration accumulates from day one.
+        REPLAY = real onchain policy on a historical window, excluded from live statistics.</div></div></div>
+    <div class="scroll-x"><table class="table">
+      <thead><tr><th>time (UTC)</th><th>token</th><th>book</th><th>tier</th><th>cover</th><th>premium</th>
+        <th>pred. 24h</th><th>status</th><th>verdict</th><th>proof</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <div class="panel-foot"><span>Pricing key <span class="mono">{{ pricing_pubkey }}</span> · settler key <span class="mono">{{ settler_pubkey }}</span></span>
+      <span>API: <a class="amber" href="/v1/book">/v1/book</a> · <a class="amber" href="/v1/book/stats">/v1/book/stats</a> · <a class="amber" href="/v1/vaults">/v1/vaults</a></span></div>
+  </section>
+  <p class="dim" style="font-size:12px;margin-top:18px">Data by <a class="amber" href="https://www.coingecko.com/en/api">CoinGecko API</a>. No CoinGecko data is written onchain;
+    commits contain only Lifeline's own quote, policy and verdict records.</p>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const INITIAL = {{ {"stats": stats, "book": book, "commits": commits} | tojson }};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const usd = raw => raw == null ? "-" : "$" + (raw / 1e6).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const pct = s => s == null ? "-" : (parseFloat(s) * 100).toFixed(2) + "%";
+const short = a => a ? a.slice(0, 4) + "…" + a.slice(-4) : "-";
+const ts = t => t ? new Date(t * 1000).toISOString().slice(5, 16).replace("T", " ") : "-";
+const EXPLORER = "https://explorer.solana.com";
+const XS = {{ explorer_suffix|tojson }};
+
+function statusBadge(r) {
+  if (r.quote_status === "refused") return `<span class="chip bad" title="${esc(r.refusal_name)}">refused ${esc(r.refusal_code)}</span>`;
+  if (r.policy_status) return `<span class="chip">${esc(r.policy_status)}</span>`;
+  return `<span class="chip na">${esc(r.quote_status)}</span>`;
+}
+function verdictBadge(r) {
+  if (!r.verdict) return '<span class="dim">—</span>';
+  const cls = r.verdict === "PAYOUT" ? "good" : r.verdict === "REFUSE" ? "bad" : r.verdict === "NO_EVENT" ? "slate" : "delay";
+  const code = r.verdict_code ? " " + r.verdict_code : "";
+  const link = r.settle_tx ? ` <a class="mono dim" href="${EXPLORER}/tx/${esc(r.settle_tx)}${XS}">tx</a>` : "";
+  return `<span class="chip ${cls}" title="${esc(r.verdict_code_name)}">${esc(r.verdict)}${esc(code)}</span>${link}`;
+}
+function renderRows(book) {
+  document.getElementById("rows").innerHTML = book.rows.map(r => `<tr>
+    <td class="mono">${ts(r.created_at)}</td>
+    <td><a href="/policy/${esc(r.policy_pda || r.quote_id)}" title="${esc(r.mint)}" style="border-bottom:1px dotted rgba(236,234,228,.3)">${esc(r.symbol || short(r.mint))}</a></td>
+    <td>${r.house ? '<span class="chip slate">HOUSE</span>' : (r.replay ? '<span class="chip replay" title="Real onchain policy on a historical 24h window (demo of the settlement path); excluded from live statistics">REPLAY</span>' : '<span class="chip good">LIVE</span>')}${r.stub ? ' <span class="chip delay">STUB</span>' : ""}</td>
+    <td class="muted">${esc(r.tier || "-")}</td><td class="num">${usd(r.cover_usdc)}</td><td class="num">${usd(r.premium_usdc)}</td>
+    <td class="num">${pct(r.hazard)}</td><td>${statusBadge(r)}</td><td>${verdictBadge(r)}</td>
+    <td class="mono"><a class="dim" href="/v1/book/proof/q:${esc(r.quote_id)}">q</a>${r.policy_status ? ` <a class="dim" href="/v1/book/proof/p:${esc(r.quote_id)}">p</a>` : ""}${r.verdict ? ` <a class="dim" href="/v1/book/proof/v:${esc(r.quote_id)}">v</a>` : ""}</td>
+  </tr>`).join("") || `<tr><td colspan="10" class="dim">No quotes yet.</td></tr>`;
+}
+function renderCommits(commits) {
+  document.getElementById("commits").innerHTML = commits.map(c => `<tr>
+    <td class="mono">${c.seq}</td><td>${esc(c.kind_name)}</td><td class="mono">${c.count}</td>
+    <td class="mono" title="${esc(c.root_hex)}">${esc(c.root_hex.slice(0, 12))}…</td>
+    <td>${c.tx_sig ? `<a class="chip good" href="${EXPLORER}/tx/${esc(c.tx_sig)}${XS}">onchain</a>` : `<span class="chip delay" title="${esc(c.last_error)}">pending</span>`}
+      ${c.book_pda ? ` <a class="mono dim" href="${EXPLORER}/address/${esc(c.book_pda)}${XS}">acct</a>` : ""}</td>
+  </tr>`).join("") || `<tr><td colspan="5" class="dim">No commits yet (every 10 minutes).</td></tr>`;
+}
+function renderChart(stats) {
+  const L = stats.live.calibration, H = stats.house.calibration;
+  const b = L.map((x, i) => {
+    const n = x.n + H[i].n, ev = x.events + H[i].events;
+    const pm = n ? ((parseFloat(x.predicted_mean || 0) * x.n + parseFloat(H[i].predicted_mean || 0) * H[i].n) / n) : 0;
+    return {label: `${(parseFloat(x.lo) * 100).toFixed(1)}-${(parseFloat(x.hi) * 100).toFixed(1)}%`, n, ev, pm, obs: n ? ev / n : null};
+  });
+  const W = 520, Hh = 230, P = 36, bw = (W - P * 2) / b.length;
+  const ymax = Math.max(0.03, ...b.map(x => Math.max(x.pm, x.obs || 0))) * 1.15;
+  const y = v => Hh - P - (v / ymax) * (Hh - P * 2);
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="predicted vs observed">`;
+  for (let g = 0; g <= 4; g++) {
+    const v = ymax * g / 4;
+    s += `<line x1="${P}" x2="${W - P / 2}" y1="${y(v)}" y2="${y(v)}" stroke="#ECEAE4" stroke-opacity=".06"/><text x="${P - 6}" y="${y(v) + 4}" class="ax" text-anchor="end">${(v * 100).toFixed(1)}%</text>`;
+  }
+  b.forEach((x, i) => {
+    const cx = P + bw * i + bw / 2;
+    s += `<rect x="${cx - bw * 0.28}" y="${y(x.pm)}" width="${bw * 0.56}" height="${Math.max(0, Hh - P - y(x.pm))}" fill="#ECEAE4" opacity=".16" rx="3"/>`;
+    if (x.obs != null) s += `<circle cx="${cx}" cy="${y(x.obs)}" r="5" fill="#D6A465"/>`;
+    s += `<text x="${cx}" y="${Hh - P + 14}" class="ax" text-anchor="middle">${x.label}</text>`;
+    s += `<text x="${cx}" y="${Hh - P + 26}" class="ax" text-anchor="middle">n=${x.n}, ev=${x.ev}</text>`;
+  });
+  s += `</svg>`;
+  document.getElementById("chart").innerHTML = s;
+}
+function renderCounters(s) {
+  const set = (id, html) => { document.getElementById(id).innerHTML = html; };
+  set("c-quotes", s.quotes); set("c-refusals", s.refusals); set("c-policies", s.policies);
+  set("c-active", usd(s.live.active_cover_usdc));
+  set("c-ev-live", `${parseFloat(s.live.expected_events).toFixed(3)} <small>/ ${s.live.observed_payouts}</small>`);
+  set("c-ev-house", `${parseFloat(s.house.expected_events).toFixed(3)} <small>/ ${s.house.observed_payouts}</small>`);
+  set("c-pnl", usd(s.live.underwriter_pnl_usdc));
+  set("c-commits", `${s.book.onchain} <small>/ ${s.book.commits}</small>`);
+}
+function render(d) { renderCounters(d.stats); renderRows(d.book); renderCommits(d.commits); renderChart(d.stats); }
+async function refresh() {
+  try {
+    const [stats, book, commits] = await Promise.all(["/v1/book/stats", "/v1/book?limit=50", "/v1/book/commits?limit=10"]
+      .map(u => fetch(u).then(r => r.json())));
+    render({stats, book, commits});
+    document.getElementById("updated").textContent = "updated " + new Date().toISOString().slice(11, 19) + " UTC";
+  } catch (e) { document.getElementById("updated").textContent = "offline, retrying"; }
+}
+render(INITIAL);
+setInterval(refresh, 10000);
+</script>
+{% endblock %}

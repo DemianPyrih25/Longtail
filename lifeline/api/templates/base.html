@@ -1,0 +1,68 @@
+{% set active = active | default("book") %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Lifeline{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400..700&display=swap" rel="stylesheet">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/lifeline.css">
+{% block head %}{% endblock %}
+</head>
+<body class="page-{{ active }}">
+<div class="beam-rail" aria-hidden="true"></div>
+<nav class="nav">
+  <a class="wordmark" href="/" aria-label="Lifeline home">
+    <svg viewBox="0 0 26 14" fill="none" stroke="#ECEAE4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 8h6l2.5-6 4 11 2.5-5H25"/></svg>
+    Lifeline
+  </a>
+  <div class="nav-links">
+    <a href="/book" class="{{ 'on' if active == 'book' else '' }}">Public book</a>
+    <a href="/protect" class="{{ 'on' if active == 'protect' else '' }}">Protect</a>
+    <a href="/policy" class="{{ 'on' if active == 'policy' else '' }}">Policies</a>
+    <a href="/proof" class="{{ 'on' if active == 'proof' else '' }}">Proof</a>
+  </div>
+  <div class="nav-actions">
+    <a class="hide-sm muted" href="/policy" style="font-size:14px">Verify a policy</a>
+    <span class="badge" title="Program cluster">{{ cluster }}</span>
+    <button class="wallet-btn" id="wallet-btn" type="button"><span class="dot"></span><span id="wallet-label">Connect wallet</span></button>
+  </div>
+</nav>
+<main>
+{% block body %}{% endblock %}
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div>
+        <a class="wordmark" href="/"><svg viewBox="0 0 26 14" fill="none" stroke="#ECEAE4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 8h6l2.5-6 4 11 2.5-5H25"/></svg>Lifeline</a>
+        <p class="muted" style="font-size:13px;margin:14px 0 0;max-width:300px">24-hour survival cover for long-tail Solana tokens. Settled by a deterministic resolver anyone can re-run.</p>
+      </div>
+      <div><h4>Product</h4><ul><li><a href="/protect">Get a quote</a></li><li><a href="/policy">Policy pages</a></li><li><a href="/book">Public forward book</a></li></ul></div>
+      <div><h4>Proof</h4><ul><li><a href="/proof">Calibration</a></li><li><a href="/proof.md">docs/PROOF.md</a></li><li><a href="/v1/book/commits">Book commits</a></li></ul></div>
+      <div><h4>Developers</h4><ul><li><a href="/v1/health">/v1/health</a></li><li><a href="/v1/book">/v1/book</a></li><li><a href="/v1/vaults">/v1/vaults</a></li></ul></div>
+    </div>
+    <div class="ids">
+      <div><div class="k">Lifeline program</div><div class="v"><a href="https://explorer.solana.com/address/{{ program_id }}{{ explorer_suffix }}">{{ program_id }}</a></div></div>
+      <div><div class="k">Cluster</div><div class="v">{{ cluster }} · test USDC</div></div>
+      <div><div class="k">Pricing key</div><div class="v">{{ pricing_pubkey }}</div></div>
+      <div><div class="k">Settler key</div><div class="v">{{ settler_pubkey }}</div></div>
+    </div>
+    <p class="disclaimer">Lifeline is a parametric survival option running on {{ cluster }} with test USDC, not insurance. A payout depends only on the published
+      triggers and checks, never on a claim or an assessment of loss. REPLAY policies judge a historical window with the same rules and are labelled REPLAY everywhere.
+      No CoinGecko data is written onchain.</p>
+    <div class="bottom">
+      <span>Built for the CoinGecko API hackathon on Solana.</span>
+      <a class="cg" href="https://www.coingecko.com/en/api">Data by CoinGecko API</a>
+    </div>
+    <div class="wordband" aria-hidden="true">Lifeline</div>
+  </div>
+</footer>
+<div id="toast" aria-live="polite"></div>
+<script>window.LIFELINE = {{ {"cluster": cluster, "program_id": program_id, "explorer_suffix": explorer_suffix, "usdc_mint": usdc_mint | default(none)} | tojson }};</script>
+<script src="/static/js/common.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
