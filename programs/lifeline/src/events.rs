@@ -69,3 +69,37 @@ pub struct BookCommitted {
     pub kind: u8,
     pub committer: Pubkey,
 }
+
+#[event]
+pub struct BondPosted {
+    pub bond: Pubkey,
+    pub token_mint: Pubkey,
+    pub owner: Pubkey,
+    pub amount: u64,
+    pub bond_amount: u64,
+}
+
+#[event]
+pub struct BondWithdrawn {
+    pub bond: Pubkey,
+    pub owner: Pubkey,
+    pub amount: u64,
+    pub bond_amount: u64,
+}
+
+#[event]
+pub struct BondReserved {
+    pub bond: Pubkey,
+    pub policy: Pubkey,
+    pub amount: u64,
+}
+
+#[event]
+pub struct BondResolved {
+    pub bond: Pubkey,
+    pub policy: Pubkey,
+    pub vault: Pubkey,
+    pub amount: u64,
+    /// 1 Paid to the vault (PAYOUT), 2 Released.
+    pub status: u8,
+}

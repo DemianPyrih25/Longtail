@@ -20,8 +20,10 @@ from solders.transaction import Transaction
 
 from .. import cluster
 from ..codec.keys import ROOT, Signer, load_env
-from ..codec.messages import QuoteFields, Signed, VerdictFields
-from ..codec.pda import ata, book_pda, config_pda, policy_pda, program_id, to_pubkey, vault_pda
+from ..codec.messages import FLAG_BONDED, QuoteFields, Signed, VerdictFields
+from ..codec.pda import (
+    ata, bond_cover_pda, bond_pda, book_pda, config_pda, policy_pda, program_id, to_pubkey, vault_pda,
+)
 from . import accounts as A
 from . import ix as IX
 from . import spl
@@ -72,6 +74,16 @@ class RpcClient:
         res = self.call("getAccountInfo", [str(to_pubkey(pubkey)), {"encoding": "base64", "commitment": "confirmed"}])
         v = res and res.get("value")
         return base64.b64decode(v["data"][0]) if v else None
+
+    def account_datas(self, pubkeys: list) -> list[bytes | None]:
+        """getMultipleAccounts in chunks of 100 (same order as `pubkeys`)."""
+        out: list[bytes | None] = []
+        keys = [str(to_pubkey(k)) for k in pubkeys]
+        for i in range(0, len(keys), 100):
+            res = self.call("getMultipleAccounts", [keys[i:i + 100], {"encoding": "base64", "commitment": "confirmed"}])
+            for v in (res or {}).get("value") or []:
+                out.append(base64.b64decode(v["data"][0]) if v else None)
+        return out
 
     def rent_exempt(self, size: int) -> int:
         return int(self.call("getMinimumBalanceForRentExemption", [size]))
@@ -161,8 +173,14 @@ class LifelineChain:
     def buy_tx(self, q: QuoteFields, signed: Signed) -> str:
         if not self.usdc_mint or not self.treasury:
             raise RuntimeError("devnet not deployed (data/devnet.json missing usdc_mint/treasury)")
-        ixs = [spl.create_ata_idempotent(q.buyer, q.buyer, self.usdc_mint),
-               *IX.with_ed25519(signed, IX.buy_policy(q, self.usdc_mint, self.treasury, self.pid))]
+        if q.flags & FLAG_BONDED:
+            # P1: a BONDED quote must go through buy_policy_bonded (buy_policy rejects the flag). The buyer pays
+            # the premium from their USDC account, so it already exists; the ATA step is left out to keep the
+            # transaction under the size limit with the two bond accounts.
+            ixs = IX.with_ed25519(signed, IX.buy_policy_bonded(q, self.usdc_mint, self.treasury, self.pid))
+        else:
+            ixs = [spl.create_ata_idempotent(q.buyer, q.buyer, self.usdc_mint),
+                   *IX.with_ed25519(signed, IX.buy_policy(q, self.usdc_mint, self.treasury, self.pid))]
         return unsigned_tx_b64(ixs, q.buyer, self.rpc.blockhash())
 
     def verify_purchase(self, sig: str, quote_id: bytes) -> dict:
@@ -184,7 +202,12 @@ class LifelineChain:
         return pol
 
     def claim_tx(self, buyer: str, policy_key: str, vault: str, token_mint: str) -> str:
-        """Unsigned claim transaction for the buyer's wallet (creates the buyer's USDC ATA if missing)."""
+        """Unsigned claim transaction for the buyer's wallet (creates the buyer's USDC ATA if missing).
+
+        P1: it never carries resolve_bond. claim pays the full cover from vault_usdc either way, and a pending
+        bond share is resolved by the settler (in the verdict transaction, else by the service's bond sweeper).
+        Adding it here would race that sweeper: if the bond were resolved between build and signature, the whole
+        claim would fail with BondAlreadyResolved (6031)."""
         ixs = [spl.create_ata_idempotent(buyer, buyer, self.usdc_mint),
                IX.claim(buyer, self.usdc_mint, policy_key, vault, token_mint, self.pid)]
         return unsigned_tx_b64(ixs, buyer, self.rpc.blockhash())
@@ -200,13 +223,17 @@ class LifelineChain:
     def settle(self, policy_key: str, vault: str, token_mint: str, v: VerdictFields, signed: Signed) -> str:
         if not self.relayer:
             raise RuntimeError("no relayer key")
-        ix = IX.settle_policy(self.relayer.solders().pubkey(), policy_key, vault, token_mint, v, self.pid)
-        return self.rpc.send(IX.with_ed25519(signed, ix), [self.relayer.solders()])
+        kp = self.relayer.solders()
+        ix = IX.settle_policy(kp.pubkey(), policy_key, vault, token_mint, v, self.pid)
+        # P1: a bonded policy's bond share is resolved in the same transaction as the verdict, so the vault
+        # never shows the full cover lost when the bond pays first (no-op for policies without a BondCover).
+        return self.rpc.send([*IX.with_ed25519(signed, ix), *self._resolve_bond_ixs(kp.pubkey(), policy_key, vault,
+                                                                                    token_mint)], [kp])
 
     def expire(self, policy_key: str, buyer: str, vault: str, token_mint: str) -> str:
         kp = self.relayer.solders()
-        return self.rpc.send([IX.expire(kp.pubkey(), buyer, self.usdc_mint, policy_key, vault, token_mint, self.pid)],
-                             [kp])
+        return self.rpc.send([IX.expire(kp.pubkey(), buyer, self.usdc_mint, policy_key, vault, token_mint, self.pid),
+                              *self._resolve_bond_ixs(kp.pubkey(), policy_key, vault, token_mint)], [kp])
 
     # ---- book
     def commit_book(self, seq: int, root: bytes, count: int, from_ts: int, to_ts: int, kind: int) -> str:
@@ -238,3 +265,97 @@ class LifelineChain:
         kp = self.faucet_authority.solders()
         return self.rpc.send([spl.create_ata_idempotent(kp.pubkey(), wallet, self.usdc_mint),
                               spl.mint_to(self.usdc_mint, ata(wallet, self.usdc_mint), kp.pubkey(), amount)], [kp])
+
+    # ---- P1 creator bonds (docs/CONTRACTS.md section 8)
+    def _resolve_bond_ixs(self, caller, policy_key, vault, token_mint) -> list:
+        """[resolve_bond] when the policy has a BondCover still Reserved, else []. Read errors fall back to []:
+        resolve_bond never blocks a verdict or an expire. The service's bond sweeper
+        (Service._resolve_pending_bonds) then sends it on its own with `resolve_bond` below."""
+        try:
+            bc = self.bond_cover(policy_key)
+        except Exception:  # noqa: BLE001
+            return []
+        if not bc or bc.get("status") != 0:
+            return []
+        return [IX.resolve_bond(caller, policy_key, vault, token_mint, self.pid)]
+
+    def resolve_bond(self, policy_key: str, vault: str, token_mint: str) -> str:
+        """Relayer-sent resolve_bond for a settled, claimed or expired policy whose BondCover is still Reserved."""
+        if not self.relayer:
+            raise RuntimeError("no relayer key")
+        kp = self.relayer.solders()
+        return self.rpc.send([IX.resolve_bond(kp.pubkey(), policy_key, vault, token_mint, self.pid)], [kp])
+
+    def bond_cover(self, policy_key) -> dict | None:
+        key = bond_cover_pda(policy_key, self.pid)[0]
+        bc = self.fetch("BondCover", key)
+        if bc:
+            bc["pubkey"] = str(key)
+        return bc
+
+    def bond(self, token_mint) -> dict | None:
+        key = bond_pda(token_mint, self.pid)[0]
+        b = self.fetch("Bond", key)
+        if b:
+            b["pubkey"] = str(key)
+            b["free"] = b["amount"] - b["reserved"]
+        return b
+
+    def bonds_many(self, mints: list[str]) -> dict[str, dict]:
+        """{mint: Bond} for the mints that have a Bond account (one getMultipleAccounts per 100 mints)."""
+        mints = list(dict.fromkeys(mints))
+        keys = [bond_pda(m, self.pid)[0] for m in mints]
+        out: dict[str, dict] = {}
+        for m, k, data in zip(mints, keys, self.rpc.account_datas(keys)):
+            if data:
+                b = A.decode("Bond", data)
+                b["pubkey"] = str(k)
+                b["free"] = b["amount"] - b["reserved"]
+                out[m] = b
+        return out
+
+    def bond_covers_many(self, policy_keys: list[str]) -> dict[str, dict]:
+        """{policy: BondCover} for the policies bought through buy_policy_bonded."""
+        policy_keys = list(dict.fromkeys(policy_keys))
+        keys = [bond_cover_pda(p, self.pid)[0] for p in policy_keys]
+        out: dict[str, dict] = {}
+        for p, k, data in zip(policy_keys, keys, self.rpc.account_datas(keys)):
+            if data:
+                bc = A.decode("BondCover", data)
+                bc["pubkey"] = str(k)
+                out[p] = bc
+        return out
+
+    def all_bonds(self) -> list[dict]:
+        """Every Bond account of the program (getProgramAccounts filtered by the account discriminator)."""
+        import base58
+        disc = base58.b58encode(IX.account_discriminator("Bond")).decode()
+        res = self.rpc.call("getProgramAccounts", [str(self.pid), {
+            "encoding": "base64", "commitment": "confirmed",
+            "filters": [{"memcmp": {"offset": 0, "bytes": disc, "encoding": "base58"}}]}])
+        out = []
+        for item in res or []:
+            b = A.decode("Bond", base64.b64decode(item["account"]["data"][0]))
+            b["pubkey"] = item["pubkey"]
+            b["free"] = b["amount"] - b["reserved"]
+            out.append(b)
+        return out
+
+    def post_bond_tx(self, owner: str, token_mint: str, amount: int) -> str:
+        """Unsigned post_bond transaction for the owner's wallet (creates the owner's USDC ATA if missing)."""
+        if not self.usdc_mint:
+            raise RuntimeError("cluster not deployed (no usdc_mint)")
+        ixs = [spl.create_ata_idempotent(owner, owner, self.usdc_mint),
+               IX.post_bond(owner, self.usdc_mint, token_mint, amount, self.pid)]
+        return unsigned_tx_b64(ixs, owner, self.rpc.blockhash())
+
+    def withdraw_bond_tx(self, owner: str, token_mint: str, amount: int) -> str:
+        if not self.usdc_mint:
+            raise RuntimeError("cluster not deployed (no usdc_mint)")
+        ixs = [spl.create_ata_idempotent(owner, owner, self.usdc_mint),
+               IX.withdraw_bond(owner, self.usdc_mint, token_mint, amount, self.pid)]
+        return unsigned_tx_b64(ixs, owner, self.rpc.blockhash())
+
+    def resolve_bond_tx(self, caller: str, policy_key: str, vault: str, token_mint: str) -> str:
+        return unsigned_tx_b64([IX.resolve_bond(caller, policy_key, vault, token_mint, self.pid)], caller,
+                               self.rpc.blockhash())

@@ -160,6 +160,14 @@ def test_ix_args_match_idl_borsh_layout():
                           {"update": {"admin": None, "pricing_key": None, "settler_key": k2,
                                       "protocol_fee_bps": None, "max_quote_ttl_secs": 60,
                                       "expire_grace_secs": None, "paused": True}}),
+        # P1 creator bonds (CONTRACTS section 8)
+        "post_bond": (IX.post_bond(u, k1, k2, 25_000_000, PID), {"amount": 25_000_000}),
+        "withdraw_bond": (IX.withdraw_bond(u, k1, k2, 7, PID), {"amount": 7}),
+        "buy_policy_bonded": (IX.buy_policy_bonded(q, k1, k2, PID),
+                              {"quote_id": q.quote_id, "cover": q.cover_usdc, "premium": q.premium_usdc,
+                               "window_secs": 86_400, "issued_at": q.issued_at, "expires_at": q.expires_at,
+                               "terms_commit": q.terms_commit, "flags": q.flags, "model_version": 65536}),
+        "resolve_bond": (IX.resolve_bond(u, k1, vault_pda(0, PID)[0], k2, PID), {}),
     }
     assert set(cases) == set(args), "every IDL instruction has a Python builder case"
     for name, (ix, vals) in cases.items():

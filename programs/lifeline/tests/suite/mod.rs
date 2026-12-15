@@ -1,5 +1,6 @@
 pub mod common;
 mod t_admin;
+mod t_bond;
 mod t_book;
 mod t_buy;
 mod t_claim_expire;

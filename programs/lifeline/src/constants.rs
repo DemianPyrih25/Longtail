@@ -78,3 +78,24 @@ pub const STATUS_EXPIRED: u8 = 5;
 pub const BOOK_KIND_QUOTES: u8 = 1;
 pub const BOOK_KIND_POLICIES: u8 = 2;
 pub const BOOK_KIND_VERDICTS: u8 = 3;
+
+// ---- P1 creator bonds (docs/CONTRACTS.md section 8) ----
+
+/// PDA seeds of the bond accounts.
+pub const BOND_SEED: &[u8] = b"bond";
+pub const BOND_USDC_SEED: &[u8] = b"bond_usdc";
+pub const BOND_COVER_SEED: &[u8] = b"bond_cover";
+/// Quote flag bit2: the pricing key requires this purchase to go through `buy_policy_bonded`.
+/// `buy_policy` keeps rejecting it as an unknown flag (BadParam), exactly as in P0.
+pub const FLAG_BONDED: u8 = 1 << 2;
+/// Mask of `buy_policy_bonded`: BLINK_ORIGIN | BONDED. REPLAY is left out on purpose, so a REPLAY quote can never
+/// reserve (and on a historical PAYOUT move) a real bond: REPLAY | BONDED fails with BadParam.
+pub const FLAGS_KNOWN_MASK_BONDED: u8 = FLAG_BLINK_ORIGIN | FLAG_BONDED;
+/// Minimum amount of one `post_bond` (10 test USDC).
+pub const BOND_MIN_POST_USDC: u64 = 10_000_000;
+/// `withdraw_bond` is allowed only this long after the latest `post_bond`.
+pub const BOND_WITHDRAW_COOLDOWN_SECS: i64 = 86_400;
+/// BondCover status values.
+pub const BOND_COVER_RESERVED: u8 = 0;
+pub const BOND_COVER_PAID: u8 = 1;
+pub const BOND_COVER_RELEASED: u8 = 2;

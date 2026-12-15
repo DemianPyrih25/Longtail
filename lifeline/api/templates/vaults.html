@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+{% block title %}Lifeline · Vaults{% endblock %}
+{% block head %}
+<link rel="preload" as="image" href="/static/img/hero-poster.webp" type="image/webp" fetchpriority="high">
+<link rel="stylesheet" href="/static/css/vaults.css">
+{% endblock %}
+{% block body %}
+{% set v = st.vault if st.available else none %}
+{% set cal = st.calibration %}
+<section class="hero-light short vx-hero" aria-label="Lifeline vaults for underwriters">
+  <canvas class="light" data-light aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="hero-copy">
+      <div class="eyebrow">Vaults · underwriters <span class="chip amber tag">{{ st.cluster }} · test USDC</span></div>
+      <h1>Hold the other end of the rope.</h1>
+      <p class="lede">Deposit test USDC into a Lifeline vault. Every premium raises the share price; a PAYOUT verdict lowers it
+        the moment it is posted. Cover under open policies stays locked until its verdict, so you can only withdraw free capital.</p>
+      <div class="hero-actions">
+        {% if st.available %}<a class="btn primary" href="#vx-act">Deposit test USDC</a>{% endif %}
+        <a class="btn" href="#risks">Read the risks first</a>
+      </div>
+      {% if v %}
+      <p class="vx-hero-meta mono">{{ v.name | capitalize }} vault {{ v.pubkey | short(6) }} · read from {{ st.cluster }} at {{ st.now | ts_utc }} (program clock)</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <!-- ------------------------------------------------------------ risks first -->
+  <section class="section" id="risks">
+    <div class="section-eyebrow">Risks first · before any number</div>
+    <h2>What can go wrong with your deposit.</h2>
+    <p class="lede">Program rules, one known gap and one measured weakness of the model. Each names the error you would see
+      or the document that measured it.</p>
+    <div class="vx-risks">
+      <div class="vx-risk"><h3>Cover locks your capital</h3>
+        <p>Every policy locks its full cover until a verdict. Up to {{ '%g' % (v.max_utilization_bps / 100) if v else 80 }}% of the
+          vault's assets can be locked at once. You can withdraw only free capital: total assets minus locked.</p>
+        <div class="vx-risk-k">6012 InsufficientFreeCapital</div></div>
+      <div class="vx-risk"><h3>24 h cooldown after any deposit</h3>
+        <p>A new deposit restarts the cooldown for your whole position, so nobody can deposit just before a sale and leave
+          with the premium.</p>
+        <div class="vx-risk-k">6016 TooEarly · {{ '{:,}'.format(st.cooldown_secs) }} s</div></div>
+      <div class="vx-risk"><h3>A PAYOUT is a loss at once</h3>
+        <p>The cover leaves the share price when PAYOUT is posted, before the buyer claims. A withdrawal in between is priced
+          after the loss.</p>
+        <div class="vx-risk-k">pending_payouts · marked at settle</div></div>
+      <div class="vx-risk"><h3>Known gap: crash before the verdict</h3>
+        <p>After a public crash and before the settler posts PAYOUT, free capital can still leave at the pre-loss price.
+          Closing it needs a withdrawal queue, which this build does not have.</p>
+        <div class="vx-risk-k">docs/P0_STATUS.md · known limitation</div></div>
+      <div class="vx-risk"><h3>The model under-predicted</h3>
+        {% if cal %}
+        <p>Out of sample it expected {{ '%.1f' % cal.pred_events }} events and {{ cal.events }} happened{% if cal.events > cal.hi %}, above
+          its 95% range of {{ cal.lo }}–{{ cal.hi }}{% elif cal.events < cal.lo %}, below its 95% range of {{ cal.lo }}–{{ cal.hi }}{% else %}, inside
+          its 95% range of {{ cal.lo }}–{{ cal.hi }}{% endif %}.{% if cal.loss_ratio is not none %} Simulated loss ratio
+          {{ '%.1f' % (cal.loss_ratio * 100) }}%{% if cal.p5 is not none %}, P5–P95 {{ '%.0f' % (cal.p5 * 100) }}–{{ '%.0f' % (cal.p95 * 100) }}%{% endif %}.{% endif %}</p>
+        <div class="vx-risk-k"><a href="/proof">docs/PROOF.md</a>{% if st.model_version %} · model v{{ st.model_version }}{% endif %}</div>
+        {% else %}
+        <p>The calibration artifacts are not on this server. Read the out-of-sample test before depositing.</p>
+        <div class="vx-risk-k"><a href="/proof">/proof</a></div>
+        {% endif %}</div>
+      <div class="vx-risk"><h3>A silent settler refunds the buyer</h3>
+        <p>If no verdict arrives within {{ '%g' % ((st.config.expire_grace_secs if st.config else 21600) / 3600) }} h after the window ends,
+          <span class="mono">expire</span> returns the net premium to the buyer. A settler failure never profits underwriters.</p>
+        <div class="vx-risk-k">expire_grace {{ '{:,}'.format(st.config.expire_grace_secs if st.config else 21600) }} s</div></div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------ workspace -->
+  <section class="section" id="workspace">
+    <div class="section-eyebrow">Vault · {{ st.cluster }}{% if st.available %} · read {{ st.now | ts_utc }}{% endif %}</div>
+    <h2>Where the capital is right now.</h2>
+    <p class="lede">Read live from the program's Vault, Position, TokenExposure and Policy accounts on {{ st.cluster }}. Caps use the
+      program's own integer math.</p>
+
+    {% if not st.available %}
+    <div class="notice warn" style="margin-top:28px"><b>Vault state is not available.</b> {{ st.error }}</div>
+    {% else %}
+    {% if st.config and st.config.paused %}
+    <div class="notice warn" style="margin-top:28px"><b>The program is paused.</b> Deposits fail with 6000 Paused; withdrawals still work.</div>
+    {% endif %}
+    <div class="vx-cols">
+      <div class="vx-main">
+        <div class="vx-tiers">
+          {% for x in st.vaults %}
+          <a class="panel sheen vx-tier {{ 'on' if x.tier == tier else '' }}" href="/vaults?tier={{ x.name }}" {% if x.tier == tier %}aria-current="true"{% endif %}>
+            <div class="vx-k">{{ x.name | capitalize }} · tier {{ x.tier }} · {{ x.pubkey | short }}{% if x.tier == tier %} · selected{% endif %}</div>
+            <div class="vx-tier-n mono">{{ x.total_assets | usdc }}</div>
+            <div class="vx-k">test USDC · {{ '%g' % (x.max_utilization_bps / 100) }}% utilization cap · {{ x.per_policy_max_usdc | usdc(0) }} per policy</div>
+          </a>
+          {% endfor %}
+        </div>
+
+        <div class="panel vx-capital">
+          <div class="panel-body">
+            <div class="vx-cap-top">
+              <div><div class="vx-k">Total assets</div>
+                <div class="vx-big mono" id="vx-total">{{ v.total_assets | usdc }} <small>test USDC</small></div></div>
+              <div class="vx-src mono">Vault.total_assets · <a href="https://explorer.solana.com/address/{{ v.pubkey }}{{ explorer_suffix }}" target="_blank" rel="noopener">{{ v.pubkey | short }}</a></div>
+            </div>
+            {% set ta = v.total_assets if v.total_assets else 1 %}
+            {% set lockp = v.locked / ta * 100 %}
+            {% set capp = v.max_utilization_bps / 100 %}
+            <div class="vx-meter-labels mono"><span>Locked <b class="amber">{{ v.locked | usdc }}</b> · {{ '%.2f' % v.utilization_pct }}%</span>
+              <span>{{ '%g' % capp }}% utilization cap · {{ st.caps.util_cap | usdc }}</span></div>
+            <div class="vx-meter" role="img" aria-label="Locked {{ '%.2f' % v.utilization_pct }} percent of total assets; utilization cap {{ '%g' % capp }} percent">
+              <span class="lock" style="width:{{ '%.3f' % [lockp, 100] | min }}%"></span>
+              <i class="cap" style="left:{{ '%.3f' % capp }}%"></i>
+            </div>
+            <div class="vx-meter-labels mono dim"><span>Free {{ v.free | usdc }} · withdrawable</span>
+              <span>room to lock {{ st.caps.room_to_lock | usdc }}</span><span>{{ v.total_assets | usdc }}</span></div>
+            <div class="vx-stats">
+              <div><div class="vx-k">Locked</div><div class="vx-n mono">{{ v.locked | usdc }}</div>
+                <div class="vx-s">{{ st.open_policies }} open polic{{ 'y' if st.open_policies == 1 else 'ies' }}</div></div>
+              <div><div class="vx-k">Free capital</div><div class="vx-n mono">{{ v.free | usdc }}</div>
+                <div class="vx-s">total assets − locked</div></div>
+              <div><div class="vx-k">Share price</div><div class="vx-n mono">{{ v.share_price_micro | sharep }}</div>
+                <div class="vx-s">USDC per 10¹² shares · 1.000000 at the first deposit</div></div>
+              <div><div class="vx-k">Pending payouts</div><div class="vx-n mono">{{ v.pending_payouts | usdc }}</div>
+                <div class="vx-s">PAYOUT posted, not claimed</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3>Caps on every purchase</h3><span class="vx-src mono">checked in buy_policy · the quote refuses first</span></div>
+          <div class="vx-caps">
+            {% for c in st.caps.rows %}
+            <div class="vx-cap">
+              <div><div class="vx-cap-t">{{ c.title }}</div><div class="vx-cap-r mono">{{ c.rule }}</div></div>
+              <div class="vx-bar" role="img" aria-label="{{ '%.1f' % c.pct }} percent used"><span style="width:{{ '%.2f' % [c.pct, 100] | min }}%"></span></div>
+              <div><div class="mono vx-cap-v">{{ c.used | usdc }} / {{ c.cap | usdc }}</div>
+                <div class="vx-s">{{ '%.1f' % c.pct }}% used · {{ c.detail }}{% if c.mint %} · {{ c.mint | short(6) }}{% endif %}</div></div>
+              <div class="mono vx-codes" title="program error {{ c.program_error }} {{ c.program_error_name }} · quote refusal {{ c.quote_code }}">{{ c.program_error }} · {{ c.quote_code }}</div>
+            </div>
+            {% endfor %}
+          </div>
+          <div class="panel-foot"><span>program error · quote refusal</span>
+            <span>Largest new policy right now: <b class="mono" style="color:var(--text)">{{ st.caps.largest_new_policy | usdc }}</b> (a token with no open cover)</span></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3>Exposure per token</h3><span class="vx-src mono">TokenExposure.open_cover · {{ v.name }} · {{ st.cluster }}</span></div>
+          {% if st.exposure %}
+          <div class="scroll-x"><table class="table vx-exp">
+            <thead><tr><th>Token</th><th>Kind</th><th class="num">Open</th><th class="num">Open cover</th><th>Of token cap</th><th>Policies so far</th></tr></thead>
+            <tbody>
+            {% for e in st.exposure %}
+              <tr>
+                <td><div class="vx-tok"><span class="vx-av">{{ (e.symbol or e.mint)[:2] }}</span>
+                  <div><a class="mono" href="https://explorer.solana.com/address/{{ e.mint }}" target="_blank" rel="noopener" title="{{ e.mint }} (mainnet)">{{ e.symbol or (e.mint | short(6)) }}</a>
+                  <div class="vx-s">{% if e.last_hazard %}last P(24 h) {{ e.last_hazard | pct(3) }}{% else %}mainnet mint{% endif %}</div></div></div></td>
+                <td>{% for k in e.kinds %}<span class="chip {{ 'replay' if k == 'REPLAY' else 'good' }}">{{ k }}</span> {% endfor %}</td>
+                <td class="num">{{ e.open }}</td>
+                <td class="num">{{ e.open_cover | usdc }}</td>
+                <td><div class="vx-mini"><span style="width:{{ '%.2f' % [e.pct_of_token_cap, 100] | min }}%"></span></div><span class="mono vx-s">{{ '%.1f' % e.pct_of_token_cap }}%</span></td>
+                <td class="vx-s">{% if e.statuses %}{% for k, n in e.statuses | dictsort %}{{ n }} {{ k }}{{ ' · ' if not loop.last }}{% endfor %}{% else %}—{% endif %}</td>
+              </tr>
+            {% endfor %}
+            </tbody></table></div>
+          {% else %}
+          <div class="panel-body vx-s">No policy has been sold from this vault yet.</div>
+          {% endif %}
+          <div class="panel-foot"><span>REPLAY policies run on historical windows and are labelled REPLAY · mints are mainnet · hazards are our model's, from
+            <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko API</a></span>
+            <span>{{ st.policies_read }} policies read onchain</span></div>
+        </div>
+      </div>
+
+      <!-- ---------------------------------------------------------- action column -->
+      <aside class="vx-side">
+        <div class="panel vx-act" id="vx-act">
+          <div class="panel-body">
+            <div class="vx-tabs" role="tablist">
+              <button type="button" role="tab" class="on" data-tab="deposit" aria-selected="true">Deposit</button>
+              <button type="button" role="tab" data-tab="withdraw" aria-selected="false">Withdraw</button>
+              <span class="vx-k" style="margin-left:auto">{{ v.name | capitalize }} vault</span>
+            </div>
+            <div id="vx-pane-deposit">
+              <label class="vx-k" for="vx-dep-amt">Amount to deposit</label>
+              <div class="field vx-amt"><input id="vx-dep-amt" inputmode="decimal" autocomplete="off" value="200.00" aria-describedby="vx-dep-hint"><span class="mono dim">test USDC</span></div>
+              <div class="vx-s" id="vx-dep-hint">Test USDC from the faucet on <a href="/protect">/protect</a>: one grant per wallet per 24 h.</div>
+              <div class="vx-preview kv" id="vx-dep-preview">
+                <div class="k">Shares you receive</div><div class="v" id="vx-dep-shares">—</div>
+                <div class="k">Share price at deposit</div><div class="v">{{ v.share_price_micro | sharep }}</div>
+                <div class="k">Fee on deposit</div><div class="v">none</div>
+                <div class="k">Withdraw opens</div><div class="v">24 h after this deposit</div>
+              </div>
+              <div class="vx-formula mono">shares = amount × (total_shares + 10⁶) ÷ (total_assets + 1)</div>
+              <button class="btn primary block" type="button" id="vx-dep-btn" {% if st.config and st.config.paused %}disabled{% endif %}>Connect wallet to deposit</button>
+              <div class="vx-s">Your wallet signs <span class="mono">deposit(amount)</span>. Shares are minted to your Position account; nothing else moves.</div>
+            </div>
+            <div id="vx-pane-withdraw" class="hidden">
+              <label class="vx-k" for="vx-wd-amt">Amount to withdraw</label>
+              <div class="field vx-amt"><input id="vx-wd-amt" inputmode="decimal" autocomplete="off" placeholder="0.00"><button type="button" class="kbd" id="vx-wd-max">Max</button></div>
+              <div class="vx-s" id="vx-wd-hint">Only free capital can leave: {{ v.free | usdc }} in the vault now.</div>
+              <div class="vx-preview kv">
+                <div class="k">Withdrawable now</div><div class="v" id="vx-wd-avail">connect a wallet</div>
+                <div class="k">Shares burned</div><div class="v" id="vx-wd-shares">—</div>
+                <div class="k">Opens</div><div class="v" id="vx-wd-opens">—</div>
+              </div>
+              <div class="vx-formula mono">amount = shares × (total_assets + 1) ÷ (total_shares + 10⁶) ≤ total_assets − locked</div>
+              <button class="btn primary block" type="button" id="vx-wd-btn" disabled>Connect wallet to withdraw</button>
+              <div class="vx-s">Your wallet signs <span class="mono">withdraw(shares)</span>. The program pays the USDC out of the vault.</div>
+            </div>
+            <div class="vx-progress hidden" id="vx-progress" aria-live="polite">
+              <span class="p" data-p="build"><i></i>Build</span><span class="sep"></span>
+              <span class="p" data-p="sign"><i></i>Sign</span><span class="sep"></span>
+              <span class="p" data-p="send"><i></i>Confirm</span>
+            </div>
+            <div class="vx-err hidden" id="vx-err" role="alert"></div>
+            <div class="vx-last hidden" id="vx-last"></div>
+          </div>
+        </div>
+
+        <div class="panel vx-pos">
+          <div class="panel-body">
+            <div class="vx-pos-head"><h3>Your position</h3><span class="chip na" id="vx-pos-chip">no wallet</span></div>
+            <div id="vx-pos-body" class="vx-s">Connect a wallet to read its Position account in the {{ v.name }} vault.</div>
+          </div>
+        </div>
+
+        <div class="panel vx-pnl">
+          <div class="panel-body">
+            {% set p = st.pnl %}
+            <div class="vx-pos-head"><h3>Vault P&amp;L from its policies</h3><span class="vx-src mono">net of {{ '%g' % (p.fee_bps / 100) }}% fee</span></div>
+            <div class="vx-big mono {{ 'neg' if p.total.net < 0 else '' }}">{{ p.total.net | usdc_signed }}</div>
+            <div class="vx-s">premiums kept {{ p.total.premiums_net | usdc }} − covers paid {{ p.total.payouts | usdc }}{% if p.total.bond_recovered %} + paid by creator bonds {{ p.total.bond_recovered | usdc }}{% endif %} · {{ st.policies_read }} policies in this vault</div>
+            {% set rows = [("Premiums · LIVE", p.live.policies, p.live.premiums_net), ("Premiums · REPLAY", p.replay.policies, p.replay.premiums_net),
+                           ("PAYOUT · LIVE", p.live.payout_count, -p.live.payouts), ("PAYOUT · REPLAY", p.replay.payout_count, -p.replay.payouts)] %}
+            {% set scale = [p.live.premiums_net, p.replay.premiums_net, p.live.payouts, p.replay.payouts, 1] | max %}
+            <div class="vx-pnl-rows">
+            {% for label, n, val in rows %}
+              <div class="vx-pnl-row"><div class="l">{{ label }} <span class="vx-s">{{ n }} polic{{ 'y' if n == 1 else 'ies' }}</span></div>
+                <div class="mono v">{{ val | usdc_signed }}</div>
+                <div class="vx-pnl-bar"><i></i><span class="{{ 'neg' if val < 0 else 'pos' }}" style="width:{{ '%.2f' % ((val | abs) / scale * 50) }}%"></span></div></div>
+            {% endfor %}
+            </div>
+            <div class="vx-s mono">one scale for all rows · zero at the tick</div>
+            <div class="kv" style="margin-top:14px">
+              <div class="k">Live only (no REPLAY)</div><div class="v">{{ p.live.net | usdc_signed }} · {{ p.live.open }} open, no verdict yet</div>
+              <div class="k">Refunded by expire</div><div class="v">{{ (p.live.refunds + p.replay.refunds) | usdc }} · {{ p.live.refund_count + p.replay.refund_count }} polic{{ 'y' if (p.live.refund_count + p.replay.refund_count) == 1 else 'ies' }}</div>
+              <div class="k">Share price since the first deposit</div><div class="v">{{ v.share_price_micro | sharep }} vs 1.000000</div>
+            </div>
+            <div class="vx-src mono" style="margin-top:12px">Policy accounts on {{ st.cluster }} (premium_net, status, flags) · open premiums are earned only if no PAYOUT follows</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if st.available %}
+<script>window.VAULTS = {{ {"tier": tier, "tier_name": tier_name, "cluster": st.cluster, "now": st.now, "wall_now": st.wall_now,
+  "cooldown_secs": st.cooldown_secs, "paused": (st.config.paused if st.config else false),
+  "vault": st.vault, "errors": st.errors} | tojson }};</script>
+<script src="/static/vendor/solana-web3-1.98.0.iife.min.js" defer></script>
+<script src="/static/js/vaults.js" defer></script>
+{% endif %}
+<script src="/static/js/light.js" defer></script>
+{% endblock %}

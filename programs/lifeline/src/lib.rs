@@ -102,4 +102,45 @@ pub mod lifeline {
     ) -> Result<()> {
         instructions::book::commit_book(ctx, seq, root, count, from_ts, to_ts, kind)
     }
+
+    // ---- P1 creator bonds (docs/CONTRACTS.md section 8), appended ----
+
+    pub fn post_bond(ctx: Context<PostBond>, amount: u64) -> Result<()> {
+        instructions::bond::post_bond(ctx, amount)
+    }
+
+    pub fn withdraw_bond(ctx: Context<WithdrawBond>, amount: u64) -> Result<()> {
+        instructions::bond::withdraw_bond(ctx, amount)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn buy_policy_bonded(
+        ctx: Context<BuyPolicyBonded>,
+        quote_id: [u8; 16],
+        cover: u64,
+        premium: u64,
+        window_secs: u32,
+        issued_at: i64,
+        expires_at: i64,
+        terms_commit: [u8; 32],
+        flags: u8,
+        model_version: u32,
+    ) -> Result<()> {
+        instructions::bond::buy_policy_bonded(
+            ctx,
+            quote_id,
+            cover,
+            premium,
+            window_secs,
+            issued_at,
+            expires_at,
+            terms_commit,
+            flags,
+            model_version,
+        )
+    }
+
+    pub fn resolve_bond(ctx: Context<ResolveBond>) -> Result<()> {
+        instructions::bond::resolve_bond(ctx)
+    }
 }

@@ -263,7 +263,14 @@ def create_app(service: Service | None = None, *, loops: bool | None = None) -> 
             "explorer_suffix": _explorer_suffix(s)})
 
     from .pages import register_pages   # web pages: /protect, /policy/{id}, /proof
-    register_pages(app, svc)
+    register_pages(app, svc)             # also mounts /static, used by the P1 pages below
+    # P1 pages (user-approved, added after the P0 gate passed on devnet)
+    from .bonds_page import register_bonds                       # /bonds, /web/api/bonds/*
+    from .gallery_page import build_gallery_router               # /gallery, /gallery.json
+    from .vaults_page import build_router as build_vaults_router  # /vaults, /web/api/vaults/*
+    app.include_router(build_vaults_router(svc))
+    register_bonds(app, svc)
+    app.include_router(build_gallery_router(svc))
     return app
 
 

@@ -50,7 +50,8 @@ The exact commands are in [Quick start](#quick-start); `bash scripts/fresh_clone
 
 P0 acceptance tests: the quote/refusal test, PROOF.md, the manipulated-replay REFUSE + `verify` and the
 fresh-clone start all pass; the two "on devnet" flows pass on a local validator and are **pending on devnet**.
-P1 and P2 are not started (the build order is strictly P0 → P1 → P2).
+P1 was started on 2026-12-15 with the user's approval, after all three onchain acceptance flows passed on devnet
+(see [P1 features](#p1-features-user-approved-2026-12-15)). P2 is not started.
 
 ## What it does
 
@@ -72,11 +73,35 @@ P1 and P2 are not started (the build order is strictly P0 → P1 → P2).
    book are committed onchain (only our own data, never CoinGecko numbers). The book page shows predicted vs
    realized events and the underwriter P&L.
 
+## P1 features (user-approved, 2026-12-15)
+
+Built after the P0 acceptance flows passed on devnet. The P0 paths are unchanged, and every P0 test still passes.
+
+- **Underwriter vaults** (`/vaults`): total assets, locked and free capital, utilization, share price and the four
+  purchase caps (computed with the program's own integer math), open cover per token (LIVE / REPLAY), and the
+  vault P&L worked out from its Policy accounts. A connected wallet sees its shares, the 24 h cooldown and what it
+  can withdraw now. Deposit and withdraw are real `deposit` / `withdraw` transactions, simulated on the cluster
+  before the wallet signs.
+- **Creator bonds** (`/bonds`, normative spec in [docs/CONTRACTS.md](docs/CONTRACTS.md) section 8): anyone can
+  lock test USDC behind a token as first-loss capital. A bonded policy reserves `min(cover, free bond capital)`
+  at purchase (instruction `buy_policy_bonded`, quote flag BONDED signed by the pricing key). On PAYOUT the bond's
+  share moves into the vault in the same transaction as the verdict. On NO_EVENT, REFUSE or expiry it is released.
+  Protect and the public book show a "Bonded X%" badge. A bond is called the creator's only when the posting
+  wallet is the token's mainnet mint authority or Metaplex update authority. The bond instructions need a program
+  upgrade: until the deployed program has them, `/bonds` says so and posting is off (the page checks the deployed
+  program by simulation).
+- **Manipulation gallery** (`/gallery`): the four REFUSE 201 REPLAY cases (SOLV, OIF, U0DF, PCB). Every sell and
+  transfer it names was fetched from Solana mainnet and checked, and each one links to its transaction. Each case
+  has its `lifeline replay` command and golden test. Every case is labelled REPLAY.
+- **Wallet funding links, scan v2** ([docs/RESOLVER.md](docs/RESOLVER.md) section 10): the 202 check can follow a
+  seller's first funding and signed SOL and token transfers from the buyer or the creator. It is switched on per
+  policy by `"funding_scan": 2` in the committed terms, so every settled policy keeps verifying with v1.
+
 ## Architecture
 
 | Path | What |
 |---|---|
-| `programs/lifeline/` | Anchor program (Rust): config, vaults, `buy_policy`, `settle_policy`, `claim`, `expire`, `commit_book`, caps, replay flag. 118 LiteSVM tests |
+| `programs/lifeline/` | Anchor program (Rust): config, vaults, `buy_policy`, `settle_policy`, `claim`, `expire`, `commit_book`, caps, replay flag; P1 creator bonds (`post_bond`, `withdraw_bond`, `buy_policy_bonded`, `resolve_bond`). 148 LiteSVM tests |
 | `lifeline/api/` | The one backend service (FastAPI): quotes, policies, settler and book loops, web pages |
 | `lifeline/model/` | Hazard model, premium formula, refusal rules, calibration |
 | `lifeline/resolver/` | Fair Settle (pure, deterministic, integer ppm). Spec: [docs/RESOLVER.md](docs/RESOLVER.md) |
@@ -147,6 +172,9 @@ Then open:
   P&L, onchain book commits)
 - http://127.0.0.1:8787/protect : pick a token, see the price and the reasons, buy with a wallet
 - http://127.0.0.1:8787/proof : out-of-sample calibration of the model
+- http://127.0.0.1:8787/vaults : underwriter vaults (P1): capital, caps, P&L, deposit and withdraw
+- http://127.0.0.1:8787/bonds : creator bonds (P1): first-loss capital behind a token
+- http://127.0.0.1:8787/gallery : manipulation gallery (P1): the REFUSE 201 REPLAY cases with mainnet tx links
 - http://127.0.0.1:8787/v1/health : JSON health (cluster, program id, public keys, loop status)
 
 The API: `POST /v1/quotes`, `POST /v1/policies/confirm`, `GET /v1/policies/{id}` (+ `/terms`, `/evidence`,

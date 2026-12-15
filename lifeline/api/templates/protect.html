@@ -154,6 +154,7 @@
             <div class="q-title"><span class="shield-ring has-halo" style="--size:64px" title="Protected token"><img class="fig fig-halo" src="/static/img/fig-halo.webp" alt="" width="512" height="512" loading="lazy" decoding="async"><span class="core" id="q-avatar">?</span></span><h3 id="q-sym">—</h3><span class="chip good" id="q-state">QUOTED</span></div>
             <div class="q-meta" id="q-meta"></div>
             <div class="chips" id="q-chips"></div>
+            <div class="chips" id="q-bond"></div>
           </div>
           <div class="ring cring" aria-label="quote expiry">
             <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52" fill="none" stroke-width="2"/>
@@ -251,5 +252,6 @@
 <script>window.PROTECT = {{ {"codes": codes, "cover_min": cover_min, "cover_max": cover_max, "prefill_mint": prefill_mint} | tojson }};</script>
 <script src="/static/vendor/solana-web3-1.98.0.iife.min.js" defer></script>
 <script src="/static/js/protect.js" defer></script>
+<script src="/static/js/bond_badge.js" defer></script>
 <script src="/static/js/light.js" defer></script>
 {% endblock %}

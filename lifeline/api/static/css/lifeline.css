@@ -76,11 +76,18 @@ a:hover { color: var(--text); }
 .wallet-btn:hover { filter: brightness(1.04); transform: translateY(-1px); }
 .wallet-btn .dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(18, 18, 20, .35); }
 .wallet-btn.on .dot { background: #4C6655; }
+/* seven links since P1 (Vaults, Bonds, Gallery): drop the duplicate "Verify a policy" link first, then wrap */
+@media (max-width: 1280px) { .nav-links { gap: 24px; } .nav-actions .hide-sm { display: none; } }
 @media (max-width: 1100px) { .nav { padding: 0 24px; } .nav-links { gap: 22px; } }
 @media (max-width: 720px) {
   .nav { height: auto; padding: 14px 20px 4px; flex-wrap: wrap; row-gap: 10px; }
   .nav-links { order: 3; width: 100%; gap: 22px; overflow-x: auto; font-size: 14px; padding-bottom: 4px; }
   .nav-actions .hide-sm { display: none; }
+  .nav-actions .badge { display: none; }
+}
+@media (max-width: 960px) {
+  .nav { height: auto; padding: 14px 20px 4px; flex-wrap: wrap; row-gap: 10px; }
+  .nav-links { order: 3; width: 100%; flex-wrap: wrap; column-gap: 20px; row-gap: 2px; font-size: 14px; padding-bottom: 4px; }
   .nav-actions .badge { display: none; }
 }
 

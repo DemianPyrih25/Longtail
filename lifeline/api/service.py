@@ -19,7 +19,7 @@ from .. import codes as C
 from ..codec.canonical import canonical_json, dec, sha256, terms_commit
 from ..codec.keys import Signer
 from ..codec.merkle import leaf_hash, merkle_proof, merkle_root, verify_proof
-from ..codec.messages import QuoteFields, Signed, VerdictFields, sign_quote, sign_verdict, uuid7
+from ..codec.messages import FLAG_BONDED, QuoteFields, Signed, VerdictFields, sign_quote, sign_verdict, uuid7
 from .. import cluster
 from ..codec.pda import book_pda, policy_pda, to_pubkey
 from .adapters import ReserveReader, Resolver
@@ -138,15 +138,19 @@ class Service:
             raise ApiFailure(500, "pricing returned no terms document")
         tier = p.tier if p.tier in TIER_NUM else "core"
         vault = self.chain.vault_of(TIER_NUM[tier])
+        # P1 creator bonds: a token with free bond capital is sold only through buy_policy_bonded (flag BONDED,
+        # signed). House quotes are never bought, so they are not flagged.
+        bond = None if house else self._bond_for_quote(mint, TIER_NUM[tier], p.cover_usdc)
+        flags = p.flags | (FLAG_BONDED if bond and bond["for_cover"]["from_bond"] > 0 else 0)
         qf = QuoteFields(quote_id=p.quote_id, buyer=buyer, token_mint=mint, vault=vault, cover_usdc=p.cover_usdc,
                          premium_usdc=p.premium_usdc, issued_at=p.issued_at, expires_at=p.expires_at,
-                         terms_commit=p.terms_commit or terms_commit(p.terms_doc), flags=p.flags,
+                         terms_commit=p.terms_commit or terms_commit(p.terms_doc), flags=flags,
                          model_version=p.model_version)
         signed = sign_quote(qf, self.pricing, self.pid, cluster.genesis())
         qid = str(uuid.UUID(bytes=p.quote_id))
         row = {"quote_id": qid, "created_at": now, "mint": mint, "buyer": buyer, "tier": tier, "symbol": p.symbol,
                "cover_usdc": p.cover_usdc, "premium_usdc": p.premium_usdc, "hazard": p.hazard,
-               "hazard_upper": p.hazard_upper, "model_version": p.model_version, "flags": p.flags,
+               "hazard_upper": p.hazard_upper, "model_version": p.model_version, "flags": flags,
                "house": int(house), "stub": int(stub), "status": "quoted", "issued_at": p.issued_at,
                "expires_at": p.expires_at, "terms_json": json.dumps(p.terms_doc),
                "terms_commit": qf.terms_commit.hex(), "message_hex": signed.message.hex(),
@@ -166,14 +170,31 @@ class Service:
             "quote": {"mint": mint, "buyer": buyer, "tier": tier, "vault": str(vault), "symbol": p.symbol,
                       "cover_usdc": p.cover_usdc, "premium_usdc": p.premium_usdc, "window_secs": 86_400,
                       "issued_at": p.issued_at, "expires_at": p.expires_at, "hazard": p.hazard,
-                      "hazard_upper": p.hazard_upper, "model_version": p.model_version, "flags": p.flags,
-                      "terms_commit": qf.terms_commit.hex()},
+                      "hazard_upper": p.hazard_upper, "model_version": p.model_version, "flags": flags,
+                      "terms_commit": qf.terms_commit.hex(), "bond": bond},
             "breakdown": p.breakdown,
             "signed": {"message_hex": signed.message.hex(), "signature_hex": signed.signature.hex(),
                        "pricing_pubkey": self.pricing.pubkey_b58, "program_id": str(self.pid)},
             "transaction": tx_b64, "transaction_error": tx_error,
             "policy_pda": None if house else str(policy_pda(p.quote_id, self.pid)[0]),
         }
+
+    def _bond_for_quote(self, mint: str, tier: int, cover: int) -> dict | None:
+        """The token's bond as the quote will use it (docs/CONTRACTS.md section 8), or None when the token has
+        no bond or the chain cannot be read (then the quote is not flagged BONDED and buy_policy is used)."""
+        read = getattr(self.chain, "bond", None)
+        if read is None:
+            return None
+        try:
+            b = read(mint)
+            if not b:
+                return None
+            cap = next((int(v["per_token_cap_usdc"]) for v in self.chain.vaults() if int(v["tier"]) == tier), 0)
+        except Exception as e:  # noqa: BLE001
+            log.warning("bond read failed for %s: %s", mint, str(e)[:160])
+            return None
+        from ..bonds import bond_summary
+        return bond_summary(b, cap, cover)
 
     @staticmethod
     def _quote_record(row: dict) -> dict:
@@ -581,6 +602,47 @@ class Service:
                 out.extend(self._decide(p, now))
         out.extend(self._expire_overdue(now))
         out.extend(self._track_claims())
+        out.extend(self._resolve_pending_bonds())
+        return out
+
+    def _resolve_pending_bonds(self, limit: int = 50) -> list[dict]:
+        """P1 bond sweeper (docs/CONTRACTS.md section 8.3): send resolve_bond for BONDED policies that are past their
+        verdict (PAYOUT, NO_EVENT, REFUSE, Claimed or Expired) while their BondCover is still Reserved.
+
+        The settler resolves the bond in the verdict transaction itself; this covers the cases where that did not
+        happen (the BondCover read failed when the settle transaction was built, or a verdict was posted by someone
+        else). Without it the bond owner's reserved capital would stay locked and an unresolved PAYOUT would show
+        the full cover as the vault's loss. A policy is marked done in service_meta once its BondCover is
+        resolved (or absent); a read or send error leaves it for the next loop."""
+        read = getattr(self.chain, "bond_covers_many", None)
+        send = getattr(self.chain, "resolve_bond", None)
+        if not read or not send:
+            return []
+        rows = self.db.all("""SELECT p.quote_id, p.policy_pda, p.vault, p.mint FROM policies p JOIN quotes q
+                              ON q.quote_id=p.quote_id WHERE p.house=0 AND p.policy_pda IS NOT NULL
+                              AND (COALESCE(q.flags,0) & ?)!=0
+                              AND p.status IN ('payout','no_event','refused','claimed','expired')
+                              AND NOT EXISTS (SELECT 1 FROM service_meta m WHERE m.key='bond_resolved:'||p.quote_id)
+                              ORDER BY p.end_ts LIMIT ?""", [FLAG_BONDED, limit])
+        if not rows:
+            return []
+        try:
+            covers = read([r["policy_pda"] for r in rows])
+        except Exception as e:  # noqa: BLE001
+            log.warning("bond sweeper: BondCover read failed: %s", str(e)[:200])
+            return []
+        out = []
+        for r in rows:
+            bc = covers.get(r["policy_pda"])
+            if bc and int(bc.get("status") or 0) == 0:
+                try:
+                    sig = send(r["policy_pda"], r["vault"], r["mint"])
+                except Exception as e:  # noqa: BLE001
+                    log.warning("bond sweeper: resolve_bond %s failed: %s", r["policy_pda"], str(e)[:200])
+                    out.append({"quote_id": r["quote_id"], "bond_resolved": False, "error": str(e)[:200]})
+                    continue
+                out.append({"quote_id": r["quote_id"], "bond_resolved": True, "tx": sig})
+            self.db.meta_set(f"bond_resolved:{r['quote_id']}", "1")
         return out
 
     def _track_claims(self, limit: int = 20) -> list[dict]:

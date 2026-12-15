@@ -232,10 +232,12 @@ creator dumping alone is refused too (section 4).
 - Trigger: the 05:00 close on 2026-11-28 was **0.004%** of the reference.
 - `3eWmAxQcepHqqg2tA2PRRDZg7KiL1Q2uNoDRxmB9zRTo` made 9 sells between 02:06:40 and 04:30:32 UTC (≈ $9.4k), **87.0%** of
   the window's sell quantity (22 sells, 10 wallets); first sell
-  `u9P1UiYaSesXxzfdkpFgEso67YjZGSjerwVxgtive9BsNXeGDaUyQRHnmjTuZfcEyxHifVeNBcrEvZjnsSrYPLX`. No buyer or creator link
-  in its last 50 transactions. → **REFUSE 201**.
+  `u9P1UiYaSesXxzfdkpFgEso67YjZGSjerwVxgtive9BsNXeGDaUyQRHnmjTuZfcEyxHifVeNBcrEvZjnsSrYPLX`. The funding scan found
+  no link between this wallet and the other top sellers. Creator and buyer links were not checked: a replay carries no
+  creator address and only a placeholder buyer (section 10 describes the deployer's transfer to this wallet, which
+  the 1.0.0 rules do not use). → **REFUSE 201**.
 
-### 4. PCB — a bot wallet with 69 sells and 60 buys (REFUSE 201)
+### 4. PCB — one wallet with 69 sells and 60 buys (REFUSE 201)
 
 - Token `PpYYE5KdVWc2r5W7RsvVA3Lcs4PLBkASxGVZGbmNX6r`, pool `3NojBkGcbYxYY7YZexxSPPcd3cYTNamQ4pjKsTVQk8sZ`
   (Meteora DAMM v2, PCB/USDC). Window 2026-12-07 03:00 → 2026-12-08 03:00 UTC, reference 0.00262697545084 USD.
@@ -268,3 +270,89 @@ creator dumping alone is refused too (section 4).
 - Replays have no creator address unless `--creator` is passed, so creator-funded links are only checked when known.
 - CoinGecko's `is_anomalous` algorithm is unpublished; a change in flags between settlement and `verify` shows up as
   an evidence diff.
+
+## 10. Funding-link scan v2 for 202 (P1)
+
+Rule 202 (`R_SELF_DEALING`: a crash-window seller is the buyer, or is funded by the buyer or a creator, one hop)
+needs the funding facts. The 1.0.0 scan (section 4) reads only the 50 transactions before each seller's last sell,
+so a wallet funded once at creation and then used for a week is invisible to it. Scan v2 also reads the seller's
+first transactions.
+
+**Versioning.** v2 is opt-in per policy: the TermsDoc carries `"funding_scan": 2` (it is inside `terms_commit`, so
+it is pinned at purchase). Without the key the scan and the 202 check are v1, byte for byte. Every policy settled
+so far, including the devnet REPLAY policies, has no key and re-verifies unchanged (`lifeline verify` MATCH on
+`DAYsrjWi…`, `DwEWN6Bo…`, `59sUX84b…` after this change; the golden episodes keep their `evidence_commit`).
+The rule-set string stays `1.0.0`; the evidence names the scan version (`checks[202].metrics.scan_version = 2`,
+`checks[202].facts.scan_version`, `completeness.scans[].scan_version`). Code: `lifeline/rpc/funding.py`
+(`scan_funding_v2`), `lifeline/resolver/checks.py` (`funding_version`, `self_dealing_v2`),
+`lifeline/resolver/collect.py` (`add_funding`), tests `tests/test_funding_links.py`.
+
+**Scan (per seller; same targets as v1: the top 5 crash-window sellers with ≥ 1% of the sell quantity each).**
+
+| Slice | Request | Bound |
+|---|---|---|
+| recent | `getSignaturesForAddress(seller, before=<its last CW sell>, limit=50)` + `getTransaction` each | 50 txs (as v1) |
+| first | page back with `getSignaturesForAddress(before=…, limit=1000)` to the wallet's oldest signature, then `getTransaction` for the 10 oldest | 5 pages = 5,000 signatures; beyond that `origin_reached: false` (a stated bound, not an error) and no first-slice tx is read |
+
+From both slices it keeps SOL transfers (`transfer`, `transferWithSeed`, `createAccount`) and SPL transfers
+(`transfer`, `transferChecked`, inner instructions included) **into** the seller, and transfers **from** the seller
+**to the policy buyer**. The sender must have **signed** the transaction: a program paying wallets out of its own
+PDA is not a funding (see the real case below). One hop. Every page is anchored on a signature, so the same anchor
+gives the same pages; responses are cached under `data/cache/rpc` (gitignored).
+
+**Links** (at or before the CW end; material = SOL / wSOL ≥ 0.05, USDC / USDT ≥ 10, or any amount of the covered
+token): `buyer` (the seller is the buyer), `buyer_funded`, `creator_funded`, `funded_buyer` (the seller sent funds
+to the buyer). 202 fires when the linked sellers made ≥ 1% of the CW sell quantity (unchanged). Each link carries
+`src`, `dst`, `asset`, `amount_raw`, `block_ts`, `slot`, `tx_sig`; `facts.funding[]` lists every scanned seller with
+`complete`, `txs_scanned`, `origin_reached`, `first_sig` and `first_funder` (`funder`, `asset`, `amount_raw`,
+`block_ts`, `slot`, `tx_sig` of its earliest SOL inflow; only when the origin was reached). All chain-native
+identifiers; no CoinGecko data. v2 edges between crash-window sellers also join seller entities in 201, as v1
+edges do.
+
+**Errors are never guesses.** A failed RPC call, or a signature that `getSignaturesForAddress` lists but
+`getTransaction` does not serve (a node with pruned history: a public non-archive endpoint returned `null` for
+2026-08 transactions in our test), marks the scan incomplete: DELAY **404** before the final attempt; on the final
+attempt note 523 and the check is "not established" for that wallet. A v2 policy judged on v1 scan records (for
+example a stale bundle) also counts as unscanned → 404.
+
+**Limits.** One hop (a creator → A → B chain is not linked). SPL transfers into an existing token account that do
+not reference the owner wallet are not in the owner's signature list, so neither v1 nor v2 sees them. The buyer's
+own history is not scanned: a seller → buyer transfer is found only inside the seller's two slices. Creators come
+from the TermsDoc; replays have none unless given. Wallets with more than ~5,050 signatures before the anchor
+(bots, active traders) get the recent slice only. Bundle JSON round trip (`resolve-bundle`) keeps the v2 scan
+fields only once `WalletScan.from_dict` dispatches to `funding.scan_from_dict`; until then a reloaded v2 bundle
+gives DELAY 404, not a different verdict.
+
+### 10.1 Real REPLAY run (2026-12-15, public RPC `api.mainnet-beta.solana.com`, 1 request/s)
+
+Inputs: the replay batch file behind section 8, all labelled **REPLAY**. Section 8 reports 46 PAYOUT of 50 long-tail
+events; the batch file available today holds 54 long-tail replays (without funding scans 50 PAYOUT, 4 REFUSE 201),
+and all 54 were scanned. The replay buyer is a placeholder, so only creator
+links can fire. Creators were derived from the chain for this run (not by the resolver): the fee payer of the
+mint's oldest transaction (13 mints, paging back ≤ 25,000 signatures) or the pump.fun bonding-curve account's
+`creator` field (23 mints); 13 mints (15 episodes) stayed unknown. The public endpoint throttles `getTransaction`
+hard (HTTP 429 with `retry-after: 10` even at 1 request/s), so a full v2 scan of every seller (≈ 15,000
+transactions) did not fit the day. Two passes instead:
+
+1. **Every episode, exact creator test.** A creator → seller transfer has both addresses in the transaction, so it
+   is in both signature lists. For each of the 260 scanned sellers the v2 slices were listed (origin reached for
+   141), intersected with the creator's signature history before the CW end (full history for 33 episodes,
+   bounded at 10,000 signatures for 6), and only the shared transactions were read.
+2. **Full product scan v2** (`collect.add_funding` with `"funding_scan": 2` and the creators pinned) on every
+   episode where pass 1 found a link, plus the other two REFUSE cases.
+
+Result (pass 2 confirms pass 1):
+
+| Episode (REPLAY) | Before (v1, no creator) | v2 with creator | Link (signed by the creator, before the CW end) |
+|---|---|---|---|
+| U0DF `CCkWusdP…` window 2026-11-27 05:00 | REFUSE 201 | **REFUSE 202** | deployer `6pAc2ymJnjy7WAGVduH7jK8XzVXRdm3cPBD4cW9eqyzA` created the mint at 2026-11-16 23:26:02; 7 s later, in [`4kYhec2h…`](https://solscan.io/tx/4kYhec2hkpW9UWAGHXRjU2bbacEszdPTqRqRZQYBgmQhPNtTc578ac6eUahtQ7NRGcr4MxkwZHphoLzbSg9vqqdM), it sent 12,369,534 U0DF + 0.1 SOL to the later dominant seller `3eWmAxQcepHqqg2tA2PRRDZg7KiL1Q2uNoDRxmB9zRTo` (87.0% of the CW selling) and the same token amount to 7 other wallets; 514 USDC + 1.27 SOL followed 8 s later (`5ehRuMq2…`) and 9,995,583 U0DF on 2026-11-28 04:26 (`5XehJct4…`) |
+| SOLV `5wQn3vMR…` window 2026-11-18 02:00 | REFUSE 201 | **REFUSE 202** | pump.fun creator `ESQrWxTo3PkKC92KQ9K4iGqRX3xjo8bZbdTVXBBJS6aq` sent **0.05 SOL** (exactly the threshold) to `78zAsTbEW2qc7vKkP2VSEGhbNokpbLBvHKM5nVxvoAy9` (64.2%) on 2026-11-05 14:42:47, its first funding (`2FArXr8g…`); outside v1's 50-tx window |
+| VLX `CMZyDomG…` window 2026-12-09 11:00 | PAYOUT | **REFUSE 202** | deployer `8dxwnzbcciUapiZJHfmWuqqteAYHQy4XaSvBaSNqtrNg` is itself the top seller (27.7%) and sent 3.9 SOL to `7Jp6Cm2B…` (9.3%) and 0.8 / 5.0 / 3.7 SOL to `9c3jHr7B…` (14.4%) between 2026-07-31 and 2026-11-27 (`5VmpecaH…`, `2apv3qQk…`, `48JpRPRd…`, `fK6wWt7j…`): linked share 23.7% |
+| DARK `3LgNCFW7…` window 2026-07-16 09:00 | PAYOUT | **REFUSE 202** | deployer `5tcCCzBTZdGduArU1oQwdnbn1oEv4f8PiGZNT7QGJze4` sent 40,000,000 / 30,000,000 / 550,000 DARK to three sellers a week before (`38naGwJi…`, `2pZG5ZfW…`, `624b3bCJ…`) who made 48.5% of the CW selling (covered-token links are new in v2) |
+| phubber `CBcjQNdt…` window 2026-11-19 07:00 | PAYOUT | PAYOUT | rejected candidate: the pump.fun program paid hundreds of wallets (two sellers among them) out of the token's `creator` account in transactions signed by a third party (`2Kgt62j9…`); that is a protocol payout, not a funding. This case is why v2 requires the sender's signature |
+
+So with the creator known, **2 of the 50 PAYOUT replays would flip to REFUSE 202** (VLX, DARK) and 2 of the 4
+REFUSE 201 become REFUSE 202 (U0DF, SOLV; PCB and OIF stay 201). The other 48 PAYOUTs have no signed creator →
+seller transfer in the scanned slices; for 15 of them (13 mints) the creator is unknown, so that question stays open
+for them, and wallets whose origin lies beyond 5,000 signatures were checked on the recent slice only. These are
+funding facts, not proof of intent. Under v1, which every settled policy uses, none of the verdicts changes.

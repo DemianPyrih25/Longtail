@@ -166,7 +166,22 @@ def funding_links(bundle: EvidenceBundle, wallet: str, before_ts: int) -> list[d
     return links
 
 
+FUNDING_SCAN_KEY = "funding_scan"          # TermsDoc key that pins the 202 funding-scan version (default 1)
+
+
+def funding_version(policy) -> int:  # noqa: ANN001 - PolicyView
+    """202 funding-scan version pinned by the policy's TermsDoc (`"funding_scan": 2`); 1 when absent, so every
+    policy settled before v2 existed re-verifies with v1."""
+    raw = getattr(policy.terms, "raw", None) or {}
+    try:
+        return 2 if int(raw.get(FUNDING_SCAN_KEY, 1)) >= 2 else 1
+    except (TypeError, ValueError):
+        return 1
+
+
 def self_dealing(bundle: EvidenceBundle, ep: Episode) -> CheckResult:
+    if funding_version(bundle.policy) >= 2:
+        return self_dealing_v2(bundle, ep)
     tr = cw_trades(bundle, ep)
     sells = _sells(tr, include_anomalous=True)
     total = sum((t.token_qty for t in sells), Decimal(0))
@@ -199,6 +214,108 @@ def self_dealing(bundle: EvidenceBundle, ep: Episode) -> CheckResult:
     res.wallets = sorted(linked)
     res.tx_sigs = _sigs([t for t in sells if t.wallet in linked]) + \
         [lk["tx_sig"] for v in linked.values() for lk in v["links"] if "tx_sig" in lk][:10]
+    return res
+
+
+# 202 v2: the funding scan also reads each seller's first transactions (lifeline.rpc.funding.scan_funding_v2) and
+# the seller's transfers to the buyer. Links (one hop, at or before the CW end, material amounts as for 201):
+#   buyer           the seller is the policy buyer
+#   buyer_funded    buyer -> seller (SOL / wSOL >= 0.05, USDC / USDT >= 10, or any amount of the covered token)
+#   creator_funded  creator -> seller (same amounts)
+#   funded_buyer    seller -> buyer (same amounts): the buyer is funded by a crash seller
+# Every link carries the funder, the receiving wallet, asset, raw amount, block time, slot and tx signature.
+def _material_v2(e, mint: str) -> bool:
+    if e.asset == R.SOL_MINT:
+        return e.amount_raw >= R.FUND_MIN_LAMPORTS
+    return _material(e, mint)
+
+
+def funding_links_v2(bundle: EvidenceBundle, wallet: str, before_ts: int) -> list[dict]:
+    from ..rpc.funding import NULL_BUYERS
+    buyer = bundle.policy.buyer
+    has_buyer = bool(buyer) and buyer not in NULL_BUYERS
+    creators = set(bundle.policy.terms.creators)
+    links = []
+    for e in bundle.transfers:
+        if e.block_ts > before_ts or e.src == e.dst or not _material_v2(e, bundle.policy.mint):
+            continue
+        if e.dst == wallet and has_buyer and e.src == buyer:
+            rel = "buyer_funded"
+        elif e.dst == wallet and e.src in creators:
+            rel = "creator_funded"
+        elif e.src == wallet and has_buyer and e.dst == buyer:
+            rel = "funded_buyer"
+        else:
+            continue
+        links.append({"relation": rel, "src": e.src, "dst": e.dst, "asset": e.asset, "amount_raw": str(e.amount_raw),
+                      "block_ts": e.block_ts, "slot": e.slot, "tx_sig": e.tx_sig})
+    links.sort(key=lambda x: (x["block_ts"], x["tx_sig"], x["relation"], x["src"], x["dst"], x["asset"]))
+    return links
+
+
+def first_funder(bundle: EvidenceBundle, wallet: str, before_ts: int) -> dict | None:
+    """The earliest SOL transfer into `wallet` (its funding), only meaningful when the scan reached the origin."""
+    ins = [e for e in bundle.transfers if e.dst == wallet and e.asset in ("SOL", R.SOL_MINT) and e.block_ts <= before_ts]
+    if not ins:
+        return None
+    e = min(ins, key=lambda e: (e.block_ts, e.slot, e.tx_sig, e.src, e.amount_raw))
+    return {"funder": e.src, "asset": e.asset, "amount_raw": str(e.amount_raw), "block_ts": e.block_ts,
+            "slot": e.slot, "tx_sig": e.tx_sig}
+
+
+def self_dealing_v2(bundle: EvidenceBundle, ep: Episode) -> CheckResult:
+    from ..rpc.funding import NULL_BUYERS, FundingScan
+    tr = cw_trades(bundle, ep)
+    sells = _sells(tr, include_anomalous=True)
+    total = sum((t.token_qty for t in sells), Decimal(0))
+    res = CheckResult(202, ep.index, applicable=total > 0, fired=False)
+    res.metrics = {"threshold_ppm": R.SD_OWN_MIN_PPM, "linked_share_ppm": 0, "total_sell_qty": qstr(total),
+                   "scan_version": 2}
+    if not res.applicable:
+        return res
+    buyer = bundle.policy.buyer
+    cw_end = ep.cw[1]
+    ranked = ranked_sellers(sells)
+    by_w = dict(ranked)
+    linked: dict[str, dict] = {}
+    for w, q in ranked:
+        rel: list[dict] = []
+        if w == buyer:
+            rel.append({"relation": "buyer"})
+        rel += funding_links_v2(bundle, w, cw_end)
+        if rel:
+            linked[w] = {"wallet": w, "qty": q, "links": rel}
+    lq = sum((v["qty"] for v in linked.values()), Decimal(0))
+    share = ppm(lq, total) or 0
+    res.metrics["linked_share_ppm"] = share
+    res.fired = share >= R.SD_OWN_MIN_PPM
+    scans = {s.wallet: s for s in bundle.scans}
+    scanned = [w for w, _ in ranked[:R.FUND_SCAN_MAX_SELLERS] if (ppm(by_w[w], total) or 0) >= R.FUND_SCAN_MIN_SHARE_PPM]
+    missing = [w for w in scanned if w != buyer and
+               (not isinstance(scans.get(w), FundingScan) or not scans[w].complete)]
+    res.established = res.fired or not missing
+    funding = []
+    for w in scanned:
+        s = scans.get(w)
+        if w == buyer or not isinstance(s, FundingScan):
+            continue
+        funding.append({"wallet": w, "share_ppm": ppm(by_w[w], total), "complete": s.complete,
+                        "txs_scanned": s.txs_scanned, "origin_reached": s.origin_reached,
+                        "first_sig": s.first_sig,
+                        "first_funder": first_funder(bundle, w, cw_end) if s.complete and s.origin_reached else None})
+    res.facts = {"scan_version": 2,
+                 "linked": [{"wallet": v["wallet"], "share_ppm": ppm(v["qty"], total), "links": v["links"]}
+                            for v in sorted(linked.values(), key=lambda x: (-x["qty"], x["wallet"]))],
+                 "scanned_sellers": scanned, "unscanned_sellers": missing, "funding": funding,
+                 "creators_known": bool(bundle.policy.terms.creators),
+                 "buyer_checked": bool(buyer) and buyer not in NULL_BUYERS}
+    res.wallets = sorted(linked)
+    link_sigs: list[str] = []
+    for v in sorted(linked.values(), key=lambda x: (-x["qty"], x["wallet"])):
+        for lk in v["links"]:
+            if "tx_sig" in lk and lk["tx_sig"] not in link_sigs:
+                link_sigs.append(lk["tx_sig"])
+    res.tx_sigs = _sigs([t for t in sells if t.wallet in linked]) + link_sigs[:10]
     return res
 
 

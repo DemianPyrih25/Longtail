@@ -1,0 +1,5 @@
+GSAP 3.15.1 (gsap.min.js, ScrollTrigger.min.js, SplitText.min.js)
+Copyright 2026, GreenSock. All rights reserved.
+Used under the GSAP Standard "no charge" licence: https://gsap.com/standard-license
+(free for commercial use, all plugins included since 3.13). Each file keeps its original licence header.
+Downloaded from the npm registry with `npm pack` on 15 Dec 2026 (copied from design/prototype/vendor/gsap).

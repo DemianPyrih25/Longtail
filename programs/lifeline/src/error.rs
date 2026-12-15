@@ -55,4 +55,21 @@ pub enum LifelineError {
     InsufficientShares, // 6023
     #[msg("Treasury account does not match Config.treasury")]
     WrongTreasury, // 6024
+    // ---- P1 creator bonds (CONTRACTS section 8), appended ----
+    #[msg("Bond post is below the minimum")]
+    BondTooSmall, // 6025
+    #[msg("Signer is not the owner of this bond")]
+    BondNotOwner, // 6026
+    #[msg("Amount exceeds the bond capital not reserved by open policies")]
+    BondLocked, // 6027
+    #[msg("Bond withdrawal cooldown has not passed")]
+    BondCooldown, // 6028
+    #[msg("Quote is not flagged BONDED")]
+    BondFlagMissing, // 6029
+    #[msg("Policy is still active; its bond share cannot be resolved yet")]
+    BondPolicyOpen, // 6030
+    #[msg("Bond share of this policy was already resolved")]
+    BondAlreadyResolved, // 6031
+    #[msg("Account does not belong to this bond")]
+    WrongBond, // 6032
 }

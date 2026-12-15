@@ -4,7 +4,7 @@ Snapshot 2026-12-15 09:05 UTC (devnet run 08:28–08:41 UTC; fix pass 08:50–09
 09:05 UTC" below). Commands in `docs/RUNBOOK.md`. Earlier snapshots (2026-12-14 04:05 UTC, 2026-12-15 01:10 UTC) are
 kept below; where they say "devnet FAIL", this section supersedes them.
 
-**Verdict: P0 is NOT complete. Do not start P1.** The program is now deployed on devnet and all three onchain
+**Verdict: P0 is NOT complete.** (P1 was started in parallel on 2026-12-15 with the user's approval; see "P1 (in parallel, user-approved)" below.) The program is now deployed on devnet and all three onchain
 acceptance flows passed there (`scripts/devnet_up.sh` → `ACCEPTANCE PASS`, exit 0); every devnet book commit is
 anchored. One P0 deliverable still fails, and it needs the user:
 
@@ -19,6 +19,126 @@ only at 08:30 UTC today, **after** their `outcome_deadline`. `/v1/book/commits` 
 `anchored_before_outcome: false`; they do not count as forward evidence. Seq 16–27 and 29–32 were anchored in time
 (`true`); seq 28 and 33–39 are verdict/REPLAY commits with no deadline (`null`). From now on the committer anchors
 every 10 minutes (seq 40 below).
+
+## P1 (in parallel, user-approved) — 2026-12-15 10:50 UTC
+
+The user approved starting P1 on 2026-12-15, after all three onchain acceptance flows passed on devnet, on the
+condition that P1 does not break P0. The two P0 items above that still need the user (public URL, first commit)
+are unchanged. Nothing below was committed or deployed. The devnet program is still the P0 build.
+
+| P1 item | State | Where |
+|---|---|---|
+| Underwriter vault UI | Built and wired: `/vaults` (nav "Vaults"). Deposit and withdraw were signed in the page and finalized on localnet (4 tx, by the vaults agent) | `lifeline/api/vaults_page.py`, `templates/vaults.html`, `static/js/vaults.js`, `tests/test_vaults_page.py` |
+| Creator bonds (first loss, "Bonded X%" badge) | Merged into main. Program: `post_bond`, `withdraw_bond`, `buy_policy_bonded`, `resolve_bond`, errors 6025–6032, spec in CONTRACTS section 8. **Not on devnet**: it needs a program upgrade (below). Until then `/bonds` says so and posting is off | `programs/lifeline/src/instructions/bond.rs`, `lifeline/bonds.py`, `lifeline/api/bonds_page.py`, `tests/test_bonds.py`, `t_bond.rs` |
+| Manipulation gallery | Built and wired: `/gallery` (nav "Gallery"). The four REFUSE 201 REPLAY cases, every named sell and transfer fetched from mainnet and checked | `lifeline/api/gallery_page.py`, `gallery_cases.json`, `tests/test_gallery_page.py` |
+| Wallet funding-link checks | Scan v2 for check 202 is in the resolver, switched on per policy by `"funding_scan": 2` in the TermsDoc. **Not switched on for new policies yet**, so every policy, live or REPLAY, still runs v1 | `lifeline/rpc/funding.py`, `docs/RESOLVER.md` section 10, `tests/test_funding_links.py` |
+
+**P0 still passes after the merge (all run on the merged tree):**
+
+- `uv run pytest -q` → **399 passed**, 0 failed (322 at the P0 gate; +77 P1 tests).
+- Rust in `lifeline-anchor:local` (`anchor build && cargo test -p lifeline`) → **3 unit + 148 LiteSVM passed**,
+  0 failed. These are the 118 P0 tests, unchanged, plus 30 bond tests. The new `lifeline.so` is 483,600 bytes.
+- `lifeline verify` on the three devnet REPLAY policies → **MATCH**, exit 0, on all three:
+  `DAYsrjWim3UouiMf7gmpAafW9yMoQ6Ybnm1AoWBTC5jS` (REFUSE 201), `DwEWN6BokXLQBkUudDCxaZYEbkp8R23wau2TtdiX77Aw`
+  (PAYOUT), `59sUX84bk7ruFPcfBG5PrtZTKGqxGPs8ZNN9wZYnEtnd` (NO_EVENT). These runs used the default cache, not `--fresh`.
+- Localnet acceptance from scratch (`scripts/localnet_up.sh --reset`, which deploys the bond-enabled build and runs
+  `scripts/e2e_acceptance.py`) → **ACCEPTANCE PASS**. It covered deposit, a LIVE buy, REPLAY NO_EVENT → expire,
+  REPLAY PAYOUT → claim of 100 test USDC, and REPLAY REFUSE 201 naming the three SOLV wallets. All 9 book commits
+  are onchain, and `verify` gives MATCH on all three replays.
+- A bond smoke run on the same localnet, through the real backend, signed by a throwaway wallet:
+  - `post_bond` of 60 test USDC (tx `4ChctwVMMUAs79WaX55jp5tCjsHJtT1utnJd9aEcdAwYimz9qLw41DiiQFWYcFRCQnpRD4ehEUN7gAG5Z6wV2yQ7`).
+  - The quote came back flagged BONDED (flags 4), and a LIVE policy was bought through `buy_policy_bonded`
+    (tx `4fno9noMs4WtiojAzs7jhQGBwDbqMzqiowoCAMLZJ6PH3uvj3ygVnVFZtxNsnZ4JBEsqU1FnHuDZdZkvqorbwo4x`).
+  - The bond now shows 50 reserved and 10 free, and the policy's BondCover reads "reserved".
+  - The bonded PAYOUT path (`settle_policy` + `resolve_bond` in one transaction) is covered by the LiteSVM and
+    Python tests only. It was not run on a validator.
+- `bash scripts/fresh_clone_check.sh --port 8805` → **PASS**, exit 0. In the copy, 394 passed and 5 were skipped:
+  the golden episodes that need the CoinGecko cache, which is never committed.
+- Pages on a throwaway server (port 8810, loops off, devnet). `/vaults`, `/bonds`, `/gallery`, `/book` and
+  `/protect` were checked at 1440, 1280, 1100, 960, 800 and 390 px. Every page returned 200 with no console
+  errors. Nothing scrolled sideways, and the nav did not overflow. On devnet `/bonds` reports the upgrade as
+  pending; on localnet it shows the post and withdraw form.
+
+**Why devnet is safe before the upgrade.**
+- No Bond account can exist on devnet, so no quote is flagged BONDED. Settle and expire add `resolve_bond` only when
+  the policy has a BondCover, and the bond sweeper only reads BONDED policies, so it does nothing on devnet. The
+  claim transaction never carries `resolve_bond` (since the 11:25 UTC pass below).
+- `buy_policy`, `settle_policy`, `claim` and `expire` keep their accounts, data and error order.
+- `/bonds` checks the deployed program by simulating `resolve_bond` for a policy that does not exist. The P0 build
+  answers with Anchor error 101 (InstructionFallbackNotFound), so the page turns posting off and
+  `POST /web/api/bonds/tx` returns 409.
+
+**Devnet upgrade for bonds (prepared, NOT done).**
+- The deployed ProgramData holds 375,960 bytes and the new build is 483,600. First run
+  `solana program extend FqqS8sjGb2Durn8z1z115DK4AzD9RuScwjZM4axdU2T2 108000`. That is about 0.75 SOL and permanent.
+- Then deploy the upgrade. Its buffer is about 3.4 SOL, refunded after the upgrade, so the peak is about 4.2 SOL
+  against the admin's ~7.9.
+- Build from main with the `cp keys/program-id.json target/deploy/lifeline-keypair.json` step first, and without
+  `LIFELINE_GENESIS_B58` (devnet genesis).
+
+**Fixed during integration (tooling only, no P0 logic changed).**
+- `programs/lifeline/deploy.sh` and `scripts/devnet_up.sh` had CRLF line endings in the working copy, so
+  `set -o pipefail` failed inside the Linux container. They are now LF. A new `.gitattributes` keeps `*.sh` LF.
+  `devnet_up.sh` would have hit the same failure.
+- `scripts/localnet_up.sh` now exports `SOLANA_DEVNET_RPC=http://127.0.0.1:8899`. `.env` points that variable at
+  devnet, and `lifeline.cluster.rpc_url()` reads it for both clusters, so `deploy_devnet.py` was refusing to run
+  on localnet.
+- The vault P&L on `/vaults` now adds what creator bonds paid into the vault on a PAYOUT (BondCover status Paid).
+  This is 0 everywhere today.
+
+**Localnet state.** The `--reset` wiped the local ledger, including the vaults agent's clock-warp work, and moved
+`data/localnet.*` to `data/localnet-old-<ts>/`. The localnet backend on :8788 was stopped after the run. :8787 was
+not touched.
+
+### P1 review fix pass — 2026-12-15 11:25 UTC
+
+Fixes for the P1 review findings. Nothing committed, nothing deployed, no devnet transaction, no SOL spent. :8787
+was not touched; throwaway servers on :8806 (fresh-clone check) and :8812 (page checks) were stopped afterwards.
+
+- **Bond liveness (sweeper).** `Service._resolve_pending_bonds` runs in every settle loop. It finds BONDED policies
+  (quote flag bit2) that are PAYOUT, NO_EVENT, REFUSE, Claimed or Expired, reads their BondCovers in one
+  `getMultipleAccounts`, and sends `resolve_bond` with the relayer (`LifelineChain.resolve_bond`) for any still
+  Reserved. A policy is marked done in `service_meta` (`bond_resolved:<quote_id>`) once its cover is resolved; a read
+  or send error leaves it for the next loop. This covers a settle that landed without `resolve_bond` (BondCover read
+  failed), an unclaimed PAYOUT, and keeps settle and resolve close (the NAV-capture window of finding 5). 4 new tests
+  in `tests/test_bonds.py` (release after NO_EVENT, pay on an unclaimed PAYOUT, retry after read and send failures,
+  already-resolved cover marked without sending); the fake chain gained `resolve_bond` with the program's rules.
+- **Claim race (6031).** The buyer's claim transaction no longer includes `resolve_bond` (claim pays the full cover
+  either way, and it would race the sweeper). `test_claim_tx_never_carries_resolve_bond`.
+- **REPLAY | BONDED refused onchain.** `FLAGS_KNOWN_MASK_BONDED` is now BLINK_ORIGIN | BONDED, so `buy_policy_bonded`
+  fails with BadParam (6022) for a REPLAY quote; a REPLAY can never reserve or pay out a real bond. The service never
+  signed that combination anyway. Rust test `bonded_replay_policy_flags_and_settle_immediately` replaced by
+  `buy_bonded_rejects_the_replay_flag`; `buy_bonded_requires_the_bonded_flag` updated. No account, instruction or
+  error changes; the IDL differs only in one doc comment (re-synced from the build). `lifeline.so` is still
+  483,600 bytes, so the upgrade plan above is unchanged.
+- **Bond squatting** documented as a known limit (CONTRACTS 8.6 and the rules panel on `/bonds`). No program change:
+  a verified-creator takeover would need mainnet data the program cannot see.
+- **Gallery text.** SOLV: the unverified "from 12 Nov" and "first of 40" are gone (summary: "repeated transfers before
+  the dump (one of them, from the funding evidence, is below)"; note: "one of the links in the funding evidence").
+  U0DF: says creator and buyer links were not checked (a replay has no creator and a placeholder buyer) and that the
+  scan found no link to the other top sellers; same correction in `docs/RESOLVER.md` §3. PCB title: "one wallet",
+  not "a bot wallet" (also the RESOLVER.md §4 heading).
+- **Gallery layout.** The wallet table sits in `.gal-table-scroll` (overflow-x auto). Headless Chrome at 390 px:
+  page width 390, each table 454 px wide inside a 300 px box, last column reachable by scrolling; at 800 and 1440 px
+  no inner scroll; no console errors. "or replay the window from scratch" now appears only in the branch that also
+  shows the verify command (SOLV), not for OIF, U0DF and PCB.
+- **Bond wording.** Book tooltip: "Bond share fixed at purchase, paid first on PAYOUT" (the per-policy data carries no
+  creator proof); `/protect` empty state "Bond none". `/vaults` fallback: "not shown: the RPC did not return this
+  position's full deposit history".
+
+Re-run on this tree:
+- `uv run pytest -q` → **404 passed**, 0 failed (399 + 5: claim test replaced by two, 4 sweeper tests, 1 removed).
+- Rust (`anchor build && cargo test -p lifeline` in `lifeline-anchor:local`) → **3 unit + 148 LiteSVM passed**, 0
+  failed.
+- `lifeline verify` (default cache) on `DAYsrjWi…` (REFUSE 201, same three wallets), `DwEWN6Bo…` (PAYOUT),
+  `59sUX84b…` (NO_EVENT) → **MATCH**, exit 0 on all three.
+- `bash scripts/localnet_up.sh --reset` (deploys this build) → **ACCEPTANCE PASS**: deposit, LIVE buy, REPLAY
+  NO_EVENT → expire, REPLAY PAYOUT → claim 100 test USDC, REPLAY REFUSE 201 naming the three SOLV wallets, 9/9 book
+  commits, `verify` MATCH on all three replays. The localnet backend on :8788 was stopped afterwards.
+- `bash scripts/fresh_clone_check.sh --port 8806` (re-run after the last change) → **PASS**, exit 0; in the copy 399 passed
+  and 5 skipped (the golden episodes that need the never-committed CoinGecko cache).
+- Not run on a validator: the sweeper and the REPLAY | BONDED refusal (LiteSVM and Python tests only; a bonded
+  policy needs a 24 h window or a REPLAY, which is now refused).
 
 ## Status per P0 item
 

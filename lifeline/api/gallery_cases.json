@@ -1,0 +1,2254 @@
+{
+ "schema": "lifeline.gallery/1",
+ "about": "Real manipulation cases refused by Fair Settle 1.0.0 in REPLAY windows. Only chain-native facts (mints, pools, wallets, transaction signatures, block times, slots, onchain token and quote balance changes) and Lifeline-computed figures from our own replay evidence (sell shares, the trigger close ratio, check codes; computed from CoinGecko market data, shown with attribution). No CoinGecko rows or prices. Transfer signatures come from the funding scan in that evidence; sell signatures were found with getSignaturesForAddress.",
+ "verified_at": "2026-12-15T09:23:16Z",
+ "verification": {
+  "rpc": "Solana mainnet public RPC (https://api.mainnet-beta.solana.com), no API key",
+  "discovery": "getSignaturesForAddress on each named wallet, paged back to the crash-window start; every signature with blockTime inside the crash window was fetched",
+  "sell_rule": "getTransaction (jsonParsed, commitment finalized, maxSupportedTransactionVersion 1): no error; the pool is an account of the transaction; the seller's balance of the covered token fell; the pool's own token vault (an address stored in the pool account's data, read with getAccountInfo) received exactly that amount",
+  "transfer_rule": "getTransaction: no error; the sender's token balance fell and the receiver's rose by the same amount"
+ },
+ "cases": [
+  {
+   "id": "solv",
+   "symbol": "SOLV",
+   "label": "REPLAY",
+   "rule_version": "1.0.0",
+   "verdict": "REFUSE",
+   "check_code": 201,
+   "check_name": "R_DOMINANT_SELLER",
+   "title": "SOLV: three linked wallets made 78.4% of the crash selling",
+   "summary": "One wallet sold 455,948,698 SOLV into the pool in a single transaction, 64.2% of the crash-window selling on its own. The funding scan linked it to two other crash-window sellers: the second-largest seller had sent it SOLV in repeated transfers before the dump (one of them, from the funding evidence, is below), and sent SOLV to the third seller on 17 Nov. As one seller entity they made more than half of the selling, so rule 201 refuses.",
+   "mint": "5wQn3vMRohsB5ep6jRnu6MoHFGEsmy9oXP8WRJz4pump",
+   "pool": "7JsAV59CnHWZiaRaHzUbHe9s3q4S6xXLKz5XQWxWFaqg",
+   "pool_vault": "2mUuNByZYw5zEQVtAGM826wJ6TAisYsN4Bk59N4HoWgF",
+   "dex": "PumpSwap",
+   "pool_program": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+   "window": [
+    1794967200,
+    1795053600
+   ],
+   "crash_window": [
+    1795042800,
+    1795053600
+   ],
+   "trigger_at": 1795053600,
+   "trigger_ratio_ppm": 26388,
+   "share": {
+    "entity_share_ppm": 784142,
+    "top_wallet_share_ppm": 642041,
+    "threshold_ppm": 500000,
+    "n_sells": 300,
+    "n_sellers": 250
+   },
+   "entity": [
+    "78zAsTbEW2qc7vKkP2VSEGhbNokpbLBvHKM5nVxvoAy9",
+    "CaqgoXXYU81RhufY2MSZTuaCYS1YZ1mDaD5tASZZjFBB",
+    "XcGhHJBmdCC7VmLENZJ1ukrE2v7JzRwhcJmCdGqnsUz"
+   ],
+   "wallets": [
+    {
+     "wallet": "78zAsTbEW2qc7vKkP2VSEGhbNokpbLBvHKM5nVxvoAy9",
+     "in_entity": true,
+     "share_ppm": 642041,
+     "n_sells_evidence": 1,
+     "n_sells_verified": 1,
+     "sigs_in_crash_window": 4
+    },
+    {
+     "wallet": "CaqgoXXYU81RhufY2MSZTuaCYS1YZ1mDaD5tASZZjFBB",
+     "in_entity": true,
+     "share_ppm": 128019,
+     "n_sells_evidence": 4,
+     "n_sells_verified": 4,
+     "sigs_in_crash_window": 251
+    },
+    {
+     "wallet": "XcGhHJBmdCC7VmLENZJ1ukrE2v7JzRwhcJmCdGqnsUz",
+     "in_entity": true,
+     "share_ppm": 14081,
+     "n_sells_evidence": 1,
+     "n_sells_verified": 1,
+     "sigs_in_crash_window": 33
+    }
+   ],
+   "transactions": [
+    {
+     "sig": "Ue8cxHrRcZC5Wp5mkVPrvoTc7D7cvS5QHHuxopzGCKdsfaC8muYntRiNPCv1EMjSkTbRRX2Ng8NuS8b4PEq3gcu",
+     "kind": "transfer",
+     "from": "CaqgoXXYU81RhufY2MSZTuaCYS1YZ1mDaD5tASZZjFBB",
+     "to": "78zAsTbEW2qc7vKkP2VSEGhbNokpbLBvHKM5nVxvoAy9",
+     "block_time": 1794509532,
+     "slot": 468632329,
+     "token_amount": "753300.5",
+     "checks": [
+      "finalized, no error",
+      "CaqgoX…'s SOLV balance fell by 753300.5",
+      "78zAsT…'s SOLV balance rose by the same amount",
+      "signed and paid by CaqgoX…"
+     ],
+     "note": "SOLV transfer from the second-largest seller to the dumping wallet (one of the links in the funding evidence)"
+    },
+    {
+     "sig": "3VcafZWDYkJ1v4EBT1JkVWTmvGV8WCnLcJFTUUt7szvT6PJ2ub56YnvfJsHDDJh7PkdRA2T29rTA1CsdsW4ZaYwe",
+     "kind": "transfer",
+     "from": "CaqgoXXYU81RhufY2MSZTuaCYS1YZ1mDaD5tASZZjFBB",
+     "to": "XcGhHJBmdCC7VmLENZJ1ukrE2v7JzRwhcJmCdGqnsUz",
+     "block_time": 1794923166,
+     "slot": 470555527,
+     "token_amount": "161701",
+     "checks": [
+      "finalized, no error",
+      "CaqgoX…'s SOLV balance fell by 161701",
+      "XcGhHJ…'s SOLV balance rose by the same amount",
+      "signed and paid by XcGhHJ…"
+     ],
+     "note": "SOLV from the second-largest seller to the third seller"
+    },
+    {
+     "sig": "5TewTvd22E4nYHSLqXS6WrDuWTVVdb3N2gK2YEcBprCmMEjkJHana6C2wACbvdgt1KG99AfGn8d1pqJrqQk7D6oD",
+     "kind": "sell",
+     "wallet": "78zAsTbEW2qc7vKkP2VSEGhbNokpbLBvHKM5nVxvoAy9",
+     "block_time": 1795052132,
+     "slot": 471153660,
+     "token_amount": "455948698.229727",
+     "received": {
+      "asset": "SOL",
+      "amount": "148.07559536",
+      "note": "net change of the seller's SOL and wrapped SOL, after fees"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 78zAsT…",
+      "seller's SOLV balance fell by 455948698.229727",
+      "the pool's SOLV vault 2mUuNB… received the same amount",
+      "pool 7JsAV5… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "Zmr4xuontoeN8L8DtXSt5JNbnF6KcFZftWsTK7DgEuv9bMjNkqocva351pFzYKnDGxDnHKPo83gipgZAtMmPU2B",
+     "kind": "sell",
+     "wallet": "CaqgoXXYU81RhufY2MSZTuaCYS1YZ1mDaD5tASZZjFBB",
+     "block_time": 1795052142,
+     "slot": 471153704,
+     "token_amount": "17496377.5",
+     "received": {
+      "asset": "SOL",
+      "amount": "1.424972894",
+      "note": "net change of the seller's SOL and wrapped SOL, after fees"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by CaqgoX…",
+      "seller's SOLV balance fell by 17496377.5",
+      "the pool's SOLV vault 2mUuNB… received the same amount",
+      "pool 7JsAV5… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "hdqw8mMF4RZB4bmJbZRHRnYmpZKyUK9ST7dfAaPMW1t2hZHt4minihr51kgWkq8w4o8kkzPXZGkg7rbmhVpATec",
+     "kind": "sell",
+     "wallet": "CaqgoXXYU81RhufY2MSZTuaCYS1YZ1mDaD5tASZZjFBB",
+     "block_time": 1795052861,
+     "slot": 471157050,
+     "token_amount": "14322827.375",
+     "received": {
+      "asset": "SOL",
+      "amount": "1.376444452",
+      "note": "net change of the seller's SOL and wrapped SOL, after fees"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by CaqgoX…",
+      "seller's SOLV balance fell by 14322827.375",
+      "the pool's SOLV vault 2mUuNB… received the same amount",
+      "pool 7JsAV5… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "3xstHGzoJBM56okVznHDWPnSS4YErs3V174fDd7SVTTFkwSHevvr274nB7sRfXSh3iYyGz3HTyiugxYRf4k8mKVw",
+     "kind": "sell",
+     "wallet": "CaqgoXXYU81RhufY2MSZTuaCYS1YZ1mDaD5tASZZjFBB",
+     "block_time": 1795053335,
+     "slot": 471159266,
+     "token_amount": "53487619.428294",
+     "received": {
+      "asset": "SOL",
+      "amount": "5.406529521",
+      "note": "net change of the seller's SOL and wrapped SOL, after fees"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by CaqgoX…",
+      "seller's SOLV balance fell by 53487619.428294",
+      "the pool's SOLV vault 2mUuNB… received the same amount",
+      "pool 7JsAV5… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "5hvhpkqE39DDe2Y1i57A2P2sE56jonJRgxSzMUx5M5rLVJn6Qf4qf6zytDqV39hdMsVyHFuyMHanvdkd2YMgCw7p",
+     "kind": "sell",
+     "wallet": "XcGhHJBmdCC7VmLENZJ1ukrE2v7JzRwhcJmCdGqnsUz",
+     "block_time": 1795053367,
+     "slot": 471159411,
+     "token_amount": "10000000",
+     "received": {
+      "asset": "SOL",
+      "amount": "0.87441667",
+      "note": "net change of the seller's SOL and wrapped SOL, after fees"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by XcGhHJ…",
+      "seller's SOLV balance fell by 10000000",
+      "the pool's SOLV vault 2mUuNB… received the same amount",
+      "pool 7JsAV5… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "2qeaqNqSqpk9aLNEyY19nZ4si8a493Cuqdh98z8Fi1AQxfRXy6d4QpNRLWUXZ3434Zyqj32qRk93CPjFZ4eZw3ik",
+     "kind": "sell",
+     "wallet": "CaqgoXXYU81RhufY2MSZTuaCYS1YZ1mDaD5tASZZjFBB",
+     "block_time": 1795053513,
+     "slot": 471160091,
+     "token_amount": "5606929.625",
+     "received": {
+      "asset": "SOL",
+      "amount": "0.488374511",
+      "note": "net change of the seller's SOL and wrapped SOL, after fees"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by CaqgoX…",
+      "seller's SOLV balance fell by 5606929.625",
+      "the pool's SOLV vault 2mUuNB… received the same amount",
+      "pool 7JsAV5… is an account of the transaction"
+     ]
+    }
+   ],
+   "golden_evidence_commit": "ea17357f931412d68e038f9e2fa05439ff7ef9f75ce503868c18da78b7aef7fe",
+   "golden_test": "tests/test_resolver_golden.py::test_golden_episode[solv-linked-wallets-dump]",
+   "replay_command": "uv run lifeline replay 5wQn3vMRohsB5ep6jRnu6MoHFGEsmy9oXP8WRJz4pump --at 2026-11-18T02:00Z",
+   "replay_policy": {
+    "cluster": "devnet",
+    "policy_pda": "DAYsrjWim3UouiMf7gmpAafW9yMoQ6Ybnm1AoWBTC5jS",
+    "status": "Refused",
+    "code": 201,
+    "flags": "REPLAY",
+    "verify_command": "uv run lifeline verify DAYsrjWim3UouiMf7gmpAafW9yMoQ6Ybnm1AoWBTC5jS"
+   }
+  },
+  {
+   "id": "oif",
+   "symbol": "OIF",
+   "label": "REPLAY",
+   "rule_version": "1.0.0",
+   "verdict": "REFUSE",
+   "check_code": 201,
+   "check_name": "R_DOMINANT_SELLER",
+   "title": "OIF: 64% of the crash selling in 52 seconds",
+   "summary": "One wallet made ten sells into the pool within 52 seconds. Mid-dump, another seller of the same window sent it more OIF; the funding scan joins the two into one seller entity. The entity's share is over half of the selling, so rule 201 refuses.",
+   "mint": "7V4U1jf2y4NScGs61tFLuGgNFq4uqtbTFKUL7EFNhxpr",
+   "pool": "5nHC4FpH6qopR1HVoqTpPwMD6uNjV5XN9y8wtkVYU3Br",
+   "pool_vault": "6y79poX7FAXQXQweg7JrhBtwrXwJXfu2WmRXtgGocTjn",
+   "dex": "Meteora DAMM v2",
+   "pool_program": "cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG",
+   "window": [
+    1794848400,
+    1794934800
+   ],
+   "crash_window": [
+    1794924000,
+    1794934800
+   ],
+   "trigger_at": 1794934800,
+   "trigger_ratio_ppm": 1014,
+   "share": {
+    "entity_share_ppm": 638970,
+    "top_wallet_share_ppm": 638970,
+    "threshold_ppm": 500000,
+    "n_sells": 61,
+    "n_sellers": 48
+   },
+   "entity": [
+    "35BZsQiXmmATLspQuVd89Bg52zZYhxwyuQBTTYuWbAyq",
+    "HSoBzLuZRb2cSueh6q5ULChvodwRZwm97v7ivGungnyF"
+   ],
+   "wallets": [
+    {
+     "wallet": "35BZsQiXmmATLspQuVd89Bg52zZYhxwyuQBTTYuWbAyq",
+     "in_entity": true,
+     "share_ppm": 638970,
+     "n_sells_evidence": 10,
+     "n_sells_verified": 10,
+     "sigs_in_crash_window": 67
+    },
+    {
+     "wallet": "HSoBzLuZRb2cSueh6q5ULChvodwRZwm97v7ivGungnyF",
+     "in_entity": true,
+     "share_ppm": null,
+     "n_sells_evidence": null,
+     "n_sells_verified": 1,
+     "sigs_in_crash_window": 6
+    }
+   ],
+   "transactions": [
+    {
+     "sig": "4Gd1Hy5yawMVrCRZsip33CjgTvmCRr9kDBZD4KyYFYE2PWcKapEoQ3UkxtE7sMWFCFfaEbpEq2TMqr34CHRRiMXC",
+     "kind": "sell",
+     "wallet": "HSoBzLuZRb2cSueh6q5ULChvodwRZwm97v7ivGungnyF",
+     "block_time": 1794924062,
+     "slot": 470559698,
+     "token_amount": "109.128204",
+     "received": {
+      "asset": "USDC",
+      "amount": "0.158107"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by HSoBzL…",
+      "seller's OIF balance fell by 109.128204",
+      "the pool's OIF vault 6y79po… received the same amount",
+      "pool 5nHC4F… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "mtCFVy7sdA7odYpJxVr2zEfoMtW2KyCDRjiEMoMxqyAJxJQKsRPhxCKJhd5fSGRzktW1bfFQxAXqi1qHPiR3v8M",
+     "kind": "sell",
+     "wallet": "35BZsQiXmmATLspQuVd89Bg52zZYhxwyuQBTTYuWbAyq",
+     "block_time": 1794934008,
+     "slot": 470605900,
+     "token_amount": "754488632.707941",
+     "received": {
+      "asset": "SOL",
+      "amount": "123.296482997",
+      "note": "net change of the seller's SOL and wrapped SOL, after fees"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 35BZsQ…",
+      "seller's OIF balance fell by 754488632.707941",
+      "the pool's OIF vault 6y79po… received the same amount",
+      "pool 5nHC4F… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "3PSZ6ComNVF7waHBHcJb76PsaBVX62vrHafUdAdwhDqu2rnFpJbftLWmVeyZi96GagSBPz9TxhpaejDGbpf8ZvWM",
+     "kind": "sell",
+     "wallet": "35BZsQiXmmATLspQuVd89Bg52zZYhxwyuQBTTYuWbAyq",
+     "block_time": 1794934017,
+     "slot": 470605944,
+     "token_amount": "19854962.755338",
+     "received": {
+      "asset": "SOL",
+      "amount": "0.324883475",
+      "note": "net change of the seller's SOL and wrapped SOL, after fees"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 35BZsQ…",
+      "seller's OIF balance fell by 19854962.755338",
+      "the pool's OIF vault 6y79po… received the same amount",
+      "pool 5nHC4F… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "2j71BPHBkV6LfyWGfYcaWMxSNjixtWS4WG22C5SZCrB1qQ1V6XkfH4u7yNDa4NFzVfB1z6qprYZEgjyTYp8RF6mF",
+     "kind": "sell",
+     "wallet": "35BZsQiXmmATLspQuVd89Bg52zZYhxwyuQBTTYuWbAyq",
+     "block_time": 1794934020,
+     "slot": 470605958,
+     "token_amount": "39709925.510676",
+     "received": {
+      "asset": "SOL",
+      "amount": "0.50574295",
+      "note": "net change of the seller's SOL and wrapped SOL, after fees"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 35BZsQ…",
+      "seller's OIF balance fell by 39709925.510676",
+      "the pool's OIF vault 6y79po… received the same amount",
+      "pool 5nHC4F… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "VPchvArBDnCqmYmv59NHdaxnZBNt8n41nGfts88xUuJ7YuhmBjLWMsoi7k5oLXcjqcY9VUM4dSgqHLrcPX5aUvP",
+     "kind": "transfer",
+     "from": "HSoBzLuZRb2cSueh6q5ULChvodwRZwm97v7ivGungnyF",
+     "to": "35BZsQiXmmATLspQuVd89Bg52zZYhxwyuQBTTYuWbAyq",
+     "block_time": 1794934025,
+     "slot": 470605982,
+     "token_amount": "15083822.927546",
+     "checks": [
+      "finalized, no error",
+      "HSoBzL…'s OIF balance fell by 15083822.927546",
+      "35BZsQ…'s OIF balance rose by the same amount",
+      "signed and paid by HSoBzL…"
+     ],
+     "note": "OIF top-up to the dumping wallet, mid-dump"
+    },
+    {
+     "sig": "2i2DtPkFmdNLYCC4j4HknhJBnsTmpfop9GKyPsQdCv7boEJBthr1fBEXc2KZFokvRtTJjgVafzNKTsYrnknv9k1A",
+     "kind": "sell",
+     "wallet": "35BZsQiXmmATLspQuVd89Bg52zZYhxwyuQBTTYuWbAyq",
+     "block_time": 1794934035,
+     "slot": 470606028,
+     "token_amount": "38517140.553728",
+     "received": {
+      "asset": "SOL",
+      "amount": "0.274170235",
+      "note": "net change of the seller's SOL and wrapped SOL, after fees"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 35BZsQ…",
+      "seller's OIF balance fell by 38517140.553728",
+      "the pool's OIF vault 6y79po… received the same amount",
+      "pool 5nHC4F… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "4MDefSs7CzW1vsg5FY6SxGNrKJ2gg7J3kweSFuFwKB3eEjEJVNFnYRDHRQFpdHXPCRxKP4zBUR8ikjnErWJARLjb",
+     "kind": "sell",
+     "wallet": "35BZsQiXmmATLspQuVd89Bg52zZYhxwyuQBTTYuWbAyq",
+     "block_time": 1794934043,
+     "slot": 470606065,
+     "token_amount": "13540638.441653",
+     "received": {
+      "asset": "SOL",
+      "amount": "0.179866924",
+      "note": "net change of the seller's SOL and wrapped SOL, after fees"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 35BZsQ…",
+      "seller's OIF balance fell by 13540638.441653",
+      "the pool's OIF vault 6y79po… received the same amount",
+      "pool 5nHC4F… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "2HpWhPAZar7uicESEqMA8EGsrcLEGpJZZf3EHLnjrr11YLZ7kfH6e2XUwKPdVYYq9dW79QHGSNqoPUhhTzArFanG",
+     "kind": "sell",
+     "wallet": "35BZsQiXmmATLspQuVd89Bg52zZYhxwyuQBTTYuWbAyq",
+     "block_time": 1794934045,
+     "slot": 470606073,
+     "token_amount": "30466436.493718",
+     "received": {
+      "asset": "SOL",
+      "amount": "0.340918167",
+      "note": "net change of the seller's SOL and wrapped SOL, after fees"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 35BZsQ…",
+      "seller's OIF balance fell by 30466436.493718",
+      "the pool's OIF vault 6y79po… received the same amount",
+      "pool 5nHC4F… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "hpHEXCvHRAgwVpRKL5Sp6ZEEZ1o67t3uxjuz6aL9uipLGZ2jiRgi1Z6S3G5EuxQrkhNDd1gTU8NwF8UdBPu4Gm4",
+     "kind": "sell",
+     "wallet": "35BZsQiXmmATLspQuVd89Bg52zZYhxwyuQBTTYuWbAyq",
+     "block_time": 1794934049,
+     "slot": 470606095,
+     "token_amount": "22849827.370288",
+     "received": {
+      "asset": "SOL",
+      "amount": "0.272154282",
+      "note": "net change of the seller's SOL and wrapped SOL, after fees"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 35BZsQ…",
+      "seller's OIF balance fell by 22849827.370288",
+      "the pool's OIF vault 6y79po… received the same amount",
+      "pool 5nHC4F… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "5udNJxBUFU3QhbYKaaLA5er83wqSqPwbR36CLRHHXyG6AhbCfBjyrDe8mQtTGuZtLQo7TgRF7ZqSViKWL8JUL7WJ",
+     "kind": "sell",
+     "wallet": "35BZsQiXmmATLspQuVd89Bg52zZYhxwyuQBTTYuWbAyq",
+     "block_time": 1794934054,
+     "slot": 470606117,
+     "token_amount": "17137370.527716",
+     "received": {
+      "asset": "SOL",
+      "amount": "0.229327308",
+      "note": "net change of the seller's SOL and wrapped SOL, after fees"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 35BZsQ…",
+      "seller's OIF balance fell by 17137370.527716",
+      "the pool's OIF vault 6y79po… received the same amount",
+      "pool 5nHC4F… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "3LYu5aisNcrU6XTbbgUnH1zPgC9u3L5qgq3xgUaoEVGvkWeAhRguChxyffVXZFuqJRokPNWRLRMZFLst399RHV5q",
+     "kind": "sell",
+     "wallet": "35BZsQiXmmATLspQuVd89Bg52zZYhxwyuQBTTYuWbAyq",
+     "block_time": 1794934058,
+     "slot": 470606132,
+     "token_amount": "25706055.791574",
+     "received": {
+      "asset": "SOL",
+      "amount": "0.418972975",
+      "note": "net change of the seller's SOL and wrapped SOL, after fees"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 35BZsQ…",
+      "seller's OIF balance fell by 25706055.791574",
+      "the pool's OIF vault 6y79po… received the same amount",
+      "pool 5nHC4F… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "59XYeeUgbY4tHvpG4oWmYdYjKChEMRgHwSErUvoKAeHsimpFPLxXggvzUN766v5kb5WSnvpZ37pNKRjoEfXe3HLX",
+     "kind": "sell",
+     "wallet": "35BZsQiXmmATLspQuVd89Bg52zZYhxwyuQBTTYuWbAyq",
+     "block_time": 1794934060,
+     "slot": 470606144,
+     "token_amount": "25706055.791573",
+     "received": {
+      "asset": "SOL",
+      "amount": "0.387400512",
+      "note": "net change of the seller's SOL and wrapped SOL, after fees"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 35BZsQ…",
+      "seller's OIF balance fell by 25706055.791573",
+      "the pool's OIF vault 6y79po… received the same amount",
+      "pool 5nHC4F… is an account of the transaction"
+     ]
+    }
+   ],
+   "golden_evidence_commit": "232eb1a936a61839fbe6b36181e51c3dbae682800920277f6c0b1b6029c71d1a",
+   "golden_test": "tests/test_resolver_golden.py::test_golden_episode[oif-52-second-dump]",
+   "replay_command": "uv run lifeline replay 7V4U1jf2y4NScGs61tFLuGgNFq4uqtbTFKUL7EFNhxpr --at 2026-11-16T17:00Z",
+   "replay_policy": null
+  },
+  {
+   "id": "u0df",
+   "symbol": "U0DF",
+   "label": "REPLAY",
+   "rule_version": "1.0.0",
+   "verdict": "REFUSE",
+   "check_code": 201,
+   "check_name": "R_DOMINANT_SELLER",
+   "title": "U0DF: one wallet made 87% of the crash selling",
+   "summary": "One wallet made nine sells into the pool over two and a half hours, the last two by far the largest. A replay carries no creator address and only a placeholder buyer, so links to a creator or buyer were not checked; the funding scan found no link between this wallet and the other top sellers. Rule 201 in 1.0.0 refuses a lone dump like this one too: single-wallet dumps are not covered.",
+   "mint": "CCkWusdPcjMVi3qjMeV5e9q3GPHpMsZHq7ErV9egXDzf",
+   "pool": "5itL9WTRVeo6XDEcBKUyPN6BnHkhWjeG1kSz1G9zrVgR",
+   "pool_vault": "8oUipnxshs3ZTRMBBeWy5G3XkWRsnsxFwHhyViLYkmb1",
+   "dex": "Meteora DAMM v2",
+   "pool_program": "cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG",
+   "window": [
+    1795755600,
+    1795842000
+   ],
+   "crash_window": [
+    1795831200,
+    1795842000
+   ],
+   "trigger_at": 1795842000,
+   "trigger_ratio_ppm": 40,
+   "share": {
+    "entity_share_ppm": 870175,
+    "top_wallet_share_ppm": 870175,
+    "threshold_ppm": 500000,
+    "n_sells": 22,
+    "n_sellers": 10
+   },
+   "entity": [
+    "3eWmAxQcepHqqg2tA2PRRDZg7KiL1Q2uNoDRxmB9zRTo"
+   ],
+   "wallets": [
+    {
+     "wallet": "3eWmAxQcepHqqg2tA2PRRDZg7KiL1Q2uNoDRxmB9zRTo",
+     "in_entity": true,
+     "share_ppm": 870175,
+     "n_sells_evidence": 9,
+     "n_sells_verified": 9,
+     "sigs_in_crash_window": 56
+    }
+   ],
+   "transactions": [
+    {
+     "sig": "u9P1UiYaSesXxzfdkpFgEso67YjZGSjerwVxgtive9BsNXeGDaUyQRHnmjTuZfcEyxHifVeNBcrEvZjnsSrYPLX",
+     "kind": "sell",
+     "wallet": "3eWmAxQcepHqqg2tA2PRRDZg7KiL1Q2uNoDRxmB9zRTo",
+     "block_time": 1795831600,
+     "slot": 474778870,
+     "token_amount": "622.433164",
+     "received": {
+      "asset": "USDC",
+      "amount": "18.612098"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 3eWmAx…",
+      "seller's U0DF balance fell by 622.433164",
+      "the pool's U0DF vault 8oUipn… received the same amount",
+      "pool 5itL9W… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "3LuovKWvbxvRJ4MVasooSPB9HyaaT1HmEhMHHzEy1R2AMgtp4kJWfvVEMdPUhaBPDB2vip4kDmNAfghd6yMWWwYH",
+     "kind": "sell",
+     "wallet": "3eWmAxQcepHqqg2tA2PRRDZg7KiL1Q2uNoDRxmB9zRTo",
+     "block_time": 1795832625,
+     "slot": 474783638,
+     "token_amount": "6114.807048",
+     "received": {
+      "asset": "USDC",
+      "amount": "186.650243"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 3eWmAx…",
+      "seller's U0DF balance fell by 6114.807048",
+      "the pool's U0DF vault 8oUipn… received the same amount",
+      "pool 5itL9W… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "2C6qKA2MQMpDrEmjbmAcgaQ6PTU2QcnaYNdKPJfCk36gtxG91pt5qaH6e4xNktahAvc1mmBU2qGmS8uMeLEGPioU",
+     "kind": "sell",
+     "wallet": "3eWmAxQcepHqqg2tA2PRRDZg7KiL1Q2uNoDRxmB9zRTo",
+     "block_time": 1795832853,
+     "slot": 474784709,
+     "token_amount": "3090.67496",
+     "received": {
+      "asset": "USDC",
+      "amount": "93.325121"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 3eWmAx…",
+      "seller's U0DF balance fell by 3090.67496",
+      "the pool's U0DF vault 8oUipn… received the same amount",
+      "pool 5itL9W… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "5XpwY8uzc2TKM9sRsXnV6oDV6i5U3AD4JXb7MiqJ7VBsCorTuQAEU7YXKeFtjqpTyMcApmXk7bHAte8orp26k1mn",
+     "kind": "sell",
+     "wallet": "3eWmAxQcepHqqg2tA2PRRDZg7KiL1Q2uNoDRxmB9zRTo",
+     "block_time": 1795832885,
+     "slot": 474784861,
+     "token_amount": "6262.581639",
+     "received": {
+      "asset": "USDC",
+      "amount": "191.305718"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 3eWmAx…",
+      "seller's U0DF balance fell by 6262.581639",
+      "the pool's U0DF vault 8oUipn… received the same amount",
+      "pool 5itL9W… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "PFFtWGTJ68W32ZAX6BvkybGh6PcnkPjN3eFwUNratEEnGJ4qBu4M3PAtZhaPr3FjQFougi8truqp72WtzWntVsN",
+     "kind": "sell",
+     "wallet": "3eWmAxQcepHqqg2tA2PRRDZg7KiL1Q2uNoDRxmB9zRTo",
+     "block_time": 1795833462,
+     "slot": 474787533,
+     "token_amount": "316.897022",
+     "received": {
+      "asset": "USDC",
+      "amount": "9.477566"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 3eWmAx…",
+      "seller's U0DF balance fell by 316.897022",
+      "the pool's U0DF vault 8oUipn… received the same amount",
+      "pool 5itL9W… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "3bU9jVF5JhfQW62UFvxhvxSvSvRwfAWDx5RndSF8UorGPUsDgdtVHUVCV5ijM724EPfVXbwFc2LkYqDQe57N8XrE",
+     "kind": "sell",
+     "wallet": "3eWmAxQcepHqqg2tA2PRRDZg7KiL1Q2uNoDRxmB9zRTo",
+     "block_time": 1795833836,
+     "slot": 474789266,
+     "token_amount": "777.841609",
+     "received": {
+      "asset": "USDC",
+      "amount": "23.306777"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 3eWmAx…",
+      "seller's U0DF balance fell by 777.841609",
+      "the pool's U0DF vault 8oUipn… received the same amount",
+      "pool 5itL9W… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "21ASXm7ALdVuq1A3MCMyE3a5R73HQRTe7xcRN1R1QHiD2rmZtUMpVob9Ynx2PbpZLMhZuXWM5ZrLzpW9ooMehbHQ",
+     "kind": "sell",
+     "wallet": "3eWmAxQcepHqqg2tA2PRRDZg7KiL1Q2uNoDRxmB9zRTo",
+     "block_time": 1795836826,
+     "slot": 474803223,
+     "token_amount": "3080.452334",
+     "received": {
+      "asset": "USDC",
+      "amount": "93.325121"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 3eWmAx…",
+      "seller's U0DF balance fell by 3080.452334",
+      "the pool's U0DF vault 8oUipn… received the same amount",
+      "pool 5itL9W… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "M5SHkfsTke7J3KukZRLNfCWas17zps68fVQHtkzDZD41L7FUBGCbkab81PohbrcUrRstGoBPJUVKGiPhzu3Voi6",
+     "kind": "sell",
+     "wallet": "3eWmAxQcepHqqg2tA2PRRDZg7KiL1Q2uNoDRxmB9zRTo",
+     "block_time": 1795839984,
+     "slot": 474817915,
+     "token_amount": "521330441.468299",
+     "received": {
+      "asset": "USDC",
+      "amount": "8329.441642"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 3eWmAx…",
+      "seller's U0DF balance fell by 521330441.468299",
+      "the pool's U0DF vault 8oUipn… received the same amount",
+      "pool 5itL9W… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "2ye95Pz8nu3KWRqguKb1U2oMfHvscr7qzukwvfhmZ1GRTAnwAP9oBSKdWvukRPCGEeuw2WqtGCvWSbQ1ABs4MEf8",
+     "kind": "sell",
+     "wallet": "3eWmAxQcepHqqg2tA2PRRDZg7KiL1Q2uNoDRxmB9zRTo",
+     "block_time": 1795840232,
+     "slot": 474819075,
+     "token_amount": "237594399.479167",
+     "received": {
+      "asset": "USDC",
+      "amount": "388.822522"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 3eWmAx…",
+      "seller's U0DF balance fell by 237594399.479167",
+      "the pool's U0DF vault 8oUipn… received the same amount",
+      "pool 5itL9W… is an account of the transaction"
+     ]
+    }
+   ],
+   "golden_evidence_commit": "1831e0570b4c9c6b8b7c9df651a20fdd9896ea9876986d84eedfe63d2f103ea2",
+   "golden_test": "tests/test_resolver_golden.py::test_golden_episode[u0df-single-wallet-dump]",
+   "replay_command": "uv run lifeline replay CCkWusdPcjMVi3qjMeV5e9q3GPHpMsZHq7ErV9egXDzf --at 2026-11-27T05:00Z",
+   "replay_policy": null
+  },
+  {
+   "id": "pcb",
+   "symbol": "PCB",
+   "label": "REPLAY",
+   "rule_version": "1.0.0",
+   "verdict": "REFUSE",
+   "check_code": 201,
+   "check_name": "R_DOMINANT_SELLER",
+   "title": "PCB: one wallet made 52% of the crash selling in 69 sells",
+   "summary": "One wallet sold into the pool 69 times in two and a half hours; a second wallet made most of the remaining selling in six large sells. The funding scan found no link between them, so they count as two sellers. The first wallet alone is over half of the selling, so rule 201 refuses.",
+   "mint": "PpYYE5KdVWc2r5W7RsvVA3Lcs4PLBkASxGVZGbmNX6r",
+   "pool": "3NojBkGcbYxYY7YZexxSPPcd3cYTNamQ4pjKsTVQk8sZ",
+   "pool_vault": "3x6Dyy5eTwm2ppmZPWRNh2QEBJ87ZHkhujimjUskcdpP",
+   "dex": "Meteora DAMM v2",
+   "pool_program": "cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG",
+   "window": [
+    1796612400,
+    1796698800
+   ],
+   "crash_window": [
+    1796688000,
+    1796698800
+   ],
+   "trigger_at": 1796698800,
+   "trigger_ratio_ppm": 51,
+   "share": {
+    "entity_share_ppm": 521744,
+    "top_wallet_share_ppm": 521744,
+    "threshold_ppm": 500000,
+    "n_sells": 79,
+    "n_sellers": 5
+   },
+   "entity": [
+    "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR"
+   ],
+   "wallets": [
+    {
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "in_entity": true,
+     "share_ppm": 521744,
+     "n_sells_evidence": 69,
+     "n_sells_verified": 69,
+     "sigs_in_crash_window": 235
+    },
+    {
+     "wallet": "AURApJrq6XXhKgHKxRt69o9r6KuqsoPxVWBSmAzHExtj",
+     "in_entity": false,
+     "share_ppm": 415271,
+     "n_sells_evidence": 6,
+     "n_sells_verified": 6,
+     "sigs_in_crash_window": 9
+    }
+   ],
+   "transactions": [
+    {
+     "sig": "3x43aEFyVGxPE1FsKvJwSgPdEmTPRPE2yftEB7GEqHFxwWfUhVTLXNpftpYP1Yk6pyfQeEZ3SLUrERonf1GkvW3d",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796688064,
+     "slot": 478781747,
+     "token_amount": "2328.901782",
+     "received": {
+      "asset": "USDC",
+      "amount": "6.03"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 2328.901782",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "4gmq7ryiPet8zFGw9QW8hoMX1gzRDomCVtTQmhwiG393kBjnzyKw5KMfqC9U8qsRJjojoQmMrtxJpsZnqgzzHWsk",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796688126,
+     "slot": 478782034,
+     "token_amount": "823.574656",
+     "received": {
+      "asset": "USDC",
+      "amount": "2.133828"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 823.574656",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "Xzd5kfDKgGKhzHybKTPzM7nbjoZjNszLveLUwD6r9sPxttHA7kmB4STfYuAFsWxAaPLiMfwnmzDk3huMjbYDBcf",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796688254,
+     "slot": 478782636,
+     "token_amount": "2078.083249",
+     "received": {
+      "asset": "USDC",
+      "amount": "5.39"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 2078.083249",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "5SoNwnHyEcjEeCRqoLhTKFhvvHouGVsw3XatzdDXuwXCx6DK6KSGjccV88LeqJgyMdjTNvEwhhr2ZuDyB51bMux7",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796688272,
+     "slot": 478782724,
+     "token_amount": "3746.171755",
+     "received": {
+      "asset": "USDC",
+      "amount": "9.7"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 3746.171755",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "4xR1vqP5ffWS2q5cwhrvjCofvuvoS9ydpA7zGJWbQGUHZqN2oYcKH5CgYHjuVWoKJDD3aHoGcufcMiEd6kYHMPYp",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796688406,
+     "slot": 478783349,
+     "token_amount": "3326.010833",
+     "received": {
+      "asset": "USDC",
+      "amount": "8.61"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 3326.010833",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "2pSBjYEYhreXhtwVgpb72NKck6AgZCazE4b8jvee5w5P63b1VFZHc3Ek9uEc6dRxV4pnFvEaoGuwZ2b5wu2qmmwT",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796688721,
+     "slot": 478784838,
+     "token_amount": "3106.206656",
+     "received": {
+      "asset": "USDC",
+      "amount": "8.06"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 3106.206656",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "42BPcFC5kTXJqnJzjaT6JDbY1fjMqqPR9ZDLtwn8e6oHkAaye4kLnQRVbAv2MYugDe2Sx6VcyiVdt4Jwu3bRicig",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796688776,
+     "slot": 478785092,
+     "token_amount": "2057.218683",
+     "received": {
+      "asset": "USDC",
+      "amount": "5.33"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 2057.218683",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "4z9G3Si1hPMaVFxXed6uEjAxTtnrEx9MQECbqHE2XHUeDN3wy2k73sx2FhaWqXcuG8oMxFs15eswWVjwcQpjvs7R",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796688854,
+     "slot": 478785458,
+     "token_amount": "1971.772767",
+     "received": {
+      "asset": "USDC",
+      "amount": "5.11"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 1971.772767",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "5UQPqB5cRWr4BXL1Qkfed29YTLWmdedvdAK3HozCqvvA6hHpyakaey5wwj5ArfwoFZ7psCH4a81TmJFFz3LfWFrn",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796689034,
+     "slot": 478786294,
+     "token_amount": "3398.115369",
+     "received": {
+      "asset": "USDC",
+      "amount": "8.8"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 3398.115369",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "3gBRkb9qPcQZeuXZFUaTHMkQNrXNniQz3W6ACHGFwZ7yK3rA2aVd3oUwf2zDvMtWDVFNfALcYgVrz8Jsygc7WGVE",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796689222,
+     "slot": 478787172,
+     "token_amount": "2461.133183",
+     "received": {
+      "asset": "USDC",
+      "amount": "6.37"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 2461.133183",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "521RviD8ArjXAxEKvB1bzbSBp89E6XeVdB4fdxyPSPkoKNBU5FGwzKgyfokhk18dzGat21Wokvnp6H4FxKTuoSg4",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796689366,
+     "slot": 478787847,
+     "token_amount": "1487.170074",
+     "received": {
+      "asset": "USDC",
+      "amount": "3.85"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 1487.170074",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "i7idGx4knur7PnQU3cy8QwEuYMBJLfcdpZ9pAbtvtQqJ5wGD3rLLngDydsN3V5xup84BEwPBjGa5KNdLJvkRq9f",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796689526,
+     "slot": 478788594,
+     "token_amount": "3226.957706",
+     "received": {
+      "asset": "USDC",
+      "amount": "8.35"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 3226.957706",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "4azQSnHgx9iDUv6XxasjQXXVhyfaF5krPWP6WcjJUtZPryETQ5HxWDtXAGAv1FqPvkbwyAzDmWKHuLksWiyRNgY4",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796689621,
+     "slot": 478789031,
+     "token_amount": "2281.912458",
+     "received": {
+      "asset": "USDC",
+      "amount": "5.9"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 2281.912458",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "fUKzZnzNxLHCcdjhG6fq8SDCwtzAus4x914UdHbbvaHF2isKb9q3rgDSBsdEgaMK4gbyUo9fvmQjHpRTGJTooe1",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796689857,
+     "slot": 478790133,
+     "token_amount": "1124.446996",
+     "received": {
+      "asset": "USDC",
+      "amount": "2.91"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 1124.446996",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "35UHu8RMAsjSwncAHad1JkL8agaNoFhsqsRYu2ha9rvBuiNENVnbVrevpe28BDkm6JLhyKafU6sjEwbaaGzkcxAz",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796689892,
+     "slot": 478790294,
+     "token_amount": "1415.306133",
+     "received": {
+      "asset": "USDC",
+      "amount": "3.66"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 1415.306133",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "561P1NcH8Db5QaFzJ67ACoCUyH8yjesAF2rocPQa5AZDkTgWAP6C4MpKWpfWrx44HjAyQv4K4bGzfREnwgmErAcU",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796690019,
+     "slot": 478790891,
+     "token_amount": "1233.382726",
+     "received": {
+      "asset": "USDC",
+      "amount": "3.19"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 1233.382726",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "3knecnW7TMM89QGXU3pBrjHjvERtP5t1DYRZhVxWvg2XJMNDQUASBoTVJf8i91z5eXgkqhgBVEyJFmMbauYiqTsU",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796690271,
+     "slot": 478792077,
+     "token_amount": "2764.723846",
+     "received": {
+      "asset": "USDC",
+      "amount": "7.16"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 2764.723846",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "4d8EZVTtoWpMpku9MxsM5yEWkoB9GMgNdiGd3XE25KVAqgwt688HjuELXgZnbqQLye8Qps2syRGnUPN3MqxVN2eR",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796690300,
+     "slot": 478792215,
+     "token_amount": "1124.933806",
+     "received": {
+      "asset": "USDC",
+      "amount": "2.91"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 1124.933806",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "4RxAzoLXWsHZMrNdVgwmNCn7SBVh7g8AzhnC5T3tx4WcbRS4RWikahzDPX8F7Ujmnh4NjpCg5YQcrXXcyqMiadtm",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796690446,
+     "slot": 478792896,
+     "token_amount": "2438.566779",
+     "received": {
+      "asset": "USDC",
+      "amount": "6.31"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 2438.566779",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "34YjaHHN22Dj71wwyYWmqNbo9Kkj8xWxPNt11L4LtYqHyNcsYPB3egASuXRzhvAmCMjceReUuuCc5gPBiXAvtH99",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796690572,
+     "slot": 478793493,
+     "token_amount": "2206.935052",
+     "received": {
+      "asset": "USDC",
+      "amount": "5.71"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 2206.935052",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "41FgSnaD92ACiKQmUCNs3RtwC7MYLF5CHZuKqJ6m26onXkNqvBpKWkgoZWqdjzaHwt8oq8DEmKxHCreGCCkTNP4z",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796690845,
+     "slot": 478794766,
+     "token_amount": "1193.355155",
+     "received": {
+      "asset": "USDC",
+      "amount": "3.09"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 1193.355155",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "2tqt41UqozhYRfgZvzJoCzX1UCpBhsBHzhKoPcRyqNhZBrN97Vz3mNpsFekYJVrbuK6WCk947jpvkthCsj5sCZ8S",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796690989,
+     "slot": 478795439,
+     "token_amount": "3748.133916",
+     "received": {
+      "asset": "USDC",
+      "amount": "9.7"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 3748.133916",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "5WMkE6tmZYgVvKdrzLdsNkJ3uJrCox7xpjkNFCfAZAXWoGZt7W5taGZLG6xZiTJXfDcNVu1QzhQ3TiqEQWbq7bBC",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796691174,
+     "slot": 478796319,
+     "token_amount": "2767.743204",
+     "received": {
+      "asset": "USDC",
+      "amount": "7.17"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 2767.743204",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "2d2SQ2Eb7hj5bb22iA7xUdbFp9uAN4UNU9c15QEa7BTnHFmDUa4i4jEEtMkub8ZnJcW2ZHLXr4TJg1vrGJMfB7Jd",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796691273,
+     "slot": 478796787,
+     "token_amount": "1124.592811",
+     "received": {
+      "asset": "USDC",
+      "amount": "2.91"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 1124.592811",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "63HoUb9f4ZJpi1xBcSm1QJhSWYWqsPLwxXehWjR3Doic6bX7wZ9NjK6xCmHXNqqzJE8no5mvtGbLAtvPGgWu5RiP",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796691347,
+     "slot": 478797137,
+     "token_amount": "1124.474006",
+     "received": {
+      "asset": "USDC",
+      "amount": "2.91"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 1124.474006",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "4rjP6mQTLAST8ptHnbPySAXXmCUfGfHFmrBacCr4CRfWZQcvCSRHk3irzr6WpPX3QFR14omygxBdigaLeqhv56J8",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796691456,
+     "slot": 478797649,
+     "token_amount": "2771.605964",
+     "received": {
+      "asset": "USDC",
+      "amount": "7.18"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 2771.605964",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "4CJYGQ9kdBtyS3or7xNseC3TV4uNEpFCfrosWN3dXnEtqVtAJzcqabKDidNFnmHPmPPTpSZT1NmFXNHAZPojJena",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796691626,
+     "slot": 478798433,
+     "token_amount": "1720.544992",
+     "received": {
+      "asset": "USDC",
+      "amount": "4.46"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 1720.544992",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "5NqWE8CP5jEeH4EYgceAdAD685gxxhKHpmpBABMseQh4UhtLcsz69afHPMAXxCVYjchP8CXkXYM4uy4ENeFso5WS",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796691663,
+     "slot": 478798603,
+     "token_amount": "430.235715",
+     "received": {
+      "asset": "USDC",
+      "amount": "1.114835"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 430.235715",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "2Nk8UpJZPPVSpWam1k6DbG7iPv2vUdBhzjHg1q6dGCFXxiT1XHjaVSU781sqvdZBPA2Lxgs1nUSsacP74nXyiQVC",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796691859,
+     "slot": 478799507,
+     "token_amount": "2334.35182",
+     "received": {
+      "asset": "USDC",
+      "amount": "6.05"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 2334.35182",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "2n8yQhaPvofij6bEnSPziDAZAiwrjkCMTb583F7GMw3SA98dSQv2FstMPhSAMFAJMuRTBzszvjRWy1aAYnnpWah3",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796691906,
+     "slot": 478799728,
+     "token_amount": "2160.70067",
+     "received": {
+      "asset": "USDC",
+      "amount": "5.6"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 2160.70067",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "2eo3SSQeUg9TCeBqTEhXMpZA1cDiELhdwRp6Bo7ky3LphsW5DAYjMRsQQJb9VFqSebCAo1FA2pwkX3BHjLVghZor",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796692145,
+     "slot": 478800842,
+     "token_amount": "3107.975641",
+     "received": {
+      "asset": "USDC",
+      "amount": "8.05"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 3107.975641",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "H1ofzzV87uhukps6gEFqr8bB5VhkuDMnXXktFheY64EsW53scHfopTikhFSfGEyqPcqBikppzVerU1bidYD2dn4",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796692418,
+     "slot": 478802122,
+     "token_amount": "2477.563054",
+     "received": {
+      "asset": "USDC",
+      "amount": "6.42"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 2477.563054",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "FTm8QDWsu7Bd8AtLyGYkwNSj4YYsKsuWajH2BVmge3tvMrfrixFmXVJs563rFP5r6PDFUEgTqeMw67Daxv8V7gh",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796692504,
+     "slot": 478802524,
+     "token_amount": "1180.169865",
+     "received": {
+      "asset": "USDC",
+      "amount": "3.06"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 1180.169865",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "5VnUqPT5tisLaS1yAxZdkeeHCdtD8zDF4p3VosoqtpxQKz5B3GgVHZ57EhdAwGhbtLBtzKAwum47o7c9p56Dv2rh",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796692524,
+     "slot": 478802620,
+     "token_amount": "1362.453798",
+     "received": {
+      "asset": "USDC",
+      "amount": "3.53"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 1362.453798",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "4MUyw3SJrcGZVqw7bGjBMYgThVcUR7cB5sWnaXkhBnwPRVCNjKF2u1QT9NgB6XHPYt7xgLHpg4t9gGWnoGSU3DJZ",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796692807,
+     "slot": 478803948,
+     "token_amount": "2306.287362",
+     "received": {
+      "asset": "USDC",
+      "amount": "5.99"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 2306.287362",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "3PdR8gPd9WqQXsTuU8RgrdPSYJwiEusxcu9LKPp1KKf14NAehEfv4a7gibbqdHKGXUZtaTVPpjTu83MwJZLQJBKR",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796692970,
+     "slot": 478804712,
+     "token_amount": "3735.36666",
+     "received": {
+      "asset": "USDC",
+      "amount": "9.7"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 3735.36666",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "5hcuUSpAXJYBTWzo3gUnBqTmBh75RSYaARXRFQLF9z5ENwX3CxVptDvrLEC8xN4ZVyeTTjKsAuSfhbgbExJbwrjt",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796693002,
+     "slot": 478804856,
+     "token_amount": "3743.573631",
+     "received": {
+      "asset": "USDC",
+      "amount": "9.7"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 3743.573631",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "2hjHqYmQWHzz6DPg6JaYMH3TaK9zoipaioYaphhccSoEciB7VhAGXLcSdCDpAV3XuLqtCFkhb19Bxo8ezRgku9Pv",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796693089,
+     "slot": 478805265,
+     "token_amount": "3107.952083",
+     "received": {
+      "asset": "USDC",
+      "amount": "8.05"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 3107.952083",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "2PxLxb2L3v7FU272GyyCTiz2PvASSytsmGVfTBrvPXaQPfm9LTwzVn11eLr8qCw8ohecwAkcLGSGiV4W2zsLXmc9",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796693346,
+     "slot": 478806465,
+     "token_amount": "3745.387103",
+     "received": {
+      "asset": "USDC",
+      "amount": "9.7"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 3745.387103",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "34ftVAbJLV5m7KndXA3iotw2MvgaV8eF9FaYi81hb8qXsUVg8cwPSmFXLUqzKTLxbzqeYzWWrncw54hLu7gHGH3P",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796693404,
+     "slot": 478806740,
+     "token_amount": "1234.847271",
+     "received": {
+      "asset": "USDC",
+      "amount": "3.2"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 1234.847271",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "vVTquM8DWgbzow3vRJVW4HGLzvmZqzB8csuyWTqKis5X6499f582H7yMG8SXYU4ydMfTbLWanKcq5uozxYeHPj2",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796693627,
+     "slot": 478807782,
+     "token_amount": "3522.961181",
+     "received": {
+      "asset": "USDC",
+      "amount": "9.13"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 3522.961181",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "44wUArmWDMCLpafYfzPoG2BVBiw9wDhjKpiZgq1wZQpYqaSw2ifHD9YNUegvFhT9PhfpfUSeQc9q6DDtAtP9u4Xt",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796693767,
+     "slot": 478808429,
+     "token_amount": "1986.374193",
+     "received": {
+      "asset": "USDC",
+      "amount": "5.15"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 1986.374193",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "5mhknaYq4pccCW6KjXWM9sT6UbwYWyuZ3CUFSEqCN7ePYT3odrvdTRbJVBUsipipr8BGGvjS2mMghpFFFTXxWhFB",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796694026,
+     "slot": 478809629,
+     "token_amount": "3736.076914",
+     "received": {
+      "asset": "USDC",
+      "amount": "9.7"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 3736.076914",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "DURjn58JmQKP4vDrcfZWmpnZBx9kv3KhdtKkQdmK5b4zH7GX5k41RVycyo5uYhcNeLKikgW34UBZVqLhSEczzxV",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796694102,
+     "slot": 478809988,
+     "token_amount": "3631.069822",
+     "received": {
+      "asset": "USDC",
+      "amount": "9.42"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 3631.069822",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "H7JdWWEBsigich7Yf84qwXkapjdBQLLgao7QbNa6yEPwvnjFAmAkY6k94SdtZwLeEVFUcdL22EfdUdQofFziF4k",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796694135,
+     "slot": 478810137,
+     "token_amount": "3128.454631",
+     "received": {
+      "asset": "USDC",
+      "amount": "8.1"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 3128.454631",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "4nwarStP45NDUz59VwaaSxr8m9A5sG5KiiCbvxhUvwZ2dcwH4nUmnBkV8Zj1Qu5bH5troxBVYs3qeLdrNavPi16z",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796694287,
+     "slot": 478810855,
+     "token_amount": "1123.016361",
+     "received": {
+      "asset": "USDC",
+      "amount": "2.91"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 1123.016361",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "2kKZSy7prTJhZe97HBSc5DUxkP8TPj6kdXy9QKwBv3sAQzHrw7YSR6Ypt2Q1mBP9h1ib8U9h2u2e81m6Gj5VUWeP",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796694428,
+     "slot": 478811520,
+     "token_amount": "2567.417351",
+     "received": {
+      "asset": "USDC",
+      "amount": "6.66"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 2567.417351",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "66vqUD1d7X8VASGsKbVet6YuhSiqt4EGfcjZyn3i5hsSJP2DhpevxzX3QkBSFjEvVBDTH4HXrYHhxM3WJhDZEQts",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796694723,
+     "slot": 478812906,
+     "token_amount": "3460.624077",
+     "received": {
+      "asset": "USDC",
+      "amount": "8.99"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 3460.624077",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "5Zi3XHwqEE1ruU2Gan2MXx7gwY4CQ1jBKT57ahLXGjEpJ9QkwCMB7uKHrmabeDRahHoZDPKwQ5cR7VFEdw9U9JH",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796694725,
+     "slot": 478812919,
+     "token_amount": "3741.834199",
+     "received": {
+      "asset": "USDC",
+      "amount": "9.7"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 3741.834199",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "5SdGkEP4YSBqnpuDurcSKaW5dNWNt73KgSk9gjX9NFAuFghM5ezS7TLJimE2pnqhg28o6bexnePsuGxidDpKobX",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796694959,
+     "slot": 478814018,
+     "token_amount": "2621.42842",
+     "received": {
+      "asset": "USDC",
+      "amount": "6.81"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 2621.42842",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "vMjZ616K3Udf4fp6BE6FNrogYUQP7RFffEqiiptPqskjdofG6dgWtjDGvXVTTN8ScMaVcPj1CRKsP5QDBhvuB4A",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796695098,
+     "slot": 478814668,
+     "token_amount": "3282.819223",
+     "received": {
+      "asset": "USDC",
+      "amount": "8.52"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 3282.819223",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "63HQTccn4u8Lcjfq5rRpaRKhePcsGQm75dDTyAXVcmrW2i3NbXMhEAyV4tiR9jcNckhe3tQtLaFGfgt5254W2cbL",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796695295,
+     "slot": 478815585,
+     "token_amount": "3741.775156",
+     "received": {
+      "asset": "USDC",
+      "amount": "9.7"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 3741.775156",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "59S8ZoAyadvPXwJuQ9TVoEBFyeVLNPqi7gRCivt5BJzG9oq6hQ5ajbBtqSQc99DNN6dy3LKf2WvAnarENmyatvTa",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796695310,
+     "slot": 478815656,
+     "token_amount": "3301.115221",
+     "received": {
+      "asset": "USDC",
+      "amount": "8.54"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 3301.115221",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "4j8SwB65TpuydJqQAdmYY6ekAs8FuX3aSRWMrmRqn8q2egSdJGjCe77GpK4o3PDDGG8JT4uJvusypBcnFABTGCXt",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796695396,
+     "slot": 478816061,
+     "token_amount": "2728.076898",
+     "received": {
+      "asset": "USDC",
+      "amount": "7.06"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 2728.076898",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "4UJDRW39LKWfXiR9fxMtiWng1ZF51wEewq8V3Xg8KgqW18faAFRLFrqvLMuPD7W4xQLfoXv7Woi8ryVbx5rQcBM9",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796695586,
+     "slot": 478816947,
+     "token_amount": "2175.53",
+     "received": {
+      "asset": "USDC",
+      "amount": "5.63"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 2175.53",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "ufQbx5HJryfCeM1jPmRyGeS4FW9rEH2TzqUURWE6ACvRnbzPtiHbv86idLFt3YNg5tN3jQKgYYnZQBy8gnkMzbU",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796695713,
+     "slot": 478817541,
+     "token_amount": "3121.227216",
+     "received": {
+      "asset": "USDC",
+      "amount": "8.08"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 3121.227216",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "67WZEh1CoJi9gSvGAdqz7fKvknyRecsnuJcy8fUtPpmM23M3icYd5LUXy1KXyTaW2Pws84zpYsXe2QyXvHKFvchd",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796696011,
+     "slot": 478818931,
+     "token_amount": "2655.238819",
+     "received": {
+      "asset": "USDC",
+      "amount": "6.88"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 2655.238819",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "36vTiFwuea3hJjcTxGAXHHVX1F3Hqc48GpsLZpEfp3KGiG8JZrKT9Yt2Rci9y4zmnDz8BpG4JSTRA8RE5ueN7orW",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796696099,
+     "slot": 478819339,
+     "token_amount": "3266.824665",
+     "received": {
+      "asset": "USDC",
+      "amount": "8.45"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 3266.824665",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "5ogDQnTDekmnfnvDiJp93gEBZMLWAheaijWQuwdTEvrMXXupv9pt1JYmDG5xcV3L1PhjL8zDe8oHwRYxGbj8g7iV",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796696257,
+     "slot": 478820073,
+     "token_amount": "1125.352195",
+     "received": {
+      "asset": "USDC",
+      "amount": "2.91"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 1125.352195",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "4PCvZQW6aXvgMDUu7CSXoj6czN1LfaKwjox8fBoVMJYzqyW6P2NaLkpRhhCQac14QcZaC5gAAginURSiCjwbtHNt",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796696305,
+     "slot": 478820301,
+     "token_amount": "1429.959945",
+     "received": {
+      "asset": "USDC",
+      "amount": "3.7"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 1429.959945",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "GkuQ5Eeyndxpd7uiqo8Xi2ppU4dYBkvATE8yxgUodzx392ZijEBkUirq4smVNxXnnVCuHe4Mj7LZsPKd5wPtmpM",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796696428,
+     "slot": 478820876,
+     "token_amount": "1760.771439",
+     "received": {
+      "asset": "USDC",
+      "amount": "4.56"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 1760.771439",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "44cvZSfs7AntyES4afrkyqhtjHNXdduEeoEAKwn1fP9o1KXXM9xuWrpHktXCGyUPjqB8wtBorkvP9ECrqMixFnoD",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796696906,
+     "slot": 478823118,
+     "token_amount": "759057484.431365",
+     "received": {
+      "asset": "SOL",
+      "amount": "145.246856959",
+      "note": "net change of the seller's SOL and wrapped SOL, after fees"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 759057484.431365",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "3igRamUieAnPRoqCVFspE6pKHt3ejwVrwfQJggx4A7AFGdYojLWg75uqPasgwk3ryDYWVnHCrS7sz2N8KrXrN3iW",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796696909,
+     "slot": 478823135,
+     "token_amount": "9930327.214125",
+     "received": {
+      "asset": "SOL",
+      "amount": "0.149926367",
+      "note": "net change of the seller's SOL and wrapped SOL, after fees"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 9930327.214125",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "2BhDvnsSFV81Vv3HcwXEWUyoxyFwm2b473Vr2w13umsJcNdcNGUyqyJVRNNoNRxwTqDrvxWCDe4FE8RQ6E7L9gxm",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796696914,
+     "slot": 478823156,
+     "token_amount": "33692117.930659",
+     "received": {
+      "asset": "SOL",
+      "amount": "0.40802446",
+      "note": "net change of the seller's SOL and wrapped SOL, after fees"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 33692117.930659",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "3t6RuY78zjbhMKGaq5JML3a2f5DeBR5bajG4vSYZkQrBRKNCzywe7udpFziM5353CjhQmNiCaqEE5TdqyCRn51uP",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796696925,
+     "slot": 478823213,
+     "token_amount": "59159395.99116",
+     "received": {
+      "asset": "SOL",
+      "amount": "0.478406962",
+      "note": "net change of the seller's SOL and wrapped SOL, after fees"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 59159395.99116",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "6okfKyZ9e2pMQSRd8xFAt5aAbwHSviBLFeCgEivxBjuoS1YsGz7USfcpYgwDfjMmyTZFcZ1izCmxhL7tMj8tNDv",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796696934,
+     "slot": 478823253,
+     "token_amount": "66929582.139479",
+     "received": {
+      "asset": "SOL",
+      "amount": "0.344248133",
+      "note": "net change of the seller's SOL and wrapped SOL, after fees"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 66929582.139479",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "4gR5HvDLY4J4dcCLJRaMnuArd21BJt7gj35RAzy5sLWN9UpBvEp3ACytLXFwe1vWsoRGJJjwMzrkefibpPzEPJk8",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796696944,
+     "slot": 478823299,
+     "token_amount": "33464791.069739",
+     "received": {
+      "asset": "SOL",
+      "amount": "0.126628225",
+      "note": "net change of the seller's SOL and wrapped SOL, after fees"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 33464791.069739",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "2kUqZP6TEgYt4gAA1GKEF9kSeAEt3CC5USu3x6oJsy9TUa4vVZdoEyEJQDxEMiY39ibXpCamUxaVC316osBiGrZu",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796696980,
+     "slot": 478823470,
+     "token_amount": "16732395.53487",
+     "received": {
+      "asset": "SOL",
+      "amount": "0.055254651",
+      "note": "net change of the seller's SOL and wrapped SOL, after fees"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 16732395.53487",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "2f4KXwFh2P8ofX3QkZB6rp3S1UKwu6sYhBUQ8TN9Tbvw3i21zPbkT8bNcMUQci1ydZQptvB1ziMxGywzqNMhiYgk",
+     "kind": "sell",
+     "wallet": "6GTc3FsmAoxu3h6fRreLcN9XgLtYJBgBcMjVYeDxj3SR",
+     "block_time": 1796696997,
+     "slot": 478823551,
+     "token_amount": "16732395.534869",
+     "received": {
+      "asset": "SOL",
+      "amount": "0.050753457",
+      "note": "net change of the seller's SOL and wrapped SOL, after fees"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by 6GTc3F…",
+      "seller's PCB balance fell by 16732395.534869",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "5tN8LzeFiEwVAT5KDxD8vHUvWP6y7XAEDY9cTaV43y3FGuAmbrriaLfyb5re7vg96a4gwsaqKbRxCiANJTDaeEXA",
+     "kind": "sell",
+     "wallet": "AURApJrq6XXhKgHKxRt69o9r6KuqsoPxVWBSmAzHExtj",
+     "block_time": 1796697597,
+     "slot": 478826367,
+     "token_amount": "135186899.563738",
+     "received": {
+      "asset": "USDC",
+      "amount": "31.48714"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by AURApJ…",
+      "seller's PCB balance fell by 135186899.563738",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "5z1RnEdeWQnbvgbNvcfyvZioh8tejFN7jZaPr86KW1sp8puhrdutGC6frEhD4mPXGUJK8Dwwb4RALNTx7YVvurx4",
+     "kind": "sell",
+     "wallet": "AURApJrq6XXhKgHKxRt69o9r6KuqsoPxVWBSmAzHExtj",
+     "block_time": 1796697597,
+     "slot": 478826368,
+     "token_amount": "101390174.672803",
+     "received": {
+      "asset": "USDC",
+      "amount": "59.408417"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by AURApJ…",
+      "seller's PCB balance fell by 101390174.672803",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "cMsx6C9YQ6uaJL8fyq3McN5mG9mk9h1qFAJpfSKBgqSt8Wsbk2ocxSThyEiupWEH3m42XoesagVTgxaaJWQXSVo",
+     "kind": "sell",
+     "wallet": "AURApJrq6XXhKgHKxRt69o9r6KuqsoPxVWBSmAzHExtj",
+     "block_time": 1796697773,
+     "slot": 478827189,
+     "token_amount": "139011295.074423",
+     "received": {
+      "asset": "USDC",
+      "amount": "35.055672"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by AURApJ…",
+      "seller's PCB balance fell by 139011295.074423",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "vR3vyNNEd6r4U3NRUeK6YtbHnqscbazJbxh5utgwsXYQT9d1XawixQ4AK1XHZAi5MCtScbPRo24hNo5Ynmy8fpu",
+     "kind": "sell",
+     "wallet": "AURApJrq6XXhKgHKxRt69o9r6KuqsoPxVWBSmAzHExtj",
+     "block_time": 1796697798,
+     "slot": 478827310,
+     "token_amount": "104258471.305818",
+     "received": {
+      "asset": "USDC",
+      "amount": "14.139004"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by AURApJ…",
+      "seller's PCB balance fell by 104258471.305818",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "3xN8DgS2Z4xKc6DwUrVSFZxzse3r85G9ihAoRLZoCfGhFLTvsMmRfbpqDeKJSwxemRB1ZK1RpWejgre1Zymtu4bK",
+     "kind": "sell",
+     "wallet": "AURApJrq6XXhKgHKxRt69o9r6KuqsoPxVWBSmAzHExtj",
+     "block_time": 1796697894,
+     "slot": 478827750,
+     "token_amount": "156387706.958727",
+     "received": {
+      "asset": "USDC",
+      "amount": "15.26096"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by AURApJ…",
+      "seller's PCB balance fell by 156387706.958727",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    },
+    {
+     "sig": "5F9LxWzKbAtkGDL38LgcY7HVEa8ZqX2DjskhMBqzCZjEv4E9yE4tqdoY2uFtakBR96s2jZ5MJNsCXCiZE6K3NKYN",
+     "kind": "sell",
+     "wallet": "AURApJrq6XXhKgHKxRt69o9r6KuqsoPxVWBSmAzHExtj",
+     "block_time": 1796697912,
+     "slot": 478827830,
+     "token_amount": "156387706.958727",
+     "received": {
+      "asset": "USDC",
+      "amount": "10.911958"
+     },
+     "checks": [
+      "finalized, no error",
+      "signed and paid by AURApJ…",
+      "seller's PCB balance fell by 156387706.958727",
+      "the pool's PCB vault 3x6Dyy… received the same amount",
+      "pool 3NojBk… is an account of the transaction"
+     ]
+    }
+   ],
+   "golden_evidence_commit": "665f22430f9f2b41dbca2ae5e153f1f5d90edf515c76a134324ffaad611ceaf4",
+   "golden_test": "tests/test_resolver_golden.py::test_golden_episode[pcb-bot-dominant-seller]",
+   "replay_command": "uv run lifeline replay PpYYE5KdVWc2r5W7RsvVA3Lcs4PLBkASxGVZGbmNX6r --at 2026-12-07T03:00Z",
+   "replay_policy": null
+  }
+ ]
+}

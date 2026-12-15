@@ -105,3 +105,45 @@ pub struct BookCommit {
     pub committed_at: i64,
     pub bump: u8,
 }
+
+// ---- P1 creator bonds (docs/CONTRACTS.md section 8). New accounts only; the ones above are unchanged. ----
+
+/// `["bond", token_mint]`: first-loss capital posted against one covered token.
+#[account]
+#[derive(InitSpace)]
+pub struct Bond {
+    /// Mainnet mint of the covered token (seed).
+    pub token_mint: Pubkey,
+    /// Wallet that posted the bond; the only one that may top it up or withdraw. Taken over by the next
+    /// poster only when the bond is empty (amount == 0 and reserved == 0).
+    pub owner: Pubkey,
+    /// USDC token account PDA `["bond_usdc", bond]`, authority = this Bond PDA.
+    pub bond_usdc: Pubkey,
+    /// USDC held for first loss (posted - withdrawn - paid to vaults).
+    pub amount: u64,
+    /// Part of `amount` reserved by open bonded policies (sum of BondCover.amount with status Reserved).
+    pub reserved: u64,
+    /// Cumulative USDC paid from the bond to vaults on PAYOUT verdicts.
+    pub paid_total: u64,
+    /// Cumulative USDC posted.
+    pub posted_total: u64,
+    /// Unix time of the latest `post_bond` (withdraw cooldown anchor).
+    pub last_post_ts: i64,
+    pub bump: u8,
+    pub bond_usdc_bump: u8,
+}
+
+/// `["bond_cover", policy]`: the bond's first-loss share of one policy, fixed at purchase.
+#[account]
+#[derive(InitSpace)]
+pub struct BondCover {
+    pub policy: Pubkey,
+    pub bond: Pubkey,
+    pub vault: Pubkey,
+    /// min(cover, bond free capital at purchase): what the bond pays first on PAYOUT.
+    pub amount: u64,
+    /// 0 Reserved, 1 Paid (moved to the vault on PAYOUT), 2 Released (back to free bond capital).
+    pub status: u8,
+    pub resolved_at: i64,
+    pub bump: u8,
+}

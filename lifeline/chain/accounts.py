@@ -29,6 +29,12 @@ LAYOUTS: dict[str, list[tuple[str, str]]] = {
                ("premium_net", "u64")],
     "BookCommit": [("seq", "u64"), ("root", "b32"), ("count", "u32"), ("from_ts", "i64"), ("to_ts", "i64"),
                    ("kind", "u8"), ("committer", "pk"), ("committed_at", "i64"), ("bump", "u8")],
+    # P1 creator bonds (CONTRACTS section 8); new accounts, the ones above are unchanged
+    "Bond": [("token_mint", "pk"), ("owner", "pk"), ("bond_usdc", "pk"), ("amount", "u64"), ("reserved", "u64"),
+             ("paid_total", "u64"), ("posted_total", "u64"), ("last_post_ts", "i64"), ("bump", "u8"),
+             ("bond_usdc_bump", "u8")],
+    "BondCover": [("policy", "pk"), ("bond", "pk"), ("vault", "pk"), ("amount", "u64"), ("status", "u8"),
+                  ("resolved_at", "i64"), ("bump", "u8")],
 }
 
 _FMT = {"u8": ("<B", 1), "bool": ("<?", 1), "u16": ("<H", 2), "u32": ("<I", 4), "u64": ("<Q", 8), "i64": ("<q", 8)}

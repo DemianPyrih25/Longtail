@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable
 
 from . import rules as R
-from .checks import ranked_sellers
+from .checks import funding_version, ranked_sellers
 from .numeric import D, ppm
 from .series import build_series, data_horizon
 from .triggers import effective_threshold, liquidity_facts, price_episodes
@@ -220,19 +220,31 @@ def funding_targets(bundle: EvidenceBundle, eps: list) -> dict[str, str]:
 
 def add_funding(bundle: EvidenceBundle, rpc: Any, eps: list | None = None,
                 funding_scanner: Callable[..., tuple[list[TransferEdge], WalletScan]] | None = None) -> None:
-    """Run the bounded one-hop funding scans for the bundle's crash-window sellers (in place)."""
+    """Run the bounded one-hop funding scans for the bundle's crash-window sellers (in place). The scan version
+    follows the policy's TermsDoc (checks.funding_version): v1 by default, v2 when `"funding_scan": 2`."""
     from ..rpc.funding import scan_funding as _scan
+    from ..rpc.funding import FundingScan, scan_funding_v2
+    v2 = funding_version(bundle.policy) >= 2
     if eps is None:
         series = build_series(bundle)
         p_eps, _ = price_episodes(series, bundle.policy.start_ts, bundle.policy.end_ts,
                                   effective_threshold(bundle.policy.terms))
         eps = p_eps + liquidity_facts(bundle, bundle.policy.terms.liq_drain_ppm).episodes
-    scanner = funding_scanner or _scan
-    done = {s.wallet for s in bundle.scans if s.complete}
+    if v2:
+        # v2 (TermsDoc "funding_scan": 2): recent slice + first transactions + transfers to the buyer
+        scanner = funding_scanner or scan_funding_v2
+        done = {s.wallet for s in bundle.scans if s.complete and isinstance(s, FundingScan)}
+    else:
+        scanner = funding_scanner or _scan
+        done = {s.wallet for s in bundle.scans if s.complete}
     for w, anchor in sorted(funding_targets(bundle, eps).items()):
         if w in done:
             continue
-        edges, scan = scanner(rpc, w, before_sig=anchor, limit=R.FUND_SCAN_TXS)
+        if v2:
+            edges, scan = scanner(rpc, w, before_sig=anchor, limit=R.FUND_SCAN_TXS,
+                                  counterparties=(bundle.policy.buyer,))
+        else:
+            edges, scan = scanner(rpc, w, before_sig=anchor, limit=R.FUND_SCAN_TXS)
         bundle.transfers += edges
         bundle.scans = [s for s in bundle.scans if s.wallet != w] + [scan]
         if not scan.complete:

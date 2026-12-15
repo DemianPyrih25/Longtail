@@ -1,0 +1,100 @@
+/* Decorative motion layers: animated backgrounds (backdrop.js), perforation (perforation.js), live 3D (objects3d.js).
+   Every layer here is absolutely positioned, aria-hidden and pointer-events: none, so nothing shifts layout. Nothing
+   in this file restyles an existing element at rest: hosts only get position: relative where they were static
+   (.mo-pos, no offsets), and the existing figures only get motion (transform / translate / opacity). */
+
+.mo-pos { position: relative; }
+
+/* ------------------------------------------------------------------ M3 hero light (canvas.light) */
+.mo-bd .hero-light > canvas.light { will-change: transform; }
+
+/* sheen layer: between the light (z -2) and the reading scrim (::before, z -1), screen-blended, alpha <= .12 */
+.mo-hero-sheen { position: absolute; inset: 0; z-index: -2; pointer-events: none; overflow: hidden; mix-blend-mode: screen; }
+.mo-hero-sheen::before, .mo-hero-sheen::after { content: ""; position: absolute; opacity: 0; }
+/* breathing crest glow over the right-hand light */
+.mo-hero-sheen::before { right: -12%; top: -25%; width: 72%; height: 150%;
+  background: radial-gradient(closest-side, rgba(154, 154, 146, .11), rgba(102, 112, 138, .06) 45%, rgba(133, 118, 120, .025) 62%, transparent 74%); }
+/* a slow pearl shimmer pass across the light */
+.mo-hero-sheen::after { top: -30%; bottom: -30%; left: 0; width: 34%;
+  background: linear-gradient(100deg, transparent 0%, rgba(133, 118, 120, .045) 30%, rgba(154, 154, 146, .12) 48%, rgba(107, 126, 116, .05) 60%, rgba(102, 112, 138, .04) 70%, transparent 100%);
+  transform: translate3d(-120%, 0, 0) skewX(-14deg); }
+.mo-hero-sheen.run::before { animation: mo-in 2.4s ease .4s forwards, mo-breathe 9s ease-in-out 2.8s infinite alternate; }
+.mo-hero-sheen.run::after { opacity: 1; animation: mo-hero-sweep 14s cubic-bezier(.65, 0, .35, 1) 1.6s infinite; }
+@keyframes mo-in { to { opacity: 1; } }
+@keyframes mo-breathe { from { opacity: 1; transform: scale(1); } to { opacity: .45; transform: scale(1.06) translate3d(-2%, 2%, 0); } }
+@keyframes mo-hero-sweep { 0% { transform: translate3d(-120%, 0, 0) skewX(-14deg); } 36%, 100% { transform: translate3d(310%, 0, 0) skewX(-14deg); } }
+
+/* ------------------------------------------------------------------ M11 figures: float + shimmer */
+.mo-bd .mo-fig.mo-run { animation: mo-float-a 17s ease-in-out infinite; }
+.mo-bd .mo-fig-rope.mo-run { animation-name: mo-float-rope; }
+.mo-bd .mo-fig-halo { animation: mo-halo-breathe 8s ease-in-out infinite; }
+@keyframes mo-float-a { 0%, 100% { transform: none; } 50% { transform: translate3d(0, -6px, 0) rotate(1.5deg); } }
+@keyframes mo-float-rope { 0%, 100% { transform: none; } 50% { transform: translate3d(-6px, -2px, 0) rotate(-.5deg); } }
+@keyframes mo-halo-breathe { 0%, 100% { transform: none; } 50% { transform: scale(1.04) rotate(-3deg); } }
+
+.mo-fig-shimmer { position: absolute; pointer-events: none; overflow: hidden; opacity: .55; mix-blend-mode: screen;
+  mask-image: var(--mo-src), radial-gradient(closest-side, #000 45%, transparent);
+  mask-mode: luminance, alpha; mask-composite: intersect; mask-size: 100% 100%, 100% 100%; mask-repeat: no-repeat; }
+.mo-fig-shimmer-ribbon { z-index: -1; opacity: .6; mask-image: var(--mo-src), radial-gradient(closest-side, #000 30%, transparent); }
+.mo-fig-shimmer::before { content: ""; position: absolute; top: -10%; bottom: -10%; left: 0; width: 42%;
+  background: linear-gradient(100deg, transparent 0%, rgba(214, 210, 200, .0) 18%, rgba(214, 210, 200, .5) 48%, rgba(128, 142, 186, .22) 62%, transparent 82%);
+  transform: translate3d(-110%, 0, 0); }
+.mo-fig-shimmer.mo-run::before { animation: mo-fig-sweep 9s cubic-bezier(.65, 0, .35, 1) 1.4s infinite; }
+@keyframes mo-fig-sweep { 0% { transform: translate3d(-110%, 0, 0); } 42%, 100% { transform: translate3d(250%, 0, 0); } }
+/* the image hides once its live 3D twin draws; the shimmer belongs to the image and goes with it */
+@media (prefers-reduced-motion: no-preference) {
+  .mo3d-on > .mo-fig, .mo3d-on > .mo-fig-shimmer { opacity: 0 !important; transition: opacity 1.1s ease; }
+}
+
+/* ------------------------------------------------------------------ /proof pulse line: a travelling light */
+.mo-pulse-run path { fill: none; stroke: #D6D2C8; stroke-linecap: round; stroke-dashoffset: 70; opacity: 0; }
+.mo-pulse-run .mo-pulse-glow { stroke: #9A9A92; }
+.mo-pulse-run.mo-run path { animation: mo-pulse-travel 6.5s cubic-bezier(.45, 0, .25, 1) .8s infinite; }
+@keyframes mo-pulse-travel { 0% { stroke-dashoffset: 70; opacity: 0; } 6% { opacity: .9; } 62% { opacity: .9; } 70%, 100% { stroke-dashoffset: calc(var(--mo-len) * -1); opacity: 0; } }
+
+/* ------------------------------------------------------------------ M10/M13 live 3D canvases (objects3d.js) */
+/* canvases are replaced elements: every box below gives an explicit width and height (left/right alone do not stretch them) */
+.mo3d { position: absolute; pointer-events: none; display: block; opacity: 0; transition: opacity 1.1s ease; }
+.mo3d.ready { opacity: var(--mo3d-o, 1); }
+/* same box, opacity and edge fade as the image each canvas replaces (lifeline.css "figures") */
+.shield-ring > .mo3d-halo { z-index: -2; width: 165%; height: 165%; left: -32.5%; top: -32.5%; --mo3d-o: .85; filter: drop-shadow(0 0 5px rgba(154, 154, 146, .35));
+  -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent); mask-image: radial-gradient(closest-side, #000 70%, transparent); }
+.has-ribbon > .mo3d-ribbon { z-index: -1; right: 0; top: -64px; width: min(540px, 46%); aspect-ratio: 16 / 9; --mo3d-o: .62;
+  -webkit-mask-image: radial-gradient(closest-side, #000 38%, transparent); mask-image: radial-gradient(closest-side, #000 38%, transparent); }
+.fig-band.rope > .mo3d-rope { top: 0; height: 100%; /* left and width follow the image (objects3d.js) */ --mo3d-o: .5;
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent); mask-image: radial-gradient(closest-side, #000 55%, transparent); }
+.clock > .mo3d-vring { z-index: -1; left: -8%; top: -8%; width: 116%; height: 116%; --mo3d-o: .75; }
+@media (max-width: 720px) { .has-ribbon > .mo3d-ribbon { width: 72%; top: -40px; --mo3d-o: .3; } }
+
+/* ------------------------------------------------------------------ M14 perforation overlays (perforation.js) */
+.mo-perf { position: absolute; pointer-events: none; display: block; z-index: -1; mix-blend-mode: screen; opacity: 0;
+  transition: opacity 1.4s ease; }
+.mo-perf.on { opacity: var(--mo-perf-o, .5); }
+/* hosts that are not stacking contexts (the /proof header, the footer): the overlay sits at z 0 as their first child,
+   and the host's static children are lifted to position: relative (no offsets: no visual or layout change) so they
+   paint above it. Children that are already positioned keep their own position. */
+.mo-perf--proof, .mo-perf--footer { z-index: 0; }
+.mo-lift { position: relative; }
+/* place 1: the REFUSE verdict card; strongest in the verdict bloom at the top, gone before the wallet evidence */
+.mo-perf--card { left: 0; top: 0; width: 100%; height: 100%; border-radius: inherit; --mo-perf-o: .46;
+  /* contrast budget: opacity x mask stays <= ~.33 wherever text sits, so even the brightest hole keeps the card's
+     small text near 4.5:1 and the verdict heading well above 3:1 (measured on /policy REFUSE 201) */
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, .74) 10%, rgba(0, 0, 0, .6) 26%, rgba(0, 0, 0, .3) 44%, transparent 64%);
+  mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, .74) 10%, rgba(0, 0, 0, .6) 26%, rgba(0, 0, 0, .3) 44%, transparent 64%); }
+/* place 2: the /proof header band, on the right behind the pulse line; fades out before the headline column */
+.mo-perf--proof { top: 0; height: 100%; right: -48px; width: 64%; --mo-perf-o: .7;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 42%, #000 80%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 22%, #000 70%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 42%, #000 80%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 22%, #000 70%, transparent 100%);
+  mask-composite: intersect; }
+/* place 3: the footer, behind the "Lifeline" wordband only; never behind the links, keys or attribution */
+.mo-perf--footer { left: 0; width: 100%; bottom: 0; height: var(--mo-perf-h, 180px); --mo-perf-o: .95;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 45%), radial-gradient(70% 120% at 50% 100%, #000 40%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(180deg, transparent 0%, #000 45%), radial-gradient(70% 120% at 50% 100%, #000 40%, transparent 100%);
+  mask-composite: intersect; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mo-hero-sheen, .mo-fig-shimmer, .mo-pulse-run, .mo-perf, .mo3d { display: none !important; }
+  .mo-fig { animation: none !important; translate: none !important; }
+}

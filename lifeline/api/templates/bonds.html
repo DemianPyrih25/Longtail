@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Lifeline · Creator bonds{% endblock %}
+{% block head %}
+<style>
+  .flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 8px 0 0; }
+  .flow .n { font: 500 12px/1 var(--mono); color: var(--muted); margin-bottom: 12px; }
+  .flow h3 { margin: 0 0 10px; }
+  .flow p { margin: 0 0 14px; font-size: 13.5px; }
+  .flow .f { font: 400 12px/1.5 var(--mono); color: var(--dim); }
+  @media (max-width: 860px) { .flow { grid-template-columns: 1fr; } }
+  .bond-form label { display: block; font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+  .bond-form .field { margin-bottom: 16px; }
+  .bond-form .row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .bond-form .why { font-size: 12px; margin-top: 10px; min-height: 1.4em; }
+  #bond-status .kv { margin: 0; }
+  #bonds-rows td { white-space: nowrap; font-size: 12.5px; }
+  .rules { display: grid; gap: 10px; font-size: 13.5px; }
+  .rules b { font-weight: 500; }
+</style>
+{% endblock %}
+{% block body %}
+<div class="wrap">
+  <header class="page-head">
+    <div class="eyebrow">Creator bonds · first loss · {{ cluster }} test USDC</div>
+    <h1>First loss sits with the bond.</h1>
+    <p class="lede">Anyone, ideally the token's creator, can lock test USDC behind a token. When Fair Settle signs a PAYOUT on a policy
+      for that token, the bond pays its share of the claim first and the underwriters' vault pays only the rest. Holders see it as a
+      <span class="chip good">Bonded X%</span> badge on Protect and in the public book.</p>
+  </header>
+
+  <section class="flow" aria-label="How a claim is paid">
+    <div class="panel"><div class="panel-body">
+      <div class="n">1</div><h3>Verdict PAYOUT</h3>
+      <p class="muted">Fair Settle signs PAYOUT: a clean hourly close at or below 20% of the reference, or the pool reserve down 90% or more, and no manipulation check failed.</p>
+      <div class="f">claim = cover</div>
+    </div></div>
+    <div class="panel"><div class="panel-body">
+      <div class="n">2</div><h3>Bond pays first</h3>
+      <p class="muted">The bond's share of each policy is fixed at purchase: the bond capital not yet reserved by other open policies, up to the cover. It moves into the vault with the verdict.</p>
+      <div class="f">from_bond = min(cover, bond free at purchase)</div>
+    </div></div>
+    <div class="panel"><div class="panel-body">
+      <div class="n">3</div><h3>Vault pays the rest</h3>
+      <p class="muted">Underwriters lose only the remainder. The buyer claims the full cover with the unchanged claim; a NO_EVENT or REFUSE verdict returns the share to the bond.</p>
+      <div class="f">from_vault = cover − from_bond</div>
+    </div></div>
+  </section>
+
+  <section class="section grid-2" style="grid-template-columns:1fr 1fr;align-items:start">
+    <div class="panel">
+      <div class="panel-head"><div><h3>Post or withdraw a bond</h3>
+        <div class="panel-sub">Signed by your wallet, sent to the Lifeline program on {{ cluster }}.</div></div></div>
+      <div class="panel-body bond-form">
+        <form id="bond-mint-form" autocomplete="off">
+          <label for="bond-mint">Token mint (mainnet address of the covered token)</label>
+          <div class="field"><input id="bond-mint" name="mint" placeholder="Mint address" value="{{ prefill_mint }}" spellcheck="false">
+            <button class="kbd" type="submit">load</button></div>
+        </form>
+        {% if bonds_supported %}
+        <label for="bond-amount">Amount in test USDC (a post is at least {{ '%.0f' % min_post_usdc }})</label>
+        <div class="field"><input id="bond-amount" type="number" min="1" step="1" value="{{ '%.0f' % min_post_usdc }}" inputmode="decimal"></div>
+        <div class="row-btns">
+          <button class="btn primary" id="post-btn" type="button" disabled>Post bond</button>
+          <button class="btn" id="withdraw-btn" type="button" disabled>Withdraw</button>
+        </div>
+        <div class="why muted" id="bond-why">Load a token to post or withdraw.</div>
+        {% elif bonds_supported is none %}
+        <div class="why muted" id="bond-unsupported">Could not check whether the program on {{ cluster }} has the bond instructions, so posting and withdrawing are off. Reload to try again.</div>
+        {% else %}
+        <div class="why muted" id="bond-unsupported">The Lifeline program deployed on {{ cluster }} is the P0 build and does not have the bond
+          instructions yet (program upgrade pending). Posting and withdrawing turn on here when the upgraded program is live; until then no policy is sold with a bond.</div>
+        {% endif %}
+      </div>
+      <div class="panel-foot"><span>Withdraw: only capital not reserved by open policies, {{ cooldown_h }} h after the latest post</span><span>{{ cluster }}</span></div>
+    </div>
+
+    <div class="panel" id="bond-status">
+      <div class="panel-head"><div><h3 id="bond-title">Bond status</h3><div class="panel-sub" id="bond-sub">No token loaded.</div></div>
+        <span id="bond-badge"></span></div>
+      <div class="panel-body">
+        <div class="kv">
+          <div class="k">Held in the bond</div><div class="v" id="b-amount">—</div>
+          <div class="k">Reserved by open policies</div><div class="v" id="b-reserved">—</div>
+          <div class="k">Free (backs the next policies)</div><div class="v" id="b-free">—</div>
+          <div class="k">Per-token cap (Core vault)</div><div class="v" id="b-cap">—</div>
+          <div class="k">Paid to vaults on PAYOUT</div><div class="v" id="b-paid">—</div>
+          <div class="k">Posted by</div><div class="v" id="b-owner">—</div>
+          <div class="k">Withdrawable after</div><div class="v" id="b-after">—</div>
+          <div class="k">Bond account</div><div class="v" id="b-acct">—</div>
+        </div>
+      </div>
+      <div class="panel-foot"><span>Read from the program's Bond and Vault accounts</span><span>{{ cluster }}</span></div>
+    </div>
+  </section>
+
+  <section class="section"><div class="panel">
+    <div class="panel-head"><div><h3>Every bond onchain</h3>
+      <div class="panel-sub">All Bond accounts of program <span class="mono">{{ program_id[:6] }}…{{ program_id[-6:] }}</span>. Badge = free bond capital ÷ the Core vault's per-token cap.</div></div></div>
+    <div class="scroll-x"><table class="table">
+      <thead><tr><th>token</th><th>badge</th><th>held</th><th>reserved</th><th>paid to vaults</th><th>posted by</th><th>account</th></tr></thead>
+      <tbody id="bonds-rows"><tr><td colspan="7" class="dim">Reading bonds from {{ cluster }}…</td></tr></tbody>
+    </table></div>
+  </div></section>
+
+  <section class="section"><div class="panel">
+    <div class="panel-head"><div><h3>The rules, as the program enforces them</h3></div></div>
+    <div class="panel-body rules">
+      <div><b>Badge.</b> Bonded X% = the bond's free capital (held minus reserved) ÷ the Core vault's per-token cap, rounded down, at most 100%. It is how much of the most cover anyone can hold on this token the bond would absorb first.</div>
+      <div><b>Per policy.</b> At purchase the bond reserves min(cover, free capital) for that policy. That number is stored onchain in the policy's BondCover account and shown on its row in the book.</div>
+      <div><b>Locked while it backs a policy.</b> Reserved capital cannot be withdrawn; it is paid to the vault on PAYOUT or released on NO_EVENT, REFUSE or expiry. Free capital can be withdrawn {{ cooldown_h }} h after the latest post.</div>
+      <div><b>Creator or not.</b> A bond is labelled as posted by the token's creator only when the posting wallet is the token's mainnet mint authority or its Metaplex metadata update authority. Otherwise, as for pump.fun tokens, it reads "posted by &lt;wallet&gt;".</div>
+      <div><b>Owner.</b> The first poster owns the bond; only that wallet can add or withdraw. An empty bond (nothing held, nothing reserved) passes to the next poster.</div>
+      <div><b>Known limit.</b> There is one bond per token. Any wallet can post the {{ min_post_usdc | int }} test-USDC minimum first and keep it there; the token's creator then cannot post a bond for that token until that wallet withdraws everything. No funds are at risk, and such a bond is labelled "posted by &lt;wallet&gt;", not the creator's.</div>
+    </div>
+    <div class="panel-foot"><span>Normative spec: docs/CONTRACTS.md section 8</span><span>No CoinGecko data is used for bonds</span></div>
+  </div></section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.BONDS = {{ {"prefill_mint": prefill_mint, "min_post_usdc": min_post_usdc} | tojson }};</script>
+<script src="/static/vendor/solana-web3-1.98.0.iife.min.js" defer></script>
+<script src="/static/js/bonds.js" defer></script>
+{% endblock %}

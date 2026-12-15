@@ -19,8 +19,8 @@ from solders.pubkey import Pubkey
 from ..codec.messages import Signed, _b16, _b32, _code_num, _verdict_byte, pack_version
 from ..codec.pda import (
     ED25519_PROGRAM_ID, SYSTEM_PROGRAM_ID, SYSVAR_INSTRUCTIONS_ID, SYSVAR_RENT_ID, TOKEN_PROGRAM_ID,
-    ata, book_pda, config_pda, exposure_pda, policy_pda, position_pda, program_id, to_pubkey, vault_pda,
-    vault_usdc_pda,
+    ata, bond_cover_pda, bond_pda, bond_usdc_pda, book_pda, config_pda, exposure_pda, policy_pda, position_pda,
+    program_id, to_pubkey, vault_pda, vault_usdc_pda,
 )
 
 U16_MAX = 0xFFFF
@@ -70,6 +70,20 @@ ACCOUNTS: dict[str, list[tuple[str, bool, bool]]] = {
                ("token_program", False, False)],
     "commit_book": [("committer", True, True), ("config", False, False), ("book", True, False),
                     ("system_program", False, False)],
+    # ---- P1 creator bonds (CONTRACTS section 8), appended
+    "post_bond": [("poster", True, True), ("config", False, False), ("token_mint", False, False),
+                  ("usdc_mint", False, False), ("bond", True, False), ("bond_usdc", True, False),
+                  ("poster_usdc", True, False), ("token_program", False, False), ("system_program", False, False)],
+    "withdraw_bond": [("owner", True, True), ("config", False, False), ("bond", True, False),
+                      ("bond_usdc", True, False), ("owner_usdc", True, False), ("token_program", False, False)],
+    "buy_policy_bonded": [("buyer", True, True), ("config", False, False), ("vault", True, False),
+                          ("vault_usdc", True, False), ("token_mint", False, False), ("exposure", True, False),
+                          ("policy", True, False), ("buyer_usdc", True, False), ("treasury", True, False),
+                          ("instructions", False, False), ("token_program", False, False),
+                          ("system_program", False, False), ("bond", True, False), ("bond_cover", True, False)],
+    "resolve_bond": [("caller", True, True), ("policy", False, False), ("bond_cover", True, False),
+                     ("bond", True, False), ("bond_usdc", True, False), ("vault", True, False),
+                     ("vault_usdc", True, False), ("token_program", False, False)],
 }
 
 FIXED = {"system_program": SYSTEM_PROGRAM_ID, "token_program": TOKEN_PROGRAM_ID, "rent": SYSVAR_RENT_ID,
@@ -223,3 +237,46 @@ def update_config(admin, *, new_admin=None, pricing_key=None, settler_key=None, 
             + opt(max_quote_ttl_secs, lambda v: struct.pack("<q", v))
             + opt(expire_grace_secs, lambda v: struct.pack("<q", v)) + opt(paused, lambda v: bytes([1 if v else 0])))
     return build("update_config", {"admin": admin, "config": config_pda(pid)[0]}, data, pid)
+
+
+# ---------------------------------------------------------------------------- P1 creator bonds (CONTRACTS section 8)
+def post_bond(poster, usdc_mint, token_mint, amount: int, pid: Pubkey | None = None) -> Instruction:
+    pid = pid or program_id()
+    bond = bond_pda(token_mint, pid)[0]
+    return build("post_bond", {"poster": poster, "config": config_pda(pid)[0], "token_mint": token_mint,
+                               "usdc_mint": usdc_mint, "bond": bond, "bond_usdc": bond_usdc_pda(bond, pid)[0],
+                               "poster_usdc": ata(poster, usdc_mint)}, struct.pack("<Q", amount), pid)
+
+
+def withdraw_bond(owner, usdc_mint, token_mint, amount: int, pid: Pubkey | None = None) -> Instruction:
+    pid = pid or program_id()
+    bond = bond_pda(token_mint, pid)[0]
+    return build("withdraw_bond", {"owner": owner, "config": config_pda(pid)[0], "bond": bond,
+                                   "bond_usdc": bond_usdc_pda(bond, pid)[0], "owner_usdc": ata(owner, usdc_mint)},
+                 struct.pack("<Q", amount), pid)
+
+
+def buy_policy_bonded(q, usdc_mint, treasury, pid: Pubkey | None = None) -> Instruction:
+    """buy_policy for a quote flagged BONDED: same instruction data, plus the token's Bond and a new BondCover."""
+    pid = pid or program_id()
+    base = buy_policy(q, usdc_mint, treasury, pid)
+    qid = _b16(q.quote_id)
+    vault = to_pubkey(q.vault)
+    policy = policy_pda(qid, pid)[0]
+    return build("buy_policy_bonded", {
+        "buyer": q.buyer, "config": config_pda(pid)[0], "vault": vault, "vault_usdc": vault_usdc_pda(vault, pid)[0],
+        "token_mint": q.token_mint, "exposure": exposure_pda(vault, q.token_mint, pid)[0], "policy": policy,
+        "buyer_usdc": ata(q.buyer, usdc_mint), "treasury": treasury, "bond": bond_pda(q.token_mint, pid)[0],
+        "bond_cover": bond_cover_pda(policy, pid)[0],
+    }, bytes(base.data)[8:], pid)
+
+
+def resolve_bond(caller, policy_key, vault, token_mint, pid: Pubkey | None = None) -> Instruction:
+    """Permissionless: PAYOUT/Claimed moves the bond's share into the vault; NO_EVENT/REFUSE/Expired release it."""
+    pid = pid or program_id()
+    bond = bond_pda(token_mint, pid)[0]
+    vault = to_pubkey(vault)
+    return build("resolve_bond", {"caller": caller, "policy": policy_key,
+                                  "bond_cover": bond_cover_pda(policy_key, pid)[0], "bond": bond,
+                                  "bond_usdc": bond_usdc_pda(bond, pid)[0], "vault": vault,
+                                  "vault_usdc": vault_usdc_pda(vault, pid)[0]}, b"", pid)

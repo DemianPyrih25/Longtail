@@ -41,6 +41,9 @@ docker run --rm -v "$PWD":/work -v lifeline-cargo-registry:/usr/local/cargo/regi
   -v lifeline-solana-cache:/root/.cache/solana -w /work --add-host=host.docker.internal:host-gateway \
   lifeline-anchor:local bash programs/lifeline/deploy.sh localnet
 export LIFELINE_CLUSTER=localnet
+# lifeline.cluster.rpc_url() reads SOLANA_DEVNET_RPC for either cluster, and .env may point it at devnet;
+# the environment wins over .env (load_dotenv override=False), so pin it to the local validator here.
+export SOLANA_DEVNET_RPC="http://127.0.0.1:8899"
 uv run python scripts/deploy_devnet.py
 [ -f keys/admin_token ] || python -c "import secrets;open('keys/admin_token','w').write(secrets.token_hex(24))"
 export LIFELINE_ADMIN_TOKEN="$(cat keys/admin_token)"

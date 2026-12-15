@@ -27,6 +27,8 @@ MAX_QUOTE_TTL_S = 120
 
 FLAG_REPLAY = 1 << 0
 FLAG_BLINK_ORIGIN = 1 << 1
+# P1 creator bonds (CONTRACTS section 8): the purchase must go through buy_policy_bonded.
+FLAG_BONDED = 1 << 2
 
 
 # ---------------------------------------------------------------------------- value coercion

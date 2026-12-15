@@ -27,6 +27,7 @@
 <meta name="twitter:image" content="/static/img/cover-og.png">
 <link rel="stylesheet" href="/static/css/tokens.css">
 <link rel="stylesheet" href="/static/css/lifeline.css">
+<script src="/static/motion/boot.js?v=1"></script>
 {% block head %}{% endblock %}
 </head>
 <body class="page-{{ active }}">
@@ -44,7 +45,10 @@
     <a href="/book" class="{{ 'on' if active == 'book' else '' }}">Public book</a>
     <a href="/protect" class="{{ 'on' if active == 'protect' else '' }}">Protect</a>
     <a href="/policy" class="{{ 'on' if active == 'policy' else '' }}">Policies</a>
+    <a href="/vaults" class="{{ 'on' if active == 'vaults' else '' }}">Vaults</a>
+    <a href="/bonds" class="{{ 'on' if active == 'bonds' else '' }}">Bonds</a>
     <a href="/proof" class="{{ 'on' if active == 'proof' else '' }}">Proof</a>
+    <a href="/gallery" class="{{ 'on' if active == 'gallery' else '' }}">Gallery</a>
   </div>
   <div class="nav-actions">
     <a class="hide-sm muted" href="/policy" style="font-size:14px">Verify a policy</a>
@@ -63,8 +67,8 @@
         <a class="wordmark" href="/"><span class="shield-ring still" aria-hidden="true"></span>Lifeline</a>
         <p class="muted" style="font-size:13px;margin:14px 0 0;max-width:300px">24-hour survival cover for long-tail Solana tokens. Settled by a deterministic resolver anyone can re-run.</p>
       </div>
-      <div><h4>Product</h4><ul><li><a href="/protect">Get a quote</a></li><li><a href="/policy">Policy pages</a></li><li><a href="/book">Public forward book</a></li></ul></div>
-      <div><h4>Proof</h4><ul><li><a href="/proof">Calibration</a></li><li><a href="/proof.md">docs/PROOF.md</a></li><li><a href="/v1/book/commits">Book commits</a></li></ul></div>
+      <div><h4>Product</h4><ul><li><a href="/protect">Get a quote</a></li><li><a href="/policy">Policy pages</a></li><li><a href="/book">Public forward book</a></li><li><a href="/vaults">Underwriter vaults</a></li><li><a href="/bonds">Creator bonds</a></li></ul></div>
+      <div><h4>Proof</h4><ul><li><a href="/proof">Calibration</a></li><li><a href="/proof.md">docs/PROOF.md</a></li><li><a href="/gallery">Manipulation gallery</a></li><li><a href="/v1/book/commits">Book commits</a></li></ul></div>
       <div><h4>Developers</h4><ul><li><a href="/v1/health">/v1/health</a></li><li><a href="/v1/book">/v1/book</a></li><li><a href="/v1/vaults">/v1/vaults</a></li></ul></div>
     </div>
     <div class="ids">

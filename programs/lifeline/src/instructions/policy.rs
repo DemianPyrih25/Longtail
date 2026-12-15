@@ -81,6 +81,36 @@ pub struct BuyPolicy<'info> {
     pub system_program: Program<'info, System>,
 }
 
+/// Arguments of `buy_policy` / `buy_policy_bonded` (identical instruction data).
+pub(crate) struct BuyArgs {
+    pub quote_id: [u8; 16],
+    pub cover: u64,
+    pub premium: u64,
+    pub window_secs: u32,
+    pub issued_at: i64,
+    pub expires_at: i64,
+    pub terms_commit: [u8; 32],
+    pub flags: u8,
+    pub model_version: u32,
+}
+
+/// Accounts used by the shared purchase logic (borrowed from either instruction's context).
+pub(crate) struct BuyAccounts<'a, 'info> {
+    pub buyer: &'a Signer<'info>,
+    pub config: &'a Account<'info, Config>,
+    pub vault: &'a mut Account<'info, Vault>,
+    pub vault_usdc: &'a Account<'info, TokenAccount>,
+    pub token_mint: &'a UncheckedAccount<'info>,
+    pub exposure: &'a mut Account<'info, TokenExposure>,
+    pub exposure_bump: u8,
+    pub policy: &'a mut Account<'info, Policy>,
+    pub policy_bump: u8,
+    pub buyer_usdc: &'a Account<'info, TokenAccount>,
+    pub treasury: &'a Account<'info, TokenAccount>,
+    pub instructions: &'a UncheckedAccount<'info>,
+    pub token_program: &'a Program<'info, Token>,
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn buy_policy(
     ctx: Context<BuyPolicy>,
@@ -94,51 +124,89 @@ pub fn buy_policy(
     flags: u8,
     model_version: u32,
 ) -> Result<()> {
-    let cfg = &ctx.accounts.config;
+    let a = &mut *ctx.accounts;
+    buy_core(
+        BuyAccounts {
+            buyer: &a.buyer,
+            config: &a.config,
+            vault: &mut a.vault,
+            vault_usdc: &a.vault_usdc,
+            token_mint: &a.token_mint,
+            exposure: &mut a.exposure,
+            exposure_bump: ctx.bumps.exposure,
+            policy: &mut a.policy,
+            policy_bump: ctx.bumps.policy,
+            buyer_usdc: &a.buyer_usdc,
+            treasury: &a.treasury,
+            instructions: &a.instructions,
+            token_program: &a.token_program,
+        },
+        &BuyArgs {
+            quote_id,
+            cover,
+            premium,
+            window_secs,
+            issued_at,
+            expires_at,
+            terms_commit,
+            flags,
+            model_version,
+        },
+        FLAGS_KNOWN_MASK,
+        0,
+    )
+}
+
+/// The purchase logic shared by `buy_policy` (flags_mask = FLAGS_KNOWN_MASK, required = 0: unchanged from
+/// P0) and `buy_policy_bonded` (mask also allows FLAG_BONDED, which is required).
+pub(crate) fn buy_core(acc: BuyAccounts, a: &BuyArgs, flags_mask: u8, required_flags: u8) -> Result<()> {
+    let cfg = acc.config;
     require!(!cfg.paused, LifelineError::Paused);
 
-    let buyer_key = ctx.accounts.buyer.key();
-    let mint_key = ctx.accounts.token_mint.key();
-    let vault_key = ctx.accounts.vault.key();
+    let buyer_key = acc.buyer.key();
+    let mint_key = acc.token_mint.key();
+    let vault_key = acc.vault.key();
     let msg = sig::quote_message(
         &crate::ID,
         &GENESIS_HASH,
         &QuoteFields {
-            quote_id: &quote_id,
+            quote_id: &a.quote_id,
             buyer: &buyer_key,
             token_mint: &mint_key,
             vault: &vault_key,
-            cover_usdc: cover,
-            premium_usdc: premium,
-            window_secs,
-            issued_at,
-            expires_at,
-            terms_commit: &terms_commit,
-            flags,
-            model_version,
+            cover_usdc: a.cover,
+            premium_usdc: a.premium,
+            window_secs: a.window_secs,
+            issued_at: a.issued_at,
+            expires_at: a.expires_at,
+            terms_commit: &a.terms_commit,
+            flags: a.flags,
+            model_version: a.model_version,
         },
     );
-    sig::verify_prev_ed25519(&ctx.accounts.instructions.to_account_info(), &cfg.pricing_key, &msg)?;
+    sig::verify_prev_ed25519(&acc.instructions.to_account_info(), &cfg.pricing_key, &msg)?;
 
+    let (cover, premium, flags) = (a.cover, a.premium, a.flags);
     let now = Clock::get()?.unix_timestamp;
-    require!(now <= expires_at, LifelineError::QuoteExpired);
-    require!(expires_at >= issued_at, LifelineError::QuoteExpired);
-    let ttl = expires_at.checked_sub(issued_at).ok_or(LifelineError::MathOverflow)?;
+    require!(now <= a.expires_at, LifelineError::QuoteExpired);
+    require!(a.expires_at >= a.issued_at, LifelineError::QuoteExpired);
+    let ttl = a.expires_at.checked_sub(a.issued_at).ok_or(LifelineError::MathOverflow)?;
     require!(
         ttl <= cfg.max_quote_ttl_secs && ttl <= QUOTE_TTL_HARD_MAX_SECS,
         LifelineError::QuoteTtlTooLong
     );
-    require!(window_secs == WINDOW_SECS, LifelineError::BadWindow);
+    require!(a.window_secs == WINDOW_SECS, LifelineError::BadWindow);
     require!(cover > 0 && premium > 0, LifelineError::ZeroAmount);
     // A premium at or above the cover is never a sane quote; it would also let `expire` refund more
     // than it unlocks and push total_assets below locked.
     require!(premium < cover, LifelineError::BadParam);
-    require!(flags & !FLAGS_KNOWN_MASK == 0, LifelineError::BadParam);
+    require!(flags & !flags_mask == 0, LifelineError::BadParam);
+    require!(flags & required_flags == required_flags, LifelineError::BondFlagMissing);
 
     // ---- caps (all measured against total_assets before this premium) ----
-    let vault = &ctx.accounts.vault;
+    let vault = &*acc.vault;
     require!(cover <= vault.per_policy_max_usdc, LifelineError::CapPolicyMax);
-    let new_open = math::add(ctx.accounts.exposure.open_cover, cover)?;
+    let new_open = math::add(acc.exposure.open_cover, cover)?;
     require!(new_open <= vault.per_token_cap_usdc, LifelineError::CapToken);
     let day = now.checked_div(SECS_PER_DAY).ok_or(LifelineError::MathOverflow)?;
     let day_sold_before = if day == vault.day_index { vault.day_sold } else { 0 };
@@ -155,11 +223,11 @@ pub fn buy_policy(
     if fee > 0 {
         token::transfer(
             CpiContext::new(
-                ctx.accounts.token_program.key(),
+                acc.token_program.key(),
                 Transfer {
-                    from: ctx.accounts.buyer_usdc.to_account_info(),
-                    to: ctx.accounts.treasury.to_account_info(),
-                    authority: ctx.accounts.buyer.to_account_info(),
+                    from: acc.buyer_usdc.to_account_info(),
+                    to: acc.treasury.to_account_info(),
+                    authority: acc.buyer.to_account_info(),
                 },
             ),
             fee,
@@ -168,11 +236,11 @@ pub fn buy_policy(
     if net > 0 {
         token::transfer(
             CpiContext::new(
-                ctx.accounts.token_program.key(),
+                acc.token_program.key(),
                 Transfer {
-                    from: ctx.accounts.buyer_usdc.to_account_info(),
-                    to: ctx.accounts.vault_usdc.to_account_info(),
-                    authority: ctx.accounts.buyer.to_account_info(),
+                    from: acc.buyer_usdc.to_account_info(),
+                    to: acc.vault_usdc.to_account_info(),
+                    authority: acc.buyer.to_account_info(),
                 },
             ),
             net,
@@ -180,27 +248,27 @@ pub fn buy_policy(
     }
 
     // ---- state ----
-    let vault = &mut ctx.accounts.vault;
+    let vault = acc.vault;
     vault.total_assets = math::add(vault.total_assets, net)?;
     vault.locked = new_locked;
     vault.day_index = day;
     vault.day_sold = new_day_sold;
 
-    let exp = &mut ctx.accounts.exposure;
+    let exp = acc.exposure;
     if exp.vault == Pubkey::default() {
         exp.vault = vault_key;
         exp.token_mint = mint_key;
-        exp.bump = ctx.bumps.exposure;
+        exp.bump = acc.exposure_bump;
     }
     exp.open_cover = new_open;
 
     let start_ts = now;
     let end_ts = now
-        .checked_add(window_secs as i64)
+        .checked_add(a.window_secs as i64)
         .ok_or(LifelineError::MathOverflow)?;
-    let policy_key = ctx.accounts.policy.key();
-    let p = &mut ctx.accounts.policy;
-    p.quote_id = quote_id;
+    let policy_key = acc.policy.key();
+    let p = acc.policy;
+    p.quote_id = a.quote_id;
     p.buyer = buyer_key;
     p.token_mint = mint_key;
     p.vault = vault_key;
@@ -208,20 +276,20 @@ pub fn buy_policy(
     p.premium = premium;
     p.start_ts = start_ts;
     p.end_ts = end_ts;
-    p.terms_commit = terms_commit;
-    p.model_version = model_version;
+    p.terms_commit = a.terms_commit;
+    p.model_version = a.model_version;
     p.flags = flags;
     p.status = STATUS_ACTIVE;
     p.verdict_code = 0;
     p.rule_version = 0;
     p.evidence_commit = [0u8; 32];
     p.decided_at = 0;
-    p.bump = ctx.bumps.policy;
+    p.bump = acc.policy_bump;
     p.premium_net = net;
 
     emit!(PolicyBought {
         policy: policy_key,
-        quote_id,
+        quote_id: a.quote_id,
         buyer: buyer_key,
         token_mint: mint_key,
         vault: vault_key,
@@ -230,8 +298,8 @@ pub fn buy_policy(
         fee,
         start_ts,
         end_ts,
-        terms_commit,
-        model_version,
+        terms_commit: a.terms_commit,
+        model_version: a.model_version,
         flags,
     });
     Ok(())

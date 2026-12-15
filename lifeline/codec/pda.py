@@ -112,3 +112,16 @@ def ata(owner, mint) -> Pubkey:
     """Associated token account (classic SPL Token program)."""
     return Pubkey.find_program_address(
         [pk_bytes(owner), bytes(TOKEN_PROGRAM_ID), pk_bytes(mint)], ASSOCIATED_TOKEN_PROGRAM_ID)[0]
+
+
+# ---------------------------------------------------------------------------- P1 creator bonds (CONTRACTS section 8)
+def bond_pda(token_mint, pid: Pubkey | None = None) -> tuple[Pubkey, int]:
+    return _find([b"bond", pk_bytes(token_mint)], pid)
+
+
+def bond_usdc_pda(bond, pid: Pubkey | None = None) -> tuple[Pubkey, int]:
+    return _find([b"bond_usdc", pk_bytes(bond)], pid)
+
+
+def bond_cover_pda(policy, pid: Pubkey | None = None) -> tuple[Pubkey, int]:
+    return _find([b"bond_cover", pk_bytes(policy)], pid)

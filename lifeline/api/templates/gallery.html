@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% set active = "gallery" %}
+{% block title %}Lifeline · Manipulation gallery · REPLAY{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/gallery.css">{% endblock %}
+{% block body %}
+{% macro tl_item(t) %}{% if t.kind == "mark" %}<li class="mark"><span class="t mono">{{ t.time }}</span><span class="what">{{ t.what }}</span></li>{% else %}<li class="tx {{ t.kind }}">
+  <details><summary><span class="t mono">{{ t.time }}</span><span class="kind">{{ t.kind }}</span><a class="who mono" href="{{ t.who_link }}" title="{{ t.who_full }}" rel="noopener">{{ t.who }}</a><span class="what">{{ t.what }}</span><a class="sig mono" href="{{ t.link }}" title="{{ t.sig }}" rel="noopener">{{ t.short }} ↗</a></summary>
+    <div class="checks">{% if t.note %}<div class="note">{{ t.note }}</div>{% endif %}<div class="mono dim">slot {{ t.slot }} · {{ t.sig }}</div>
+      <ul>{% for ch in t.checks %}<li>{{ ch }}</li>{% endfor %}</ul></div>
+  </details></li>{% endif %}{% endmacro %}
+<div class="wrap gallery">
+  <header class="page-head gal-hero">
+    <div class="eyebrow"><a href="/proof" class="muted">Proof</a><span class="dim">/</span><span>Manipulation gallery</span><span class="chip replay">REPLAY</span></div>
+    {% if available %}
+    <h1>{{ cases | length }} real crashes we would not pay.</h1>
+    <p class="lede">Fair Settle 1.0.0 replayed real long-tail crashes on historical windows. In each case below, the token's hourly close fell
+      below 20% of its reference, so naive last-price settlement would have paid. The manipulation checks refused instead.
+      Every transaction named here is a real Solana mainnet transaction, fetched from public RPC and checked; open any of them on Solscan.</p>
+    <div class="gal-chips">
+      <span>rule set 1.0.0</span>
+      <span>{{ cases | length }} cases · {{ n_tx }} transactions verified on mainnet</span>
+      <span>{{ n_sells }} sells · {{ n_links }} transfers</span>
+      {% if verified_at %}<span>verified {{ verified_at }}</span>{% endif %}
+      <span><a href="/gallery.json">gallery.json</a></span>
+    </div>
+    <p class="gal-note">Concentration facts, not proof of intent. Every case is labelled <b>REPLAY</b>: a historical window judged with the live rules,
+      not a live policy. Sell shares and trigger closes are Lifeline-computed from market data · <a class="cg" href="https://www.coingecko.com/en/api">Data by CoinGecko API</a></p>
+    {% else %}
+    <h1>No verified manipulation cases on this server.</h1>
+    <p class="lede">The gallery shows only cases with real mainnet transaction signatures that were checked against public RPC.
+      <span class="mono">lifeline/api/gallery_cases.json</span> is missing or empty here, so nothing is shown.</p>
+    {% endif %}
+  </header>
+
+  {% if available %}
+  <nav class="gal-index" aria-label="Cases">
+    {% for c in cases %}
+    <a href="#{{ c.id }}"><span class="mono dim">{{ loop.index }}</span><b>{{ c.symbol }}</b><span class="chip v-refuse">{{ c.verdict_label }}</span><span class="dim">{{ c.entity_share }} of selling</span></a>
+    {% endfor %}
+  </nav>
+
+  {% for c in cases %}
+  <article class="panel gal-case" id="{{ c.id }}">
+    <div class="panel-head gal-case-head">
+      <div>
+        <div class="gal-tags"><span class="chip replay">REPLAY</span><span class="chip v-refuse">{{ c.verdict_label }}</span><span class="chip slate">{{ c.check_code }} · {{ c.check_label }}</span><span class="mono dim gal-idx">case {{ loop.index }} of {{ cases | length }}</span></div>
+        <h2>{{ c.title }}</h2>
+        <p class="gal-summary">{{ c.summary }}</p>
+      </div>
+    </div>
+
+    <div class="gal-grid">
+      <section class="gal-share" aria-label="Share of crash-window selling">
+        <div class="gal-k">Crash-window sell quantity · {{ c.n_sells }} sells by {{ c.n_sellers }} wallets</div>
+        <div class="gal-bar" role="img" aria-label="Seller entity {{ c.entity_share }} of the selling against a {{ c.threshold }} limit">
+          {% for s in c.segments %}<span class="seg {{ 'ent' if s.entity else 'other' }}" style="width:{{ '%.3f' % s.pct }}%" title="{{ s.label }} {{ '%.1f' % s.pct }}%"></span>{% endfor %}
+          <span class="seg rest" style="width:{{ '%.3f' % c.others_pct }}%" title="all other sellers {{ c.others_share }}"></span>
+          <i class="limit" style="left:{{ '%.1f' % c.threshold_pct }}%"></i>
+        </div>
+        <div class="gal-bar-legend"><span>0%</span><span class="lim" style="left:{{ '%.1f' % c.threshold_pct }}%">limit {{ c.threshold }}</span><span>100%</span></div>
+        <div class="gal-entity">Seller entity ({{ c.entity_size }} wallet{{ 's' if c.entity_size != 1 else '' }}) <b>{{ c.entity_share }}</b> &gt; {{ c.threshold }} → <b>{{ c.verdict_label }}</b></div>
+
+        <div class="gal-table-scroll"><table class="table gal-wallets">
+          <thead><tr><th>Wallet</th><th>Entity</th><th class="num">Share</th><th class="num">Sells (evidence)</th><th class="num">Sells verified onchain</th></tr></thead>
+          <tbody>
+          {% for w in c.wallet_rows %}
+            <tr><td class="code"><a href="{{ w.link }}" title="{{ w.wallet }}" rel="noopener">{{ w.short }} ↗</a></td>
+              <td>{{ 'yes' if w.in_entity else '—' }}</td><td class="num">{{ w.share }}</td>
+              <td class="num">{{ w.n_evidence if w.n_evidence is not none else '—' }}</td><td class="num">{{ w.n_verified }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table></div>
+        <div class="gal-foot">Shares are measured on token quantity of non-anomalous crash-window sells (rule 201). <a class="cg" href="https://www.coingecko.com/en/api">Data by CoinGecko API</a></div>
+      </section>
+
+      <section class="gal-facts" aria-label="Case facts">
+        <div class="kv">
+          <div class="k">Token</div><div class="v"><a href="{{ c.mint_link }}" title="{{ c.mint }}" rel="noopener">{{ c.mint_short }} ↗</a></div>
+          <div class="k">Pool</div><div class="v"><a href="{{ c.pool_link }}" title="{{ c.pool }}" rel="noopener">{{ c.pool_short }} ↗</a> · {{ c.dex }}</div>
+          <div class="k">Pool vault</div><div class="v"><a href="{{ c.vault_link }}" title="{{ c.pool_vault }}" rel="noopener">{{ c.vault_short }} ↗</a></div>
+          <div class="k">REPLAY window</div><div class="v">{{ c.window_text }}</div>
+          <div class="k">Crash window</div><div class="v">{{ c.cw_text }}</div>
+          <div class="k">Trigger close</div><div class="v">{{ c.trigger_text }} of reference · {{ c.trigger_time }}</div>
+          <div class="k">Seller entity</div><div class="v">{{ c.entity_share }} (top wallet {{ c.top_share }})</div>
+          <div class="k">Verdict</div><div class="v">{{ c.verdict_label }} · rule set {{ c.rule_version }}</div>
+        </div>
+        <div class="gal-foot">Trigger close: liquidity-weighted clean hourly close, Lifeline-computed. <a class="cg" href="https://www.coingecko.com/en/api">Data by CoinGecko API</a></div>
+      </section>
+    </div>
+
+    <section class="gal-timeline" aria-label="Verified transactions">
+      <div class="gal-k">Timeline · {{ c.n_tx }} mainnet transaction{{ 's' if c.n_tx != 1 else '' }} verified{% if c.first_sell %} · sells {{ c.first_sell }} → {{ c.last_sell }}{% endif %}</div>
+      <ol class="gal-tl">
+        {% for t in c.tl_head %}{{ tl_item(t) }}{% endfor %}
+      </ol>
+      {% if c.txs_rest %}
+      <details class="gal-more"><summary>Show the other {{ c.txs_rest | length }} verified transactions</summary>
+        <ol class="gal-tl">{% for t in c.txs_rest %}{{ tl_item(t) }}{% endfor %}</ol>
+      </details>
+      {% endif %}
+      {% if c.tl_tail %}<ol class="gal-tl">{% for t in c.tl_tail %}{{ tl_item(t) }}{% endfor %}</ol>{% endif %}
+      <div class="gal-foot">Each signature was fetched with <span class="mono">getTransaction</span> from Solana mainnet public RPC. Expand a row to see the checks it passed.</div>
+    </section>
+
+    <section class="gal-verify" aria-label="Check it yourself">
+      <div class="gal-k">Check it without trusting us</div>
+      <div class="gal-verify-grid">
+        <div>
+          {% set rp = c.replay_policy_view %}
+          {% if rp %}
+          <p>This window was bought and settled as a <b>REPLAY</b> policy on {{ rp.cluster }} (onchain status {{ rp.status }}, code {{ rp.code }}, flags {{ rp.flags }}).
+            <span class="mono">lifeline verify</span> re-collects the data with your own access, re-runs Fair Settle and compares it with the chain.</p>
+          <div class="gal-cmd"><span class="copy" data-copy="{{ rp.verify_command }}"><span>$ {{ rp.verify_command }}</span></span></div>
+          <div class="gal-links">{% if rp.page %}<a href="{{ rp.page }}">Policy page {{ rp.short }} →</a>{% endif %}{% if rp.explorer %}<a href="{{ rp.explorer }}" rel="noopener">Policy account on {{ rp.cluster }} ↗</a>{% endif %}</div>
+          <div class="gal-k gal-k-sub">or replay the window from scratch</div>
+          {% else %}
+          <p>No REPLAY policy was bought for this window, so there is nothing to <span class="mono">verify</span> onchain. Replay the window with the same rules instead:</p>
+          {% endif %}
+          <div class="gal-cmd"><span class="copy" data-copy="{{ c.replay_command }}"><span>$ {{ c.replay_command }}</span></span></div>
+        </div>
+        <div class="kv">
+          <div class="k">Golden test</div><div class="v">{{ c.golden_test }}</div>
+          <div class="k">evidence_commit</div><div class="v" title="{{ c.golden_evidence_commit }}">{{ c.golden_evidence_commit[:8] }}…{{ c.golden_evidence_commit[-6:] }}</div>
+        </div>
+      </div>
+    </section>
+  </article>
+  {% endfor %}
+  {% endif %}
+</div>
+{% endblock %}

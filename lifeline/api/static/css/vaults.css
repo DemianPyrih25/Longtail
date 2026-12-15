@@ -1,0 +1,97 @@
+/* /vaults (P1 underwriter UI), design/3.pen frame "P·07 — Vaults (P1 underwriter UI)". Pearl light tokens only
+   (tokens.css, lifeline.css); every class is prefixed vx- so nothing leaks into the other pages. */
+.vx-hero .hero-copy { max-width: 640px; }
+.vx-hero-meta { font-size: 12px; color: var(--dim); margin: 22px 0 0; overflow-wrap: anywhere; }
+
+.vx-k { font-size: 12.5px; color: var(--muted); }
+.vx-s { font-size: 12px; color: var(--dim); line-height: 1.5; }
+.vx-src { font-size: 11px; color: var(--dim); overflow-wrap: anywhere; }
+.vx-src a, .vx-s a { border-bottom: 1px dotted var(--sl-hairline-3); }
+
+/* risks */
+.vx-risks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 36px; }
+.vx-risk { border: 1px solid var(--line-soft); border-radius: var(--r-lg); padding: 24px; display: flex; flex-direction: column; gap: 10px; }
+.vx-risk h3 { font-size: 16px; }
+.vx-risk p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.6; flex: 1; }
+.vx-risk-k { border-top: 1px solid var(--line); padding-top: 14px; font: 400 12px/1.4 var(--mono); color: var(--muted); }
+@media (max-width: 1040px) { .vx-risks { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 680px) { .vx-risks { grid-template-columns: 1fr; } }
+
+/* layout */
+.vx-cols { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 20px; align-items: start; margin-top: 36px; }
+.vx-main, .vx-side { display: grid; gap: 16px; min-width: 0; }
+@media (max-width: 1100px) { .vx-cols { grid-template-columns: 1fr; } }
+
+.vx-tiers { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.vx-tier { padding: 22px 24px; display: grid; gap: 14px; color: var(--text); }
+.vx-tier.on { border-color: var(--line-soft); background: linear-gradient(180deg, rgba(236, 234, 230, .05), transparent), var(--panel); }
+.vx-tier-n { font-size: 30px; letter-spacing: -.5px; }
+@media (max-width: 640px) { .vx-tiers { grid-template-columns: 1fr; } }
+
+.vx-cap-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 26px; }
+.vx-big { font-size: 46px; line-height: 1.05; letter-spacing: -1.2px; color: var(--text); margin-top: 8px; }
+.vx-big small { font: 400 14px/1 var(--sans); color: var(--muted); letter-spacing: 0; }
+.vx-big.neg { color: var(--v-error); }
+.vx-meter-labels { display: flex; justify-content: space-between; gap: 12px; font-size: 11.5px; color: var(--muted); flex-wrap: wrap; }
+.vx-meter-labels b { font-weight: 400; }
+.vx-meter { position: relative; height: 14px; border-radius: 999px; margin: 10px 0; background: var(--ramp-fringe); opacity: .9; }
+.vx-meter .lock { position: absolute; left: 0; top: 0; bottom: 0; min-width: 4px; border-radius: 999px; background: var(--v-delay); }
+.vx-meter .cap { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--text); transform: translateX(-1px); }
+.vx-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; border-top: 1px solid var(--line); margin-top: 26px; padding-top: 22px; }
+.vx-n { font-size: 20px; margin: 6px 0; letter-spacing: -.3px; }
+@media (max-width: 720px) { .vx-stats { grid-template-columns: 1fr 1fr; } .vx-big { font-size: 36px; } }
+
+/* caps */
+.vx-caps { padding: 4px 24px; }
+.vx-cap { display: grid; grid-template-columns: minmax(150px, 1.2fr) 1fr minmax(150px, 1fr) 90px; gap: 18px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.vx-cap:last-child { border-bottom: 0; }
+.vx-cap-t { font-size: 14px; }
+.vx-cap-r { font-size: 10.5px; color: var(--dim); margin-top: 4px; }
+.vx-cap-v { font-size: 12.5px; }
+.vx-codes { font-size: 11px; color: var(--dim); text-align: right; }
+.vx-bar, .vx-mini { height: 6px; border-radius: 999px; background: var(--sl-deep); border: 1px solid var(--line); overflow: hidden; }
+.vx-bar span, .vx-mini span { display: block; height: 100%; min-width: 3px; background: var(--sl-highlight); border-radius: 999px; }
+.vx-mini { width: 60px; display: inline-block; vertical-align: middle; margin-right: 8px; }
+@media (max-width: 720px) { .vx-cap { grid-template-columns: 1fr 1fr; } .vx-codes { text-align: left; } }
+
+/* exposure */
+.vx-exp td { vertical-align: middle; }
+.vx-tok { display: flex; gap: 10px; align-items: center; }
+.vx-av { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 500 10.5px/1 var(--mono);
+  border: 1px solid var(--line-soft); color: var(--muted); }
+
+/* action card */
+.vx-tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--line); margin-bottom: 20px; align-items: center; }
+.vx-tabs button { background: none; border: 0; color: var(--muted); font: 500 14px/1 var(--sans); padding: 0 0 12px; cursor: pointer; position: relative; }
+.vx-tabs button.on { color: var(--text); }
+.vx-tabs button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--text); }
+.vx-amt { margin: 8px 0 8px; background: var(--sl-deep); }
+.vx-amt input { font-size: 18px; padding: 15px 0; }
+.vx-preview { background: var(--sl-deep); border: 1px solid var(--line); border-radius: var(--r-md); padding: 6px 14px; margin: 14px 0 10px; }
+.vx-formula { font-size: 10.5px; color: var(--dim); margin: 0 0 16px; line-height: 1.5; }
+#vx-pane-deposit, #vx-pane-withdraw { display: grid; gap: 4px; }
+#vx-pane-deposit .btn, #vx-pane-withdraw .btn { margin: 4px 0 10px; }
+.vx-progress { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--dim); margin-top: 14px; }
+.vx-progress .p { display: flex; align-items: center; gap: 6px; }
+.vx-progress .p i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--line-soft); }
+.vx-progress .p.done { color: var(--text); } .vx-progress .p.done i { background: rgba(236, 234, 228, .5); border-color: transparent; }
+.vx-progress .p.on { color: var(--text); } .vx-progress .p.on i { border: 3px solid var(--sl-highlight); }
+.vx-progress .sep { flex: 1; height: 1px; background: var(--line-soft); }
+.vx-err { margin-top: 14px; border: 1px solid rgba(212, 163, 154, .35); background: rgba(212, 163, 154, .07); border-radius: var(--r-md);
+  padding: 12px 14px; font-size: 13px; line-height: 1.55; color: var(--text); }
+.vx-err b { color: var(--v-error); font-weight: 500; font-family: var(--mono); font-size: 12.5px; }
+.vx-err p { margin: 6px 0 0; color: var(--muted); }
+.vx-last { margin-top: 14px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.vx-last a { border-bottom: 1px dotted var(--sl-hairline-3); font-family: var(--mono); }
+
+/* position and P&L */
+.vx-pos-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+.vx-pos-head h3 { font-size: 16px; }
+.vx-pnl-rows { display: grid; gap: 12px; margin: 18px 0 8px; }
+.vx-pnl-row { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; font-size: 13px; }
+.vx-pnl-row .v { font-size: 12.5px; }
+.vx-pnl-bar { grid-column: 1 / -1; position: relative; height: 5px; border-radius: 999px; background: var(--sl-deep); }
+.vx-pnl-bar i { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--sl-hairline-3); }
+.vx-pnl-bar span { position: absolute; top: 0; bottom: 0; border-radius: 999px; }
+.vx-pnl-bar span.pos { left: 50%; background: var(--v-noevent-core); }
+.vx-pnl-bar span.neg { right: 50%; background: var(--v-payout-core); }

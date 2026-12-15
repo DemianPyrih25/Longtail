@@ -15,9 +15,9 @@ from solders.hash import Hash
 from solders.pubkey import Pubkey
 
 from ..codec.keys import Signer, verify
-from ..codec.messages import FLAG_REPLAY, QuoteFields, Signed, VerdictFields, quote_message, verdict_message
+from ..codec.messages import FLAG_BONDED, FLAG_REPLAY, QuoteFields, Signed, VerdictFields, quote_message, verdict_message
 from .. import cluster as _cluster
-from ..codec.pda import policy_pda, vault_pda
+from ..codec.pda import bond_cover_pda, bond_pda, policy_pda, vault_pda
 from . import ix as IX
 from .client import unsigned_tx_b64
 
@@ -44,6 +44,8 @@ class FakeChain:
         self.now = lambda: int(time.time())
         self.fail_next: str | None = None
         self.expire_grace_secs = 21_600
+        self.bonds: dict[str, dict] = {}          # P1: mint -> decoded Bond
+        self.bond_covers: dict[str, dict] = {}    # P1: policy pda -> decoded BondCover
 
     def _sig(self, *parts: Any) -> str:
         import base58
@@ -60,7 +62,8 @@ class FakeChain:
 
     # ---- user path
     def buy_tx(self, q: QuoteFields, signed: Signed) -> str:
-        ixs = IX.with_ed25519(signed, IX.buy_policy(q, self.usdc_mint, self.treasury, self.pid))
+        build = IX.buy_policy_bonded if q.flags & FLAG_BONDED else IX.buy_policy
+        ixs = IX.with_ed25519(signed, build(q, self.usdc_mint, self.treasury, self.pid))
         b64 = unsigned_tx_b64(ixs, q.buyer, Hash.default())
         self.pending_buys[q.quote_id.hex()] = (q, signed)
         return b64
@@ -78,6 +81,18 @@ class FakeChain:
         key = str(policy_pda(q.quote_id, self.pid)[0])
         if key in self.policies:
             raise RuntimeError("policy already exists (replay)")
+        if q.flags & FLAG_BONDED:   # buy_policy_bonded: reserve min(cover, free) of the token's bond
+            if q.flags & FLAG_REPLAY:
+                raise RuntimeError("BadParam (6022): REPLAY | BONDED")
+            b = self.bonds.get(str(q.token_mint))
+            if not b:
+                raise RuntimeError("AccountNotInitialized (bond)")
+            part = min(q.cover_usdc, b["amount"] - b["reserved"])
+            b["reserved"] += part
+            b["free"] = b["amount"] - b["reserved"]
+            self.bond_covers[key] = {"policy": key, "bond": b["pubkey"], "vault": str(q.vault), "amount": part,
+                                     "status": 0, "resolved_at": 0, "bump": 255,
+                                     "pubkey": str(bond_cover_pda(key, self.pid)[0])}
         sig = self._sig("buy", key)
         self.policies[key] = {
             "pubkey": key, "quote_id": q.quote_id.hex(), "buyer": str(q.buyer), "token_mint": str(q.token_mint),
@@ -182,6 +197,68 @@ class FakeChain:
     def faucet(self, wallet: str, amount: int) -> str:
         self.sent.append(("faucet", wallet))
         return self._sig("faucet", wallet, amount)
+
+    # ---- P1 creator bonds
+    def simulate_post_bond(self, owner: str, token_mint: str, amount: int, at: int | None = None) -> None:
+        now = self.now() if at is None else at
+        b = self.bonds.get(token_mint)
+        if b is None:
+            b = self.bonds[token_mint] = {
+                "token_mint": token_mint, "owner": owner, "bond_usdc": "", "amount": 0, "reserved": 0, "paid_total": 0,
+                "posted_total": 0, "last_post_ts": 0, "bump": 255, "bond_usdc_bump": 255,
+                "pubkey": str(bond_pda(token_mint, self.pid)[0])}
+        b.update(owner=owner, amount=b["amount"] + amount, posted_total=b["posted_total"] + amount, last_post_ts=now)
+        b["free"] = b["amount"] - b["reserved"]
+
+    def bond(self, token_mint) -> dict | None:
+        b = self.bonds.get(str(token_mint))
+        return dict(b) if b else None
+
+    def bonds_many(self, mints: list[str]) -> dict[str, dict]:
+        return {m: dict(self.bonds[m]) for m in mints if m in self.bonds}
+
+    def bond_cover(self, policy_key) -> dict | None:
+        bc = self.bond_covers.get(str(policy_key))
+        return dict(bc) if bc else None
+
+    def bond_covers_many(self, policy_keys: list[str]) -> dict[str, dict]:
+        return {p: dict(self.bond_covers[p]) for p in policy_keys if p in self.bond_covers}
+
+    def all_bonds(self) -> list[dict]:
+        return [dict(b) for b in self.bonds.values()]
+
+    def resolve_bond(self, policy_key: str, vault: str, token_mint: str) -> str:
+        """Program rule (CONTRACTS 8.3): Payout/Claimed -> the bond pays its share (Paid); NoEvent, Refused or
+        Expired -> released; Active -> BondPolicyOpen; already resolved -> BondAlreadyResolved.
+        Note: this fake's settle/expire never resolve the bond themselves, so the service's bond sweeper does."""
+        bc = self.bond_covers.get(str(policy_key))
+        pol = self.policies.get(str(policy_key))
+        if not bc or not pol:
+            raise RuntimeError("AccountNotInitialized (bond_cover)")
+        if bc["status"] != 0:
+            raise RuntimeError("BondAlreadyResolved (6031)")
+        b = self.bonds[str(token_mint)]
+        part = bc["amount"]
+        if pol["status"] in (1, 4):
+            b.update(amount=b["amount"] - part, reserved=b["reserved"] - part, paid_total=b["paid_total"] + part)
+            bc["status"] = 1
+        elif pol["status"] in (2, 3, 5):
+            b["reserved"] -= part
+            bc["status"] = 2
+        else:
+            raise RuntimeError("BondPolicyOpen (6030)")
+        b["free"] = b["amount"] - b["reserved"]
+        bc["resolved_at"] = self.now()
+        self.sent.append(("resolve_bond", str(policy_key)))
+        return self._sig("resolve_bond", policy_key)
+
+    def post_bond_tx(self, owner: str, token_mint: str, amount: int) -> str:
+        return unsigned_tx_b64([IX.post_bond(owner, self.usdc_mint, token_mint, amount, self.pid)], owner,
+                               Hash.default())
+
+    def withdraw_bond_tx(self, owner: str, token_mint: str, amount: int) -> str:
+        return unsigned_tx_b64([IX.withdraw_bond(owner, self.usdc_mint, token_mint, amount, self.pid)], owner,
+                               Hash.default())
 
 
 def fake_from_signers(pricing: Signer, settler: Signer) -> FakeChain:
