@@ -4,7 +4,8 @@
   lifeline replay <mint> --at <iso> [--pool ADDR[:side]] ...   resolve a historical window (labelled REPLAY)
   lifeline resolve-bundle <bundle.json>                        re-run resolve() on a saved bundle (offline)
 
-Exit codes: 0 = verdict and evidence match (verify) / success, 1 = mismatch, 2 = error.
+Exit codes: 0 = verdict and evidence match (verify) / success, 1 = mismatch, 2 = error,
+            3 = not settled yet (verify on an Active policy: its terms are revealed at settlement).
 Keys: COINGECKO_API_KEY, SOLANA_MAINNET_RPC, SOLANA_DEVNET_RPC from the environment or .env (never printed).
 """
 from __future__ import annotations
@@ -16,7 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Sequence
 
-EXIT_MATCH, EXIT_MISMATCH, EXIT_ERROR = 0, 1, 2
+EXIT_MATCH, EXIT_MISMATCH, EXIT_ERROR, EXIT_NOT_SETTLED = 0, 1, 2, 3
 
 
 def _ts(s: str) -> int:
@@ -118,10 +119,13 @@ def print_verdict(v: Any, out: Any = None) -> None:
 
 # ----------------------------------------------------------------------------------------------- commands
 def cmd_verify(a: argparse.Namespace) -> int:
-    from .resolver.verify import VerifyError, verify_policy
+    from .resolver.verify import NotSettledError, VerifyError, verify_policy
     try:
         res = verify_policy(a.policy, cg=_cg_verify(a.fresh), rpc_mainnet=_rpc("mainnet"),
                             rpc_devnet=None if a.no_chain else _rpc("devnet"), api_base=a.api, attempt=a.attempt)
+    except NotSettledError as e:
+        print(f"{e} (exit 3)", file=sys.stderr)
+        return EXIT_NOT_SETTLED
     except VerifyError as e:
         print(f"error: {e}", file=sys.stderr)
         return EXIT_ERROR

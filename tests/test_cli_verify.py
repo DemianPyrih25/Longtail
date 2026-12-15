@@ -223,3 +223,41 @@ def test_verify_cache_is_separate_from_the_settler_cache(monkeypatch, tmp_path):
     assert p.parent == tmp_path / "vc"
     assert p.parent != cgc.CACHE_DIR
     assert p.name == cgc.CoinGeckoClient._cache_path("/onchain/networks/solana/pools/X/ohlcv/hour", {"limit": 1}).name
+
+
+def test_verify_active_policy_is_not_settled_yet(world, monkeypatch, capsys):
+    """An Active policy has no revealed TermsDoc yet: verify says so with its own exit code (3), not a generic error."""
+    rec = world["routes"][f"/v1/policies/{PID}"]
+    rec.update(status="active", verdict=None, verdict_code=None, decided_at=None, evidence_commit=None)
+    for k in ("terms", "evidence"):
+        world["routes"].pop(f"/v1/policies/{PID}/{k}")
+    with pytest.raises(VF.NotSettledError, match="not settled yet"):
+        _verify(world)
+    monkeypatch.setattr(cli, "_cg_verify", lambda fresh=False: FakeCG(world["src"]))
+    monkeypatch.setattr(cli, "_rpc", lambda cluster: object())
+    monkeypatch.setattr(VF, "_get_json", _get(world["routes"]))
+    assert cli.main(["verify", PID, "--no-chain"]) == cli.EXIT_NOT_SETTLED == 3
+    err = capsys.readouterr().err
+    assert "not settled yet" in err and "after settlement" in err
+
+
+def test_verify_onchain_active_status_is_not_settled_yet(world):
+    pda = str(Pubkey.new_unique())
+    rec = world["routes"].pop(f"/v1/policies/{PID}")
+    world["routes"].pop(f"/v1/policies/{PID}/terms")
+    world["routes"][f"/v1/policies/{pda}"] = {**rec, "policy": pda, "status": "active", "verdict": None}
+    vals = {"quote_id": "00" * 16, "start_ts": rec["start_ts"], "end_ts": rec["end_ts"],
+            "terms_commit": rec["terms_commit"], "status": 0, "verdict_code": 0, "rule_version": 0,
+            "evidence_commit": "00" * 32, "decided_at": 0, "bump": 255}
+    for f, kind in LAYOUTS["Policy"]:
+        vals.setdefault(f, str(Pubkey.new_unique()) if kind == "pk" else "00" * (16 if kind == "b16" else 32)
+                        if kind in ("b16", "b32") else 1)
+    acc = encode("Policy", vals)
+
+    class Devnet:
+        def get_account_info(self, addr):
+            return {"data": [base64.b64encode(acc).decode(), "base64"]}
+
+    with pytest.raises(VF.NotSettledError):
+        VF.verify_policy(pda, cg=FakeCG(world["src"]), rpc_mainnet=object(), rpc_devnet=Devnet(),
+                         get=_get(world["routes"]), collect_kw={"funding_scanner": fake_scanner()})

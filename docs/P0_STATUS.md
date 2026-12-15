@@ -1,15 +1,26 @@
 # P0 status (P0 gate)
 
-Snapshot 2026-12-14 04:05 UTC. Commands in `docs/RUNBOOK.md`.
+Snapshot 2026-12-15 09:05 UTC (devnet run 08:28–08:41 UTC; fix pass 08:50–09:05 UTC, see "Update 2026-12-15
+09:05 UTC" below). Commands in `docs/RUNBOOK.md`. Earlier snapshots (2026-12-14 04:05 UTC, 2026-12-15 01:10 UTC) are
+kept below; where they say "devnet FAIL", this section supersedes them.
 
-**Verdict: P0 is NOT complete. Do not start P1.** Everything that can be checked without devnet SOL passes: all
-tests, the fresh-clone check, the web app (P0 item 7) and all three onchain acceptance flows on a freshly reset
-local validator running the current program build. Two things still block P0, and both need the user:
+**Verdict: P0 is NOT complete. Do not start P1.** The program is now deployed on devnet and all three onchain
+acceptance flows passed there (`scripts/devnet_up.sh` → `ACCEPTANCE PASS`, exit 0); every devnet book commit is
+anchored. One P0 deliverable still fails, and it needs the user:
 
-1. **Devnet.** The admin key `FXfhgvotYGXttt4DD7UffmnJ8kSc1Z5ePTu2VHM1u7XT` has 0 devnet SOL (`getBalance` → 0 at
-   04:03 UTC) and the program account `FqqS8sjGb2Durn8z1z115DK4AzD9RuScwjZM4axdU2T2` does not exist on devnet
-   (`getAccountInfo` → null). The two "On devnet" acceptance flows have only run on localnet.
-2. **Public URL.** The book and pages listen on 127.0.0.1 only.
+1. **Public URL.** The book and pages still listen on 127.0.0.1 only (`docs/DEPLOY.md` lists the options).
+2. **First git commit.** The fresh-clone acceptance test passes on a simulated clone; a real `git clone` needs the
+   commit (user decision).
+
+Open design decision for the user (does not block a P0 test, but touches an inviolable rule): whether an
+unsalted `evidence_commit` over our PublicEvidence document, which contains CoinGecko-derived prices, is allowed
+onchain. See "Open decision: evidence_commit and the CoinGecko rule" below.
+
+Honest caveat on the book: book commits seq 0–15 were sealed while the program was not on devnet and were anchored
+only at 08:30 UTC today, **after** their `outcome_deadline`. `/v1/book/commits` marks them
+`anchored_before_outcome: false`; they do not count as forward evidence. Seq 16–27 and 29–32 were anchored in time
+(`true`); seq 28 and 33–39 are verdict/REPLAY commits with no deadline (`null`). From now on the committer anchors
+every 10 minutes (seq 40 below).
 
 ## Status per P0 item
 
@@ -17,38 +28,96 @@ local validator running the current program build. Two things still block P0, an
 |---|---|---|---|
 | 1 | Data: ~10k pools, distinct events per pool-day | **PASS** | 28,198 pools, 21,989 long-tail pool-days, 111 distinct events (24 h merge); `tests/test_data_events.py` |
 | 2 | Pricing model, refusals, live signals, OOS calibration → `docs/PROOF.md` | **PASS** (deliverables). The model **under-predicted** the test period | Beta-binomial age × volume, `data/model.json` = `models/model.json` v1.1.0; OOS Brier 0.005215 vs 0.005230 naive; predicted 16.3 events, realized 28 (outside the 95% range 9–25) |
-| 3 | Signed ed25519 quotes verified by the program at purchase | **PASS** (LiteSVM + localnet) | 266-byte LIFELINE_QUOTE_V1, golden vectors shared by Python and Rust; 5 buys verified onchain in this localnet ledger, one of them signed in the browser through `/protect` |
-| 4 | Anchor program on devnet: config, vault, buy, settle, claim, expire, caps, replay flag, tests per instruction and error path | **Program + tests: PASS. Devnet: FAIL** | 3 unit + 118 LiteSVM tests pass (re-run in this gate); errors 6000–6024 each asserted; not deployed on devnet (0 SOL) |
-| 5 | Fair Settle: price + liquidity triggers, checks 201–205, signed verdicts, `lifeline verify` | **PASS** (engine + localnet onchain) | NO_EVENT, PAYOUT and REFUSE 201 settled onchain; `lifeline verify` re-run in this gate → `MATCH` on all three |
-| 6 | Public live policy book, onchain commits, predicted vs realized, vault P&L | **Book: PASS locally (18/18 commits onchain on localnet). Public URL: FAIL. Devnet anchoring: PENDING** | `/book` 200 on :8787; 8 devnet commits (seq 0–7) sealed and pending, the program is not on devnet |
-| 7 | Web app: Protect page, policy page with verify command, `/proof` page | **PASS** (localnet; not yet tried with a real Phantom wallet) | `/protect`, `/policy/{id}`, `/policy`, `/proof` render with no console errors at 1440 and 390 px; a LIVE policy was bought through `/protect` on localnet with an in-page web3.js signer |
+| 3 | Signed ed25519 quotes verified by the program at purchase | **PASS** (LiteSVM, localnet, devnet) | 266-byte LIFELINE_QUOTE_V1, golden vectors shared by Python and Rust; on devnet 4 buys verified onchain by the program (table below) |
+| 4 | Anchor program on devnet: config, vault, buy, settle, claim, expire, caps, replay flag, tests per instruction and error path | **PASS** | 3 unit + 118 LiteSVM tests pass (re-run 2026-12-15 08:28 UTC); deployed on devnet 08:30 UTC (deploy tx below); config, two vaults, deposit, buy, settle ×3, claim, expire all landed on devnet |
+| 5 | Fair Settle: price + liquidity triggers, checks 201–205, signed verdicts, `lifeline verify` | **PASS** (engine, localnet and devnet onchain) | NO_EVENT, PAYOUT and REFUSE 201 settled on devnet; `lifeline verify --fresh` → `MATCH` on all three |
+| 6 | Public live policy book, onchain commits, predicted vs realized, vault P&L | **Book + devnet anchoring: PASS (41/41 commits onchain, roots match; seq 0–15 late, see caveat). Public URL: FAIL** | `/book` 200 on :8787; `/v1/book/commits` lists a tx signature for every commit, none pending |
+| 7 | Web app: Protect page, policy page with verify command, `/proof` page | **PASS** (localnet buy through the page; devnet pages serve the devnet policies; not yet tried with a real Phantom wallet) | `/policy/{pda}` 200 for the four devnet policies with REPLAY label, wallets, verify command and "Data by CoinGecko API" |
 
 ## P0 acceptance tests
 
 | Acceptance test | Result | Evidence |
 |---|---|---|
-| `quote` returns the premium and refusal reasons deterministically; a 3-day-old token is refused | **PASS** | `tests/test_model_pricing.py::test_token_refusals` (`age_d=3` → 1001), `test_happy_path_quote` (premium equals closed-form `premium.compute`); live in this gate: a mainnet token whose pool was minutes old (`7YPPxzFpomugctsyGc1h5EXEFU2tBVoLx9KrQGdwpump`) was quoted twice via `POST /v1/quotes` → both `1001 Q_TOO_YOUNG`, "The token is younger than 7 days.", `age_days 0.0`; the same refusal is shown on `/protect` |
+| `quote` returns the premium and refusal reasons deterministically; a 3-day-old token is refused | **PASS** | `tests/test_model_pricing.py::test_token_refusals` (`age_d=3` → 1001), `test_happy_path_quote` (premium equals closed-form `premium.compute`); live on 2026-12-14: a mainnet token whose pool was minutes old (`7YPPxzFpomugctsyGc1h5EXEFU2tBVoLx9KrQGdwpump`) was quoted twice via `POST /v1/quotes` → both `1001 Q_TOO_YOUNG`, "The token is younger than 7 days.", `age_days 0.0`; the same refusal is shown on `/protect` |
 | `docs/PROOF.md` with a real out-of-sample Brier score and a calibration table | **PASS** | `docs/PROOF.md`: Brier 0.005215 vs 0.005230, log-likelihood −176.0 vs −178.7, 12-cell table (12/12 inside their range), reliability chart; also rendered at `/proof` from `data/calibration.json` |
-| On devnet: deposit → buy → settle NO_EVENT → expire | **FAIL on devnet. PASS on localnet** | Localnet run below (flow A). Devnet: `bash scripts/devnet_up.sh` is ready; exits 2 until the admin has ≥ 5 SOL |
-| On devnet: buy → settle PAYOUT → claim (replay policy) | **FAIL on devnet. PASS on localnet** | Localnet run below (flow B): 100.00 test USDC claimed, onchain status 4 |
-| A manipulated replay → REFUSE naming the wallet, and `verify` gives the same result | **PASS (localnet)** | Flow C: REFUSE 201 naming `78zAsTbEW2qc7vKkP2VSEGhbNokpbLBvHKM5nVxvoAy9`, `CaqgoXXYU81RhufY2MSZTuaCYS1YZ1mDaD5tASZZjFBB`, `XcGhHJBmdCC7VmLENZJ1ukrE2v7JzRwhcJmCdGqnsUz`; `lifeline verify` re-run at 04:00 UTC → 6/6 checks OK, `MATCH`, same three wallets. Will be repeated on devnet by `devnet_up.sh` |
-| Fresh clone + `.env` from `.env.example` → the app starts by following the README | **PASS (simulated clone)** | `bash scripts/fresh_clone_check.sh` → `PASS`, exit 0 (re-run after the last code change). It copies the would-be tracked set (176 files; no `.env`, `keys/`, `data/`), runs the README blocks literally: 315 passed + 5 skipped (golden episodes that need the never-committed CoinGecko cache), server up, `/v1/health` fitted model, `/book` `/protect` `/proof` 200 with "CoinGecko API", quote reaches the model, `lifeline verify --help`. A real `git clone` needs the first commit (user decision) |
+| On devnet: deposit → buy → settle NO_EVENT → expire | **PASS (devnet, 2026-12-15 08:31 UTC)** | Flow A in the devnet table below: deposit 200 test USDC, LIVE buy with a real model quote, REPLAY NO_EVENT buy → settle NO_EVENT → `expire` (onchain status 2 → 5 Expired, no funds moved, verdict kept onchain); all tx `finalized`, no error |
+| On devnet: buy → settle PAYOUT → claim (replay policy) | **PASS (devnet, 2026-12-15 08:31 UTC)** | Flow B: REPLAY PAYOUT (NOAF crash window) buy → settle PAYOUT → claim 100.00 test USDC (= cover); onchain status 4 Claimed, flags REPLAY |
+| A manipulated replay → REFUSE naming the wallet, and `verify` gives the same result | **PASS (devnet and localnet)** | Flow C on devnet: REPLAY (SOLV window) → REFUSE 201 naming `78zAsTbEW2qc7vKkP2VSEGhbNokpbLBvHKM5nVxvoAy9`, `CaqgoXXYU81RhufY2MSZTuaCYS1YZ1mDaD5tASZZjFBB`, `XcGhHJBmdCC7VmLENZJ1ukrE2v7JzRwhcJmCdGqnsUz`; `lifeline verify DAYsrjWim3UouiMf7gmpAafW9yMoQ6Ybnm1AoWBTC5jS --fresh` → 6/6 checks OK, `MATCH`, exit 0, same three wallets |
+| Fresh clone + `.env` from `.env.example` → the app starts by following the README | **PASS (simulated clone)** | `bash scripts/fresh_clone_check.sh` → `PASS`, 23/23 checks, exit 0 (last run 2026-12-15 08:58 UTC, after every change of this fix pass). It copies the would-be tracked set (195 files; no `.env`, `keys/`, `data/`), runs the README blocks literally: 317 passed + 5 skipped (golden episodes that need the never-committed CoinGecko cache), server up, `/v1/health` fitted model, `/book` `/protect` `/proof` 200 with "CoinGecko API", quote reaches the model, `lifeline verify --help`. A real `git clone` needs the first commit (user decision) |
 
-## Test totals (re-run in this gate, 2026-12-14 03:55–04:05 UTC)
+## Test totals
 
-- **Python:** `uv run pytest -q` → **320 passed**, 0 failed, 1 warning (Starlette testclient deprecation).
-- **Rust:** in `lifeline-anchor:local`,
+- **Python:** `uv run pytest -q` → **322 passed**, 0 failed (2026-12-15 08:57 UTC, after the fix pass: 2 new verify
+  tests; earlier 320 on 2026-12-14 03:55 UTC and 2026-12-15 01:10 UTC).
+- **Rust (re-run 2026-12-15 08:28 UTC, current tree, nothing changed in `programs/` since the commit):** in
+  `lifeline-anchor:local`,
   `bash -c "cp keys/program-id.json target/deploy/lifeline-keypair.json; anchor build && cargo test -p lifeline"`
-  → **3 unit + 118 LiteSVM integration passed, 0 failed**.
-- **Fresh clone:** `bash scripts/fresh_clone_check.sh` → **PASS** (23/23 checks; in the copy 315 passed, 5 skipped).
-- **Localnet acceptance:** `scripts/localnet_up.sh --reset` + `scripts/e2e_acceptance.py` (run by the e2e stream,
-  03:34–03:35 UTC) → exit 0, `ACCEPTANCE PASS`, `data/e2e_acceptance_localnet.json` (`"pass": true`, no failures).
-  Re-checked in this gate: every Policy account read and decoded from the validator (table below) and
-  `lifeline verify` re-run on the three REPLAY policies → `MATCH` ×3, exit 0.
-- **Pages:** Playwright (headless Chromium) screenshots of 9 page states × 2 widths, all HTTP 200, no console
-  errors, no horizontal page overflow at 390 px, "Data by CoinGecko API" on every page. Plus one real purchase
-  through `/protect` (below).
-- **Devnet end to end:** cannot run, program not deployed.
+  → **3 unit + 118 LiteSVM integration passed, 0 failed**. The deployed `.so` (375,960 bytes) is that build; its
+  build-script output holds the devnet genesis `EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG`.
+- **Fresh clone:** `bash scripts/fresh_clone_check.sh` (2026-12-15 08:58 UTC) → **PASS**, exit 0 (195 files copied,
+  23/23 checks; in the copy 317 passed, 5 skipped).
+- **Localnet acceptance:** `ACCEPTANCE PASS` on 2026-12-14 03:35 UTC (table further below).
+- **Devnet acceptance:** `bash scripts/devnet_up.sh` (2026-12-15 08:28–08:31 UTC) → exit 0, `ACCEPTANCE PASS`,
+  `data/e2e_acceptance_devnet.json` (`"pass": true`, `"failures": []`), full log
+  `data/logs/devnet-up-20261215.log`. Re-checked afterwards: every signature below with `getSignatureStatuses`
+  (`searchTransactionHistory`) → `finalized`, `err: null`; every Policy account read and decoded from devnet.
+
+## Devnet acceptance run (evidence)
+
+Cluster devnet (genesis `EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG`), program
+`FqqS8sjGb2Durn8z1z115DK4AzD9RuScwjZM4axdU2T2` (ProgramData `CsNeRSZ7Rb6SttPjfUanNZt6W4sXVF5N4mHXAoYcSwH6`, upgrade
+authority = admin `FXfhgvotYGXttt4DD7UffmnJ8kSc1Z5ePTu2VHM1u7XT`, last deployed slot 533282295), backend :8787.
+Test-USDC mint `E7ZLayz6mh1cPKoTMK31dMACcp3XU3R6AEFJSH7mH3mR`, treasury `7mfgYAQwgHHsHXWQcRzQ3quVFzhWDd2k1pG3sZVKAhUo`,
+Config `62eDFspR2pafArzCxSfAtzuVEBfZcrKWfAbVv8Chh4nm`, Core vault `gtJoMihP9guQTbaSePaR58zQksfcCm7nKRvL5ihFwjL`,
+Frontier vault `Cq5doufTBhnLdr5rbxrKTFVEJPbeWJ1MyHMoJcoxcF1N`. Buyer `59tVqkMus4TMfdNLWqN2a8grSmLNJ2uTKheATPczD3aY`,
+underwriter `F6vbxXvjqDyE4T23KvysXTrTdKngH23rtB4DP4FdeFYZ`. Explorer: `https://explorer.solana.com/tx/<sig>?cluster=devnet`.
+
+Setup (deploy + `scripts/deploy_devnet.py`):
+
+| Step | Transaction |
+|---|---|
+| program deploy | [`EojTPDo97XWMpU6WPg5SBTPy1xJspKqEip8xFjKaqPtrTBUktvG3qrE54UXmL4JMtuoTUoP9g9J9yobs1EGLgLy`](https://explorer.solana.com/tx/EojTPDo97XWMpU6WPg5SBTPy1xJspKqEip8xFjKaqPtrTBUktvG3qrE54UXmL4JMtuoTUoP9g9J9yobs1EGLgLy?cluster=devnet) |
+| fund pricing key | [`655zL5XLQdrxLsQ1rjdcuYvTE4NWcjyX7BBMHsevoKtQsWaPLmGUbsY7PKbaSNZc6LQwYiibEMvJdZyRddbtLiJA`](https://explorer.solana.com/tx/655zL5XLQdrxLsQ1rjdcuYvTE4NWcjyX7BBMHsevoKtQsWaPLmGUbsY7PKbaSNZc6LQwYiibEMvJdZyRddbtLiJA?cluster=devnet) |
+| fund settler key | [`4qTRUZ8Vz3uGndqFChXUHw5V7UHKTDe7EJdM5scNEFxUigjuXietarnW2o2HmiumRfKKKbasf2zKczaxnNMeyCUK`](https://explorer.solana.com/tx/4qTRUZ8Vz3uGndqFChXUHw5V7UHKTDe7EJdM5scNEFxUigjuXietarnW2o2HmiumRfKKKbasf2zKczaxnNMeyCUK?cluster=devnet) |
+| create test-USDC mint | [`2ZsQhMGhXPeUpJopWQv8Cm5qKpsM325i8WAni2xpLfa7nYpZpDZWRB4WijQJgCk8j8ZqqdBz5UEDReUSz2Shts62`](https://explorer.solana.com/tx/2ZsQhMGhXPeUpJopWQv8Cm5qKpsM325i8WAni2xpLfa7nYpZpDZWRB4WijQJgCk8j8ZqqdBz5UEDReUSz2Shts62?cluster=devnet) |
+| treasury ATA | [`4p5CFeDS4S3RLREVBuFoEU9bexY9g8vLAodjtDrjbcW9qPrVo81dgecQtTFpGCSrDPXMmGA1cVz3mf56Jw2ftYp9`](https://explorer.solana.com/tx/4p5CFeDS4S3RLREVBuFoEU9bexY9g8vLAodjtDrjbcW9qPrVo81dgecQtTFpGCSrDPXMmGA1cVz3mf56Jw2ftYp9?cluster=devnet) |
+| `initialize_config` | [`3nEZ2D3NwmZWFg6FCg9ocfQQcRyticP39SWMLDyN5nDD49SRHRcYfnYkC5UtsVXyDsdba6TjhN93MrTTQ95SPXNM`](https://explorer.solana.com/tx/3nEZ2D3NwmZWFg6FCg9ocfQQcRyticP39SWMLDyN5nDD49SRHRcYfnYkC5UtsVXyDsdba6TjhN93MrTTQ95SPXNM?cluster=devnet) |
+| `create_vault` Core | [`4ix3SCpjRBcZtcjGX2pamnfWcjppWZwWCWJLhaE5koK8Xgm6MCkb43BHLM18CWA4spmNt7Kg4t2JnX32ZhKgf7aU`](https://explorer.solana.com/tx/4ix3SCpjRBcZtcjGX2pamnfWcjppWZwWCWJLhaE5koK8Xgm6MCkb43BHLM18CWA4spmNt7Kg4t2JnX32ZhKgf7aU?cluster=devnet) |
+| `create_vault` Frontier | [`sYSEuAzZ62bU47FZZaAzKcd2A2E1xy5ZVAcytntwLMf1hP3xvQ9DfvPiZ5RB5SgUkyMPCukuKnPVispDMkfKXyM`](https://explorer.solana.com/tx/sYSEuAzZ62bU47FZZaAzKcd2A2E1xy5ZVAcytntwLMf1hP3xvQ9DfvPiZ5RB5SgUkyMPCukuKnPVispDMkfKXyM?cluster=devnet) |
+| seed deposit Core 50,000 | [`3q2136HJNz3nUNmNHJHVTctjDgM8A3axtXkKdEgyeFShpds8NE7LsWmV1UfyK2VL6rmG8k8oRGLwvqL9oiZQjmGk`](https://explorer.solana.com/tx/3q2136HJNz3nUNmNHJHVTctjDgM8A3axtXkKdEgyeFShpds8NE7LsWmV1UfyK2VL6rmG8k8oRGLwvqL9oiZQjmGk?cluster=devnet) |
+| seed deposit Frontier 25,000 | [`BQfYYdWvR5HSWRPsozQvCm1WRxRuhC6FRfZz9F4mW5iNaXkHRbjMmaDvzbSWFpFgDU4EV6VMJPzfYK4khhvEhes`](https://explorer.solana.com/tx/BQfYYdWvR5HSWRPsozQvCm1WRxRuhC6FRfZz9F4mW5iNaXkHRbjMmaDvzbSWFpFgDU4EV6VMJPzfYK4khhvEhes?cluster=devnet) |
+| top up pricing to 0.5 SOL (book committer fee payer; after the run) | [`3hHMuLkgN63obDfaasyc8Uz1My2NfyTzbf4WQwLB5mnunHU3oa3PRG15kaHXcVwyhJLff5SD8RAM6PNWwJwKtbKJ`](https://explorer.solana.com/tx/3hHMuLkgN63obDfaasyc8Uz1My2NfyTzbf4WQwLB5mnunHU3oa3PRG15kaHXcVwyhJLff5SD8RAM6PNWwJwKtbKJ?cluster=devnet) |
+| top up settler to 0.5 SOL (after the run) | [`3P4SRvqnCF2cae1aJV4TsdW1xbyebTSzfUVKKzYrGeFYAtRALKWvcNKNvoF2mwZcomk4pbcjju4uNSRUrVt5joiS`](https://explorer.solana.com/tx/3P4SRvqnCF2cae1aJV4TsdW1xbyebTSzfUVKKzYrGeFYAtRALKWvcNKNvoF2mwZcomk4pbcjju4uNSRUrVt5joiS?cluster=devnet) |
+
+Flows (`scripts/e2e_acceptance.py`; REPLAY policies are real onchain policies on historical windows, flag bit0,
+labelled REPLAY on the book and the policy page):
+
+| Flow | Policy PDA | Transactions | Onchain Policy account (decoded after the run) |
+|---|---|---|---|
+| A. deposit 200 test USDC (underwriter → Core vault, position `ZqKM8n37bJhqL5yBaRnrvUpU1WpgMpR9mBw24Co9BGT`) | – | deposit [`4kDzc3jczqwzzXSzC4UEvQmzJSorzpD2GzzBR4KC9KUJYpXvsdpmwp3vgbfVS5j1wVhfRKdXDXrzoSG5oBb8fBVo`](https://explorer.solana.com/tx/4kDzc3jczqwzzXSzC4UEvQmzJSorzpD2GzzBR4KC9KUJYpXvsdpmwp3vgbfVS5j1wVhfRKdXDXrzoSG5oBb8fBVo?cluster=devnet) | total_assets grew by exactly 200 USDC, shares minted |
+| A. LIVE buy (real model quote, `9F3cYEdZSw3BeNerZafSsDoqBoefRg5QTAPos2vjpump`, premium 1.80 USDC for 50 USDC cover, P(event 24 h) 1.34%) | `5KwcEkCCJgL7Gy421Lv6TtqB92tmP2dMrdkqctoxAsHB` | buy [`38SBWVpYyXCCV14RYQTZQDNfiw5TpUn1NYbAUmXPN8xUGUZtrSK5fR4LJ2VyuW7QpvMtmbcm9W1rgJjv62K6Rbhg`](https://explorer.solana.com/tx/38SBWVpYyXCCV14RYQTZQDNfiw5TpUn1NYbAUmXPN8xUGUZtrSK5fR4LJ2VyuW7QpvMtmbcm9W1rgJjv62K6Rbhg?cluster=devnet) | status 0 Active, flags 0 (LIVE), window ends 2026-12-16 08:31 UTC; the settler loop decides it then |
+| A. REPLAY NO_EVENT → expire (NOAF, quiet window 2026-12-01 21:00 UTC) | `59sUX84bk7ruFPcfBG5PrtZTKGqxGPs8ZNN9wZYnEtnd` | buy [`2gDyRVmmjGUWu1WLLDqavD5KSaiLCNZEvQU6SJRJZD6tBpfqQcZ2LdhkwUsuJtsAwLVvxDizg4abYcuEFBKs8uSK`](https://explorer.solana.com/tx/2gDyRVmmjGUWu1WLLDqavD5KSaiLCNZEvQU6SJRJZD6tBpfqQcZ2LdhkwUsuJtsAwLVvxDizg4abYcuEFBKs8uSK?cluster=devnet), settle [`zMDf7Zr46gqZ1sGeQjLyKjfyQemu8Ep3AQDbcaHeS8VDB8qFZ3hfF8F1KrVLjP7MTXDmubkF2Pc3CLa9wUAxXUk`](https://explorer.solana.com/tx/zMDf7Zr46gqZ1sGeQjLyKjfyQemu8Ep3AQDbcaHeS8VDB8qFZ3hfF8F1KrVLjP7MTXDmubkF2Pc3CLa9wUAxXUk?cluster=devnet), expire [`2tGQrKaZsAbpuHE71bh5kK1w134PxuwcfAYEjUR7zGH6pf35Dy2fFT1YSifJTRaMrCLby1rQJYKbznhdqxHQGmKu`](https://explorer.solana.com/tx/2tGQrKaZsAbpuHE71bh5kK1w134PxuwcfAYEjUR7zGH6pf35Dy2fFT1YSifJTRaMrCLby1rQJYKbznhdqxHQGmKu?cluster=devnet) | status 5 Expired, flags REPLAY, code 0, evidence `3bf984ba…`; buyer and vault balances identical before and after expire |
+| B. REPLAY PAYOUT → claim (NOAF crash, window 2026-12-02 21:00 UTC) | `DwEWN6BokXLQBkUudDCxaZYEbkp8R23wau2TtdiX77Aw` | buy [`5DgGA3Fpdm3jijqbDGPeQ2SBi6CJLu2xq2Q2AsqSrez6HTX9d1Bbse7K3JPr8jSCaHiAuStJbAKBXMSgAhYsoh6H`](https://explorer.solana.com/tx/5DgGA3Fpdm3jijqbDGPeQ2SBi6CJLu2xq2Q2AsqSrez6HTX9d1Bbse7K3JPr8jSCaHiAuStJbAKBXMSgAhYsoh6H?cluster=devnet), settle [`3JQTXFmbtqjqYGyXZGvPcfiTvN8EspKN5NTZP6a4KSXedpV2ZkiyQto87opdohRmmC1zLbxNbim2wiCEJAYNmnLS`](https://explorer.solana.com/tx/3JQTXFmbtqjqYGyXZGvPcfiTvN8EspKN5NTZP6a4KSXedpV2ZkiyQto87opdohRmmC1zLbxNbim2wiCEJAYNmnLS?cluster=devnet), claim [`3zz1YU5A1hxWFCwMUYWH8HD13eeBfRf1wG9ZiWBKiy11AUkeY86HEZXg4rFDpsGz5YKt1nLADjKbwxB8SCcY9Y2X`](https://explorer.solana.com/tx/3zz1YU5A1hxWFCwMUYWH8HD13eeBfRf1wG9ZiWBKiy11AUkeY86HEZXg4rFDpsGz5YKt1nLADjKbwxB8SCcY9Y2X?cluster=devnet) | status 4 Claimed, flags REPLAY, evidence `e77d860f…`; 100.00 test USDC paid (= cover) |
+| C. REPLAY REFUSE 201 (SOLV, window 2026-11-18 02:00 UTC) | `DAYsrjWim3UouiMf7gmpAafW9yMoQ6Ybnm1AoWBTC5jS` | buy [`eu7DfCnHRePS3FdQRrp3okAAVEgAhJbwEUg6gTbCve7DqLFuYhXrzouBBj4WiB5dDapsiw7ozVCuui5XEUvy7cP`](https://explorer.solana.com/tx/eu7DfCnHRePS3FdQRrp3okAAVEgAhJbwEUg6gTbCve7DqLFuYhXrzouBBj4WiB5dDapsiw7ozVCuui5XEUvy7cP?cluster=devnet), settle [`4oGCqjS6s2nk97FDCeUeVUNttyGS4QzYL6Uqv8krGT3hnxzauoDhfk26d4QpTzz2EwSy7cqcKJtUx58oReweEeVc`](https://explorer.solana.com/tx/4oGCqjS6s2nk97FDCeUeVUNttyGS4QzYL6Uqv8krGT3hnxzauoDhfk26d4QpTzz2EwSy7cqcKJtUx58oReweEeVc?cluster=devnet) | status 3 Refused, code 201, flags REPLAY, evidence `941c1819…`; names the three wallets above |
+| D. book commits | – | 40/40 `commit_book` onchain with matching roots during the run (seq 0–39, e.g. seq 0 [`4T3Uvg7U…`](https://explorer.solana.com/tx/4T3Uvg7UMBZKakkjhhRCmrKxsj8GdtzrrJUtgp27UkCoNM5BrcimjnvuuECw9dQVdD9aSKKDUmmPeRvsSz99FXFm?cluster=devnet), seq 39 [`4qv2VGAB…`](https://explorer.solana.com/tx/4qv2VGABEhefTqd6B1vkUDEqME4oFvgM7BB4VKpMFaJr4R3UWncyKGarE1g2NTNFWbA2DNXv6U8i5Proe2edUV8b?cluster=devnet)); then seq 40 sealed and anchored by the backend's own 10-minute committer loop at 08:40 UTC, [`9v4EQRAf…`](https://explorer.solana.com/tx/9v4EQRAfVVqgo3LxaEBCQyeEjTo94EZCnAAybPUAgoYKo9kiwwgaYeRkyd6NMqvsFrBt2E6U76SJBcLNbbFQZSg?cluster=devnet), BookCommit `RBb3TXxRpcoKn7tPLx3JpcW9rqRUedS3QLRRs3PHLqi`, root matches, `anchored_before_outcome: true` | all 41 signatures `finalized`, no error; every signature is listed in `/v1/book/commits` and `data/e2e_acceptance_devnet.json` |
+
+`lifeline verify <pda> --fresh` (run by the acceptance script, own CoinGecko cache `data/cache-verify`): all six
+checks (onchain_account, terms_commit, published_evidence, verdict, code, evidence_commit) OK, `MATCH`, exit 0 for
+`59sUX84b…` (NO_EVENT, Expired onchain), `DwEWN6Bo…` (PAYOUT, Claimed) and `DAYsrjWi…` (REFUSE 201, same three
+wallets in the text output).
+
+Backend :8787 after the run (restarted by `devnet_up.sh` at 08:30 UTC with the same command as RUNBOOK §6, still
+running): `/v1/health` ok, cluster devnet, `pricing_stub` false, all four loops ok; `/policy/{pda}` 200 for the four
+policies above; `/book`, `/protect`, `/proof`, `/v1/book/stats`, `/v1/vaults` 200; `/v1/book/commits` 41 commits,
+all `onchain` with a tx signature, none pending.
+
+SOL (devnet): admin 10.000 → 9.029 after the deploy (ProgramData rent 0.9685 SOL; the upload buffer was refunded)
+→ 8.722 after setup and the flows → **7.897 SOL remaining** after topping up the pricing and settler keys to 0.5 SOL
+each (pricing pays `commit_book`, about 0.0006 SOL per commit). Buyer 0.044 SOL, underwriter 0.049 SOL.
+Note: RUNBOOK §4 estimated about 2.6 SOL of rent for the deploy; the actual ProgramData rent on devnet was 0.9685 SOL
+(`getAccountInfo` → 968,542,475 lamports for 376,005 bytes, equal to `getMinimumBalanceForRentExemption(376005)`).
+RUNBOOK §4, `scripts/devnet_up.sh` and `programs/lifeline/deploy.sh` now say about 1 SOL of ProgramData rent plus a
+temporary buffer of the same size during a deploy or upgrade (fixed in the 09:05 UTC pass).
 
 ## Localnet acceptance run (evidence)
 
@@ -122,7 +191,7 @@ Expired but does not close the account (no rent refund), so `lifeline verify` ca
 - Onchain: every buy in the table above verified the pricing signature in the program, including the one signed in
   the browser.
 
-## 4. Anchor program — program PASS, devnet FAIL (blocked on SOL)
+## 4. Anchor program — PASS (devnet deployed 2026-12-15 08:30 UTC)
 
 - **Code:** `programs/lifeline/src/**`; IDL `programs/lifeline/idl/lifeline.json` identical to the fresh build.
   `tests/test_codec_chain.py` checks every Python instruction builder against the IDL.
@@ -138,8 +207,9 @@ Expired but does not close the account (no rent refund), so `lifeline verify` ca
   `3nxMUHSYvSVG6mwS7oV4G8x2ysDf2iEQw2uu3xweusVRCsBNComSQ4hm6fKUq5pqaEifhXyrp64C53eTLReYdRse`, `initialize_config`
   `4vZ6hkfLocfVrr24oLobumsY2FEmWotqhbSE65HuVCP2FvGfnE3g8tLEPbxqgz9LZvKnvyXUtuww5f6D9rmiQsh8`); state in
   `data/localnet.json`.
-- **Devnet: FAIL.** Admin 0 SOL, program account null. A deploy needs about 6 SOL (2.6 SOL program-data rent plus
-  the same in the upload buffer until the deploy finishes). Then `bash scripts/devnet_up.sh`.
+- **Devnet: PASS (2026-12-15).** Was FAIL at the 2026-12-14 snapshot (admin 0 SOL). Deployed by `scripts/devnet_up.sh`
+  at 08:30 UTC (deploy tx `EojTPDo9…`, ProgramData `CsNeRSZ7…`, rent 0.97 SOL); full evidence in "Devnet acceptance
+  run" above.
 
 ## 5. Fair Settle — PASS
 
@@ -153,15 +223,19 @@ Expired but does not close the account (no rent refund), so `lifeline verify` ca
   `docs/RESOLVER.md` §4); `verify` for an Expired policy takes the verdict label from the API (code and
   evidence_commit still come from the chain).
 
-## 6. Public real-time book — book PASS locally, public URL FAIL, devnet anchoring PENDING
+## 6. Public real-time book — book PASS, devnet anchoring PASS (seq 0–15 late), public URL FAIL
 
 - **Devnet backend :8787** (restarted in this gate with the new pages): `/v1/health` ok, `pricing_stub` false, all
   four loops ok. Book at 04:03 UTC: 83 quotes (78 HOUSE, 19 STUB kept and labelled), 47 refusals, 0 onchain policies.
 - **Merkle commits:** `lifeline/codec/merkle.py`, `docs/BOOK.md`. Localnet: 18/18 onchain with matching roots.
-- **Devnet:** 8 commits (seq 0–7) sealed and pending. They must land before their `outcome_deadline` to count as
+- **Devnet (2026-12-14 snapshot; superseded):** 8 commits (seq 0–7) sealed and pending. They must land before their `outcome_deadline` to count as
   forward evidence: **seq 0–1 by 2026-12-15 01:22 UTC**, seq 7 by 2026-12-15 03:55 UTC
   (`/v1/book/commits` lists `outcome_deadline` per commit). Stopgap: publish `uv run python -m lifeline.api.roots`
   output somewhere externally timestamped.
+- **Devnet (2026-12-15 08:41 UTC):** all 41 commits (seq 0–40) onchain with matching roots. Seq 0–15 landed after
+  their `outcome_deadline` (the deadlines above were missed while the program was not deployed), so
+  `/v1/book/commits` marks them `anchored_before_outcome: false`. Seq 40 was sealed and anchored by the backend's own
+  10-minute committer loop.
 - **Not public:** bound to 127.0.0.1.
 
 ## 7. Web app — PASS (localnet), real wallet untested
@@ -184,9 +258,8 @@ Files: `lifeline/api/pages.py`, `lifeline/api/templates/{base,protect,policy,pol
   plainly; `/proof.md` serves `docs/PROOF.md`.
 - **Gaps:** no real Phantom test; Claim button not clicked live (no unclaimed PAYOUT on localnet; covered by tests);
   wallet token list shows shortened mints (no symbols from RPC); on 390 px the evidence table scrolls inside its
-  panel; the "Dominant sellers" side panel lists the top sellers, which can include wallets the 201 check did not
-  name (the check table names only the three); on devnet Buy shows "Purchase is not available" until the program
-  is deployed.
+  panel. (Fixed at 09:05 UTC: the side panel that called all five top sellers "named" now names only the wallets
+  check 201 names; the Active page no longer offers a verify command that cannot work yet.)
 
 ---
 
@@ -204,9 +277,96 @@ Files: `lifeline/api/pages.py`, `lifeline/api/templates/{base,protect,policy,pol
   replaces `scripts/e2e.py` in §4, §5 and §7, `--reset`, localnet history note.
 - Restarted both backends (:8787 devnet, :8788 localnet) so they serve the pages.
 
+## Update 2026-12-15 01:10 UTC (Pearl light restyle, fix pass)
+
+**Verdict unchanged: P0 is NOT complete.** The devnet flows have still not run (admin 0 devnet SOL, program not
+deployed) and there is no public URL. Nothing in `programs/` changed.
+
+- Contrast (WCAG AA) on the policy verdict card: the bloom core is lighter (`color-mix` 60% → 45%, edge 28% → 24%)
+  and secondary text inside `.verdict-reveal` uses `#C9C6C0`. Measured in headless Chromium with reduced motion
+  (full bloom), 5th-percentile contrast of the "Verdict" label, the refusal code and the reason line is now
+  ≥ 6.4:1 under every bloom (PAYOUT, NO_EVENT, REFUSE, DELAY, ACTIVE; DELAY and the others checked by swapping
+  the card class) at 1440 and 390 px.
+- `/protect` vault status and error lines use the secondary text colour (5.3:1 measured on the raised box).
+- `.kv .v` (and the protect quote meta line) wrap with `overflow-wrap: anywhere` instead of `word-break:
+  break-all`: words now break at spaces, long hashes still break.
+- `/book` and `/` "Predicted vs realized": when every bucket has n = 0 the panel shows "No settled live or house
+  policies yet" instead of empty axes.
+- Policy page at narrow widths: the sideways-scrolling price chart opens on the trigger episode (mark and
+  callout); verified at 390 px on the PAYOUT and REFUSE replays.
+- `light.js`: a ±0.5/255 dither on the shader output against banding in the dark ground.
+- `docs/image-prompts.md`: the two non-English reference file names replaced by `design/refs/light-main.jpeg`
+  (a scan of all tracked plus untracked non-ignored files now finds no Cyrillic).
+- Re-run: `uv run pytest -q` → 320 passed; `bash scripts/fresh_clone_check.sh` → PASS (187 files copied, in the
+  copy 315 passed + 5 skipped). Rust tests not re-run in this pass (Docker Desktop stopped; no change in
+  `programs/`, last result 3 unit + 118 LiteSVM passed on 2026-12-14).
+- The backends on :8787 and :8788 were already down when this pass started (last log lines 2026-12-14 14:21 and
+  05:26 UTC). They were not restarted here.
+- **User decision before the first commit:** `lifeline/api/static/img/pearl-field.png` is a downscaled derivative
+  of the reference photo `design/refs/light-main.jpeg`, whose source and licence are not recorded. Nothing reads it
+  any more: `light.js` now uses `pearl-field-own.png`, made from our own hero image. Leave `pearl-field.png` out of
+  the commit (or delete it) unless that photo is yours or free to publish.
+
+## Update 2026-12-15 09:05 UTC (fix pass after the devnet run)
+
+**Verdict unchanged: P0 is NOT complete** (public URL; first commit). No program change, no new devnet
+transaction, no SOL spent (admin still 7.897 SOL). Backend :8787 restarted at 08:55 UTC with the RUNBOOK §6 command
+so it serves the new pages; `/v1/health` ok, devnet, all four loops ok; `/policy/{pda}` 200 for the four devnet
+policies.
+
+- **`verify` on an Active policy** (`lifeline/resolver/verify.py`, `lifeline/cli.py`): it used to fail with
+  `error: the revealed TermsDoc is not available`, exit 2, because terms are revealed only at settlement. Now, when
+  the terms are not revealed and the policy is unsettled (onchain status 0, or API status `active` with
+  `--no-chain`), it prints `policy <pda> is not settled yet (status Active): its TermsDoc is revealed with the
+  verdict, so verify becomes available after settlement` and exits **3**. Checked live:
+  `uv run lifeline verify 5KwcEkCCJgL7Gy421Lv6TtqB92tmP2dMrdkqctoxAsHB` → that message, exit 3;
+  `uv run lifeline verify DAYsrjWim3UouiMf7gmpAafW9yMoQ6Ybnm1AoWBTC5jS` → 6/6 OK, `MATCH`, exit 0 (unchanged).
+  Tests `test_verify_active_policy_is_not_settled_yet`, `test_verify_onchain_active_status_is_not_settled_yet`.
+  Exit code 3 documented in README, RUNBOOK §8 and RESOLVER.md.
+- **Policy page while Active or DELAY** (`policy.html`, `pages.py` `verify_ready`): no copyable verify command; the
+  side card and the terminal panel say "verify becomes available after settlement (terms are revealed then)" and
+  that running it now exits 3. Settled policies still show the command (checked on `DAYsrjWi…`).
+- **"Dominant sellers named in the evidence"** on `/policy/DAYsrjWi…` listed five wallets from
+  `facts.top_sellers`, two of which check 201 does not name. The panel now reads "Check 201 names 3 wallets as one
+  selling entity · 78.4% of sells", lists exactly `facts.entity.wallets` (78zAsTbE…, CaqgoXXY…, XcGhHJBm…) in full,
+  and shows the five under "Top sellers in the crash window" with only the three named ones marked `named`.
+  `tests/test_web_pages.py::test_policy_page_refuse_names_the_wallet` asserts the split.
+- **Policy page footer** under "Onchain facts" now says the onchain hashes are of our own terms (salted) and
+  evidence documents, and that those documents include prices derived from CoinGecko closes (see the open decision).
+- **Rent estimates** fixed in RUNBOOK §4, `scripts/devnet_up.sh` and `programs/lifeline/deploy.sh` (text only; the
+  5 SOL pre-deploy check in `devnet_up.sh` is unchanged and keeps a reserve for the next upgrade buffer).
+- Re-run: `uv run pytest -q` → 322 passed; `bash scripts/fresh_clone_check.sh` → PASS (195 files, 23/23, 317 passed +
+  5 skipped in the copy). Rust tests not re-run (nothing in `programs/` changed except the `deploy.sh` comment).
+
+### Open decision: evidence_commit and the CoinGecko rule
+
+`evidence_commit = SHA-256("LIFELINE_EVIDENCE_V1" ‖ 0x00 ‖ canonical JSON of PublicEvidence)` is unsalted and is
+written onchain in every settled Policy account; the book's verdict leaves (kind 3) carry it too, so it is also
+inside the onchain book roots. PublicEvidence is our own document and holds no raw CoinGecko rows, but it does hold
+numbers derived from CoinGecko: `reference.ref_price` (e.g. `0.000245272698923` for `DAYsrjWi…`), `series.lwcc` and
+`series.pools.*.clean` (cleaned hourly closes; with one pool at weight 1,000,000 ppm the LWCC series equals that
+pool's CoinGecko hourly closes after bad-print removal), ratios computed from them, and seller quantities from the
+trades endpoint.
+
+- **Reading used by the build (CONTRACTS §2):** "The program never sees CoinGecko numbers or hashes of CoinGecko
+  responses." No CoinGecko number is onchain and the hash is of our document, not of a CoinGecko response, so it is
+  allowed. `terms_commit` also covers `ref_price`, salted.
+- **Strict reading of CLAUDE.md** ("No CoinGecko data or hashes of it onchain"): a hash over a document containing
+  CoinGecko-derived numbers would not be allowed.
+- **Not confirmed by the user yet.** This pass did not change it, because adding a salt (as for TermsDoc) does not
+  change what the hash covers: the salt must be published with the evidence for `verify` to work, after which
+  anyone can recompute the hash exactly as now; the document is already unguessable (wallets, tx signatures,
+  timestamps). A salt would need a new evidence schema, resolver and verify changes and new REPLAY settlements for no
+  change in substance. If the strict reading is chosen, the substantive fix is to commit only fields that are not
+  derived from CoinGecko (verdict, code, wallets, tx signatures, timestamps, reserve raw amounts) and publish the
+  price series uncommitted, which weakens `verify` (the price basis would no longer be bound onchain).
+- Already onchain and permanent either way: devnet `59sUX84b…` (`3bf984ba…`), `DwEWN6Bo…` (`e77d860f…`),
+  `DAYsrjWi…` (`941c1819…`), the localnet REPLAY policies, and the book roots that include their verdict leaves.
+
 ## Manual steps for the user
 
-1. **Fund the devnet admin.** https://faucet.solana.com → devnet → `FXfhgvotYGXttt4DD7UffmnJ8kSc1Z5ePTu2VHM1u7XT`
+1. ~~**Fund the devnet admin.**~~ Done 2026-12-15 08:26 UTC (10 SOL); `devnet_up.sh` ran at 08:28 UTC, `ACCEPTANCE PASS`.
+   Original step: https://faucet.solana.com → devnet → `FXfhgvotYGXttt4DD7UffmnJ8kSc1Z5ePTu2VHM1u7XT`
    → **6 SOL** in total (several requests or a GitHub-linked login if rate-limited). Then
    `bash scripts/devnet_up.sh` (deploy, setup, backend restart on :8787, pending book commits, acceptance run →
    `data/e2e_acceptance_devnet.json`). **Do it before 2026-12-15 01:22 UTC** so book commits seq 0–1 still land
@@ -214,6 +374,8 @@ Files: `lifeline/api/pages.py`, `lifeline/api/templates/{base,protect,policy,pol
 2. **Choose hosting for a public URL.** Either a quick tunnel (`cloudflared tunnel --url http://127.0.0.1:8787`, URL
    changes on restart) or a small VM/PaaS running `uvicorn lifeline.api.app:app --host 0.0.0.0` with `.env`,
    `keys/` and `data/` copied over (never committed).
-3. **Allow the first git commit.** Nothing is committed. The fresh-clone check simulates the tracked set (176 files,
+3. **Allow the first git commit.** Nothing is committed. The fresh-clone check simulates the tracked set (187 files,
    no `.env`, `keys/`, `data/`); a real clone and the submission need the commit (and a remote, if wanted).
-4. Optional: try `/protect` once with a real Phantom wallet on devnet after step 1.
+4. Optional: try `/protect` once with a real Phantom wallet on devnet (the program is deployed now).
+5. **Confirm the `evidence_commit` reading** (section "Open decision" above): keep the CONTRACTS §2 reading, or
+   choose the strict reading and accept the schema change, new REPLAY settlements and weaker `verify`.

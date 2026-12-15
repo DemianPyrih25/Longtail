@@ -217,12 +217,12 @@ def price_chart_svg(ev: dict) -> Markup | None:
                      f'height="{H - T - B}" fill="#D6A465" opacity=".06"/>')
         if len(cw) == 2:
             o.append(f'<text x="{X(int(cw[0])) + 5:.1f}" y="{T + 30}" class="ax">crash window</text>')
-        o.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="7" fill="#070A1C" stroke="#ECEAE4" stroke-width="1.6"/>')
+        o.append(f'<circle class="ep-mark" cx="{cx:.1f}" cy="{cy:.1f}" r="7" fill="#070A1C" stroke="#ECEAE4" stroke-width="1.6"/>')
         label = f'{hhmm(int(at))} close {times_x(mr)} ≤ {trig:.2f}× · {e.get("outcome", "")}'
         bw = 9 + len(label) * 6.7
         bx = min(max(L, cx + 14), W - R - bw)
         by = max(T + 4, cy - 40)
-        o.append(f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw:.1f}" height="24" rx="6" fill="#0B0F25" '
+        o.append(f'<rect class="ep-mark" x="{bx:.1f}" y="{by:.1f}" width="{bw:.1f}" height="24" rx="6" fill="#0B0F25" '
                  f'stroke="#ECEAE4" stroke-opacity=".18"/>')
         o.append(f'<text x="{bx + 9:.1f}" y="{by + 16:.1f}" class="cv">{_esc(label)}</text>')
     o.append("</svg>")
@@ -325,12 +325,18 @@ def _checks(ev: dict) -> list[dict]:
         else:
             result, cls = "PASS", "good"
         facts = c.get("facts") or {}
+        # Check 201 names the selling entity (facts.entity.wallets, else the check's wallets); top_sellers is
+        # context only, so a top seller is marked `named` only when the verdict names it.
+        named = list((facts.get("entity") or {}).get("wallets") or c.get("wallets") or []) if n == 201 else []
         out.append({"num": n, "code": c.get("code"), "short": short_name, "rule": rule, "result": result, "cls": cls,
                     "measured": _metric_text(n, c.get("metrics") or {}, facts),
                     "wallets": [(w, _mainnet_link("address", w)) for w in (c.get("wallets") or [])][:8],
                     "tx_sigs": [(t, _mainnet_link("tx", t)) for t in (c.get("tx_sigs") or [])][:6],
-                    "top_sellers": [dict(x, url=_mainnet_link("address", x.get("wallet", "")))
-                                    for x in (facts.get("top_sellers") or [])[:5]] if n == 201 else []})
+                    "top_sellers": [dict(x, url=_mainnet_link("address", x.get("wallet", "")),
+                                         named=x.get("wallet") in named)
+                                    for x in (facts.get("top_sellers") or [])[:5]] if n == 201 else [],
+                    "named_wallets": [(w, _mainnet_link("address", w)) for w in named],
+                    "named_share_ppm": (facts.get("entity") or {}).get("share_ppm")})
     return out
 
 
@@ -447,6 +453,8 @@ def policy_context(pv: dict, *, now: int, suffix: str, cluster_name: str, onchai
     ctx["verify_command"] = pv.get("verify_command") or f"lifeline verify {ident}"
     env = "" if cluster_name in ("devnet", "fake") else f"LIFELINE_CLUSTER={cluster_name} "
     ctx["verify_full"] = f"{env}uv run {ctx['verify_command']}"
+    # The TermsDoc is revealed only at settlement, so `verify` on an unsettled policy exits 3 (not settled yet).
+    ctx["verify_ready"] = status not in ("ACTIVE", "DELAY") or bool(pv.get("terms"))
     ctx["links"] = {
         "policy": _cluster_link("address", pol["policy_pda"], suffix) if pol.get("policy_pda") else None,
         "buy": _cluster_link("tx", pol["buy_tx"], suffix) if pol.get("buy_tx") else None,

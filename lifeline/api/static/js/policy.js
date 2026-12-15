@@ -14,6 +14,8 @@
       $("clock-t").textContent = `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
       const frac = Math.min(1, Math.max(0, (now - start) / Math.max(1, end - start)));
       $("clock-arc").style.strokeDashoffset = String(578 * frac);
+      const head = $("clock-head"), ang = 2 * Math.PI * (1 - frac);
+      if (head) { head.setAttribute("cx", (100 + 92 * Math.cos(ang)).toFixed(2)); head.setAttribute("cy", (100 + 92 * Math.sin(ang)).toFixed(2)); }
       if (!left) $("clock-s").textContent = "window closed · settling (lookahead 15 min)";
     };
     tick();
@@ -55,8 +57,23 @@
     setTimeout(poll, 30000);
   }
 
+  /* On narrow screens the price chart scrolls sideways; open it on the trigger episode (mark + callout), not the left edge. */
+  function focusEvidence() {
+    document.querySelectorAll(".chart-scroll").forEach((box) => {
+      if (box.scrollWidth <= box.clientWidth + 1) return;
+      const marks = box.querySelectorAll(".ep-mark");
+      if (!marks.length) return;
+      const br = box.getBoundingClientRect();
+      let lo = Infinity, hi = -Infinity;
+      marks.forEach((m) => { const r = m.getBoundingClientRect(); lo = Math.min(lo, r.left); hi = Math.max(hi, r.right); });
+      const mid = box.scrollLeft + (lo + hi) / 2 - br.left;
+      box.scrollLeft = Math.max(0, Math.min(box.scrollWidth - box.clientWidth, mid - box.clientWidth / 2));
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     clock();
+    focusEvidence();
     const btn = $("claim-btn");
     if (btn) btn.addEventListener("click", () => claim(btn));
     setTimeout(poll, 30000);

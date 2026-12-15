@@ -34,6 +34,7 @@ from tests.test_api_service import BUYER, MINT, T0, FakeReserves, FakeResolver, 
 
 YOUNG = "1111" + str(Pubkey.new_unique())[4:]          # fake_price refuses mints starting with 1111
 SELLER = str(Pubkey.new_unique())
+OTHER_SELLER = str(Pubkey.new_unique())
 SELL_TX = "5" * 87
 
 
@@ -75,7 +76,9 @@ def evidence(policy: dict, verdict: int, code: int) -> dict:
             {"code": "R_DOMINANT_SELLER", "numeric": 201, "applicable": True, "established": True, "fired": fired_201,
              "metrics": {"share_ppm": 784_142 if fired_201 else 33_604, "top_wallet_share_ppm": 642_041,
                          "n_sells": 300, "threshold_ppm": 500_000},
-             "facts": {"top_sellers": [{"wallet": SELLER, "share_ppm": 642_041, "qty": "1", "n_sells": 1}]},
+             "facts": {"top_sellers": [{"wallet": SELLER, "share_ppm": 642_041, "qty": "1", "n_sells": 1},
+                                       {"wallet": OTHER_SELLER, "share_ppm": 13_806, "qty": "1", "n_sells": 1}],
+                       "entity": {"id": SELLER, "wallets": [SELLER], "share_ppm": 642_041}},
              "wallets": [SELLER], "tx_sigs": [SELL_TX]},
             {"code": "R_CROSS_POOL_DIVERGENCE", "numeric": 203, "applicable": False, "established": True,
              "fired": False, "metrics": {"n_pools": 1, "healthy_weight_ppm": 0}, "facts": {}, "wallets": [],
@@ -183,9 +186,12 @@ def test_policy_page_active(env):
     r = env.client.get(f"/policy/{pda}")
     assert r.status_code == 200
     t = r.text
-    for s in ("Covered. The window is open.", f"lifeline verify {pda}", 'id="clock"', "ACTIVE",
+    for s in ("Covered. The window is open.", 'id="clock"', "ACTIVE",
               "No hourly evidence published yet", "Data by CoinGecko API") + NAV:
         assert s in t, s
+    # terms are revealed only at settlement: no copyable verify command yet, and a plain note says why
+    assert "verify becomes available after settlement (terms are revealed then)" in t
+    assert f'data-copy="uv run lifeline verify {pda}"' not in t and "exits 3 (not settled yet)" in t
     assert f'data-end="{T0 + 86_400}"' in t
     assert 'id="claim-btn"' not in t
 
@@ -216,7 +222,12 @@ def test_policy_page_refuse_names_the_wallet(env):
     t = env.client.get(f"/policy/{pda}").text
     assert "REFUSE" in t and "201" in t and "R_DOMINANT_SELLER" in t
     assert "The price did cross the trigger. The checks refused it." in t
-    assert "Dominant sellers named in the evidence" in t and SELLER[:6] in t and "FIRED" in t
+    assert "Dominant sellers named in the evidence" not in t and "FIRED" in t
+    # only the wallets check 201 names are called named; other top sellers are context
+    assert "Check 201 names 1 wallet as one selling entity" in t and "Top sellers in the crash window" in t
+    assert f'title="{SELLER}">{SELLER}</a>' in t
+    assert t.count('class="seller named"') == 1 and OTHER_SELLER[:6] in t
+    assert f'data-copy="uv run lifeline verify {pda}"' in t and "verify becomes available" not in t
     assert 'id="claim-btn"' not in t
 
 

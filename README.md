@@ -1,13 +1,56 @@
 # Lifeline
 
+<p align="center"><img src="docs/assets/cover.png" width="1200" height="630" alt="Lifeline: a pearlescent halo of light on a dark graphite ground"></p>
+
 **Survival cover for long-tail Solana tokens.** Keep your bag. If the token dies in the next 24 hours, you get
 paid. Priced from real CoinGecko history, settled by a resolver that refuses to pay manipulators, and anyone can
 re-verify every verdict.
 
-Hackathon build for *Long Tail: a CoinGecko API Hackathon on Solana*. Concept: [LIFELINE_CONCEPT.md](LIFELINE_CONCEPT.md).
-Shared byte layouts, PDAs and codes: [docs/CONTRACTS.md](docs/CONTRACTS.md). Current status: [docs/P0_STATUS.md](docs/P0_STATUS.md).
+Hackathon build for *Long Tail: a CoinGecko API Hackathon on Solana* (track: Trading & Financial Markets).
+Concept: [LIFELINE_CONCEPT.md](LIFELINE_CONCEPT.md). Shared byte layouts, PDAs and codes:
+[docs/CONTRACTS.md](docs/CONTRACTS.md).
 
 Data by CoinGecko API.
+
+## For judges
+
+**In three lines.** You pay a small USDC premium for 24 hours of cover on a long-tail Solana token and keep the
+token. If it crashes to ≤ 20% of its reference price (or its pool loses ≥ 90% of its reserve), the vault pays. A
+crash made by one seller entity is refused, with the wallets named, and anyone can re-check the verdict with
+`lifeline verify`.
+
+**Links**
+
+| What | Where |
+|---|---|
+| Live app (Protect, policy book, `/proof`) | *devnet pending*: not public yet, the backend listens on 127.0.0.1 only |
+| Program on devnet | *devnet pending*: `FqqS8sjGb2Durn8z1z115DK4AzD9RuScwjZM4axdU2T2` is not deployed on devnet yet (the admin key has 0 devnet SOL) |
+| Demo video | *link pending* |
+| Deploy guide | [docs/DEPLOY.md](docs/DEPLOY.md) |
+| Status of every P0 item, with evidence | [docs/P0_STATUS.md](docs/P0_STATUS.md) |
+| Out-of-sample calibration | [docs/PROOF.md](docs/PROOF.md) (also served at `/proof`) |
+| Fair Settle resolver spec and real REPLAY cases | [docs/RESOLVER.md](docs/RESOLVER.md) |
+| Submission text and demo script | [docs/SUBMISSION.md](docs/SUBMISSION.md), [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) |
+
+**How to run.** `uv sync`, `cp .env.example .env` (set `COINGECKO_API_KEY`), `uv run python scripts/keys.py`,
+then `uv run uvicorn lifeline.api.app:app --host 127.0.0.1 --port 8787` and open http://127.0.0.1:8787/protect.
+The exact commands are in [Quick start](#quick-start); `bash scripts/fresh_clone_check.sh` runs them in a clean copy.
+
+**P0 status** (snapshot of [docs/P0_STATUS.md](docs/P0_STATUS.md), 2026-12-14 04:05 UTC):
+
+| P0 item | Status |
+|---|---|
+| 1. Data: 28,198 pools, 21,989 long-tail pool-days, 111 distinct crash events | Done |
+| 2. Pricing model, refusals, live signals, out-of-sample calibration | Done. The model **under-predicted** the test period: 16.3 events predicted, 28 realized |
+| 3. ed25519 signed quotes verified by the program at purchase | Done (LiteSVM tests and a local validator) |
+| 4. Anchor program: vaults, buy, settle, claim, expire, caps, replay flag | Program and tests done (3 unit + 118 LiteSVM). **Devnet deploy pending** |
+| 5. Fair Settle: triggers, manipulation checks, signed verdicts, `lifeline verify` | Done. NO_EVENT, PAYOUT and REFUSE 201 settled on a local validator; `verify` → `MATCH` on all three |
+| 6. Public policy book with onchain Merkle commits | Done locally (18/18 commits onchain on localnet). **Public URL and devnet anchoring pending** |
+| 7. Web app: Protect, policy page, `/proof` | Done on localnet (one LIVE policy bought through `/protect`). Not yet tried with a real Phantom wallet |
+
+P0 acceptance tests: the quote/refusal test, PROOF.md, the manipulated-replay REFUSE + `verify` and the
+fresh-clone start all pass; the two "on devnet" flows pass on a local validator and are **pending on devnet**.
+P1 and P2 are not started (the build order is strictly P0 → P1 → P2).
 
 ## What it does
 
@@ -33,7 +76,7 @@ Data by CoinGecko API.
 
 | Path | What |
 |---|---|
-| `programs/lifeline/` | Anchor program (Rust): config, vaults, `buy_policy`, `settle_policy`, `claim`, `expire`, `commit_book`, caps, replay flag. 111 LiteSVM tests |
+| `programs/lifeline/` | Anchor program (Rust): config, vaults, `buy_policy`, `settle_policy`, `claim`, `expire`, `commit_book`, caps, replay flag. 118 LiteSVM tests |
 | `lifeline/api/` | The one backend service (FastAPI): quotes, policies, settler and book loops, web pages |
 | `lifeline/model/` | Hazard model, premium formula, refusal rules, calibration |
 | `lifeline/resolver/` | Fair Settle (pure, deterministic, integer ppm). Spec: [docs/RESOLVER.md](docs/RESOLVER.md) |
@@ -179,7 +222,8 @@ uv run lifeline replay 5wQn3vMRohsB5ep6jRnu6MoHFGEsmy9oXP8WRJz4pump --at 2026-11
 
 `verify` reads the Policy account from the cluster, re-hashes the revealed terms against `terms_commit`,
 re-collects CoinGecko and mainnet RPC data with your own keys (its own cache, `data/cache-verify`), re-runs the
-resolver and compares verdict, code and `evidence_commit`. Exit 0 = match, 1 = mismatch, 2 = error. `replay`
+resolver and compares verdict, code and `evidence_commit`. Exit 0 = match, 1 = mismatch, 2 = error,
+3 = not settled yet (an Active policy's terms are revealed only at settlement). `replay`
 runs Fair Settle on a real token's historical 24 h window with fresh CoinGecko data (needs the key); its result
 is labelled REPLAY.
 
@@ -188,7 +232,7 @@ is labelled REPLAY.
 Full detail with evidence: [docs/P0_STATUS.md](docs/P0_STATUS.md). In short:
 
 - **Works and is tested:** data (28,198 pools, 111 distinct crash events), the model and refusals, signed
-  quotes verified onchain, the program (3 unit + 111 LiteSVM tests, every error 6000–6024 asserted), Fair
+  quotes verified onchain, the program (3 unit + 118 LiteSVM tests, every error 6000–6024 asserted), Fair
   Settle (88 resolver and CLI tests), the public book with onchain Merkle commits. End to end on a local
   validator: LIVE buy, REPLAY PAYOUT claimed (100 test USDC), REPLAY REFUSE 201 naming three linked wallets,
   `verify` → MATCH.

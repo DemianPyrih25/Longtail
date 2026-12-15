@@ -3,19 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#121214">
 <title>{% block title %}Lifeline{% endblock %}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+{% set og_desc = "24-hour survival cover for long-tail Solana tokens. Pick a token, see a signed price or the reason it is refused. Settled by a deterministic resolver anyone can re-run; every quote, policy and verdict is published in a public book." %}
+<meta name="description" content="{{ og_desc }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lifeline">
+<meta property="og:title" content="{{ self.title() | trim }}">
+<meta property="og:description" content="{{ og_desc }}">
+<meta property="og:image" content="/static/img/cover-og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A pearlescent halo of light on a dark graphite ground, the Lifeline cover">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ self.title() | trim }}">
+<meta name="twitter:description" content="{{ og_desc }}">
+<meta name="twitter:image" content="/static/img/cover-og.png">
+<link rel="stylesheet" href="/static/css/tokens.css">
 <link rel="stylesheet" href="/static/css/lifeline.css">
 {% block head %}{% endblock %}
 </head>
 <body class="page-{{ active }}">
-<div class="beam-rail" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs><linearGradient id="cring-grad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#5E6661"/><stop offset=".35" stop-color="#8A8681"/><stop offset=".75" stop-color="#98938A"/><stop offset="1" stop-color="#B5B1A8"/>
+  </linearGradient></defs>
+</svg>
 <nav class="nav">
   <a class="wordmark" href="/" aria-label="Lifeline home">
-    <svg viewBox="0 0 26 14" fill="none" stroke="#ECEAE4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 8h6l2.5-6 4 11 2.5-5H25"/></svg>
+    <span class="shield-ring" aria-hidden="true"></span>
     Lifeline
   </a>
   <div class="nav-links">
@@ -26,18 +48,19 @@
   </div>
   <div class="nav-actions">
     <a class="hide-sm muted" href="/policy" style="font-size:14px">Verify a policy</a>
-    <span class="badge" title="Program cluster">{{ cluster }}</span>
+    <span class="badge" title="Program cluster">{{ cluster }} · test USDC</span>
     <button class="wallet-btn" id="wallet-btn" type="button"><span class="dot"></span><span id="wallet-label">Connect wallet</span></button>
   </div>
 </nav>
 <main>
 {% block body %}{% endblock %}
 </main>
+<div class="fig-band rope" aria-hidden="true"><img class="fig" src="/static/img/fig-rope.webp" alt="" width="1600" height="419" loading="lazy" decoding="async"></div>
 <footer class="footer">
   <div class="wrap">
     <div class="footer-top">
       <div>
-        <a class="wordmark" href="/"><svg viewBox="0 0 26 14" fill="none" stroke="#ECEAE4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 8h6l2.5-6 4 11 2.5-5H25"/></svg>Lifeline</a>
+        <a class="wordmark" href="/"><span class="shield-ring still" aria-hidden="true"></span>Lifeline</a>
         <p class="muted" style="font-size:13px;margin:14px 0 0;max-width:300px">24-hour survival cover for long-tail Solana tokens. Settled by a deterministic resolver anyone can re-run.</p>
       </div>
       <div><h4>Product</h4><ul><li><a href="/protect">Get a quote</a></li><li><a href="/policy">Policy pages</a></li><li><a href="/book">Public forward book</a></li></ul></div>
@@ -60,6 +83,7 @@
     <div class="wordband" aria-hidden="true">Lifeline</div>
   </div>
 </footer>
+<div class="grain" aria-hidden="true"></div>
 <div id="toast" aria-live="polite"></div>
 <script>window.LIFELINE = {{ {"cluster": cluster, "program_id": program_id, "explorer_suffix": explorer_suffix, "usdc_mint": usdc_mint | default(none)} | tojson }};</script>
 <script src="/static/js/common.js"></script>

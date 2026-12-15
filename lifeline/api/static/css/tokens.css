@@ -1,0 +1,83 @@
+/* Lifeline "Pearl light" design tokens (design/3.pen, frames "Pearl light — trial page" and "reference sheet").
+   Ramps are measured from the main light reference; interface colours are graphite neutrals.
+   Contrast (WCAG 2.x) is noted against --sl-graphite #1A1A1D, the card surface. */
+:root {
+  /* surfaces */
+  --sl-ground: #121214;        /* page */
+  --sl-graphite: #1A1A1D;      /* cards */
+  --sl-raised: #222226;        /* inputs, nested boxes */
+  --sl-deep: #0E0E10;          /* terminal, verify lines */
+  --sl-hairline: rgba(236, 234, 230, .08);
+  --sl-hairline-2: rgba(236, 234, 230, .15);
+  --sl-hairline-3: rgba(236, 234, 230, .28);
+
+  /* text */
+  --sl-text: #ECEAE6;          /* 14.5:1 */
+  --sl-text-2: #9A9893;        /* 6.0:1 */
+  --sl-text-3: #8C8A85;        /* 5.0:1 (4.6:1 on --sl-raised): meta, never below AA */
+  --sl-ink: #121214;           /* text on pearl buttons */
+
+  /* light: crest (muted silver, never white) */
+  --sl-silver: #8A8681;
+  --sl-pearl: #918E82;
+  --sl-highlight: #98938A;
+  --sl-head: #B5B1A8;          /* countdown head */
+  /* light: warm upper edge */
+  --sl-khaki: #605D54;
+  --sl-taupe: #4F463D;
+  --sl-dusk: #40312C;
+  --sl-brown: #2A201E;
+  /* light: cool lower edge */
+  --sl-rose: #7D6666;
+  --sl-rose-2: #857678;
+  --sl-sage: #6B7E74;
+  --sl-sage-2: #5E6661;
+  --sl-teal: #4D5C59;
+  --sl-lilac: #66708A;
+  --sl-slate: #343643;
+
+  /* ramps (top to bottom as the eye travels) */
+  --ramp-warm: linear-gradient(90deg, #141315, #1B1716 8%, #2A201E 17%, #362E28 25%, #453B32 33%, #4F463D 42%, #575349 50%, #605D54 58%, #676561 67%, #6F6F6A 75%, #7A7976 83%, #828280 92%, #868485);
+  --ramp-crest: linear-gradient(90deg, #868485, #898581 20%, #8A8681 40%, #8C8B87 60%, #918E82 80%, #98938A);
+  --ramp-cool: linear-gradient(90deg, #8A8380, #857678 8%, #77706E 17%, #5E6661 25%, #4D5C59 33%, #444D51 42%, #3B434B 50%, #343643 58%, #2E313A 67%, #2B2B33 75%, #27282C 83%, #242328 92%, #141416);
+  --ramp-fringe: linear-gradient(90deg, #252935, #344E49 20%, #72645B 40%, #827268 60%, #817879 80%, #838280);
+  --pearl-button: linear-gradient(180deg, #ECEAE6, #C9C6BF);
+
+  /* verdict accents: text colours pass AA on graphite (7.3, 7.8, 7.5, 8.5 : 1) */
+  --v-payout: #B9A58A;   --v-payout-core: #8A7660;  --v-payout-edge: #7D6666;
+  --v-noevent: #9FB3A6;  --v-noevent-core: #6B7E74; --v-noevent-edge: #444D51;
+  --v-refuse: #A3AAC4;   --v-refuse-core: #66708A;  --v-refuse-edge: #343643;
+  --v-delay: #C4B48A;    --v-delay-core: #7A6E52;   --v-delay-edge: #4F463D;
+  --v-error: #D4A39A;    /* errors and failed checks, 7.9:1 */
+
+  /* radii */
+  --r-sm: 6px;     /* chips */
+  --r-md: 12px;    /* inputs, terminal */
+  --r-lg: 20px;    /* cards, verdicts */
+  --r-xl: 28px;    /* hero panel */
+  --r-pill: 999px;
+
+  /* spacing (4 px grid) */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-10: 40px;
+  --s-12: 48px; --s-16: 64px; --s-24: 96px;
+
+  /* type */
+  --f-sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --t-hero: clamp(44px, 6.4vw, 92px);
+  --t-h1: clamp(34px, 4.4vw, 56px);
+  --t-h2: clamp(26px, 3vw, 40px);
+  --t-h3: 17px;
+  --t-body: 15px;
+  --t-small: 13px;
+  --t-meta: 12px;
+
+  /* shadows and light edges */
+  --sh-card: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 24px 60px -32px rgba(0, 0, 0, .7);
+  --sh-raise: 0 18px 40px -12px rgba(0, 0, 0, .5);
+  --sh-pearl: inset 0 1px 0 rgba(255, 255, 255, .8), 0 8px 24px rgba(0, 0, 0, .4);
+
+  /* motion */
+  --ease-out-quint: cubic-bezier(.22, 1, .36, 1);
+  --ease-sine: cubic-bezier(.37, 0, .63, 1);
+}

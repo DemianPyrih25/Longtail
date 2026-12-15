@@ -1,0 +1,41 @@
+# Render Blueprint for the Lifeline backend (one Docker web service). Step by step: docs/DEPLOY.md.
+# Secrets are NOT in this file: every `sync: false` value is typed into the Render dashboard, and the keypairs
+# (and the optional book seed) are added as Secret Files, which Render mounts at /etc/secrets/<name>.
+services:
+  - type: web
+    name: lifeline
+    runtime: docker
+    plan: free                  # free: no persistent disk, sleeps after 15 min idle -> read-only mirror (see below)
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /v1/health
+    autoDeploy: false
+    envVars:
+      - key: COINGECKO_API_KEY            # secret, typed in the dashboard
+        sync: false
+      - key: SOLANA_MAINNET_RPC           # secret if the URL embeds an API key; empty = public mainnet RPC
+        sync: false
+      - key: SOLANA_DEVNET_RPC            # empty = https://api.devnet.solana.com
+        sync: false
+      - key: LIFELINE_CLUSTER
+        value: devnet
+      - key: LIFELINE_MODEL_PATH
+        value: models/model.json
+      - key: LIFELINE_PRICING_KEY         # Secret File "pricing.json" (keys/pricing.json)
+        value: /etc/secrets/pricing.json
+      - key: LIFELINE_SETTLER_KEY         # Secret File "settler.json" (keys/settler.json)
+        value: /etc/secrets/settler.json
+      - key: LIFELINE_SEED_FILE           # optional Secret File "lifeline-seed.tar.gz.b64" (scripts/public_check.sh --make-seed --b64)
+        value: /etc/secrets/lifeline-seed.tar.gz.b64
+      # Free plan = read-only mirror of the seeded book: no quoting, settling or committing in the background,
+      # because the free filesystem is wiped on every restart and a second live writer would fork the book.
+      # To run the live book here instead: stop the local backend's loops, switch to a paid plan with the disk
+      # below, and set both values to "1".
+      - key: LIFELINE_LOOPS
+        value: "0"
+      - key: LIFELINE_HOUSE
+        value: "0"
+    # disk:                       # paid plans only; keeps data/ (book DB, caches) across restarts and deploys
+    #   name: lifeline-data
+    #   mountPath: /app/data
+    #   sizeGB: 1

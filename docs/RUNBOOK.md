@@ -14,7 +14,7 @@ D='docker run --rm -v "$PWD":/work -v lifeline-cargo-registry:/usr/local/cargo/r
 ## 1. Tests
 
 ```bash
-uv run pytest -q                                   # Python: all pass (320 on 2026-12-14 04:00 UTC; a fresh clone skips 5)
+uv run pytest -q                                   # Python: all pass (322 on 2026-12-15 08:57 UTC; a fresh clone skips 5)
 MSYS_NO_PATHCONV=1 docker run --rm -v "$PWD":/work -v lifeline-cargo-registry:/usr/local/cargo/registry \
   -v lifeline-target:/work/target -v lifeline-solana-cache:/root/.cache/solana -w /work lifeline-anchor:local \
   bash -c "cp keys/program-id.json target/deploy/lifeline-keypair.json; anchor build && cargo test -p lifeline"
@@ -65,9 +65,11 @@ settler `FHDGhu7drt6kd1qUrb8sPKixHNMeixYpaRHqtHTx139f`.
 The devnet RPC faucet is closed (`requestAirdrop` returns 410), so the admin must be funded by hand:
 
 1. Open https://faucet.solana.com, choose devnet, paste `FXfhgvotYGXttt4DD7UffmnJ8kSc1Z5ePTu2VHM1u7XT`,
-   request **6 SOL** (two requests if needed). A fresh deploy of the 374 KB program holds about 2.6 SOL of rent
-   in the program-data account plus the same again in the upload buffer until the deploy finishes (refunded);
-   setup and fee payers use about 0.3 SOL.
+   request **6 SOL** (two requests if needed). A fresh deploy of the ~376 KB program holds about 1 SOL of rent
+   in the program-data account (measured on devnet 2026-12-15: 0.9685 SOL for 376,005 bytes), plus a temporary
+   upload buffer of the same size (about 1 SOL) during the deploy or any later upgrade, refunded when it finishes;
+   setup and fee payers use about 0.3 SOL. `devnet_up.sh` still asks for at least 5 SOL before a deploy, to keep a
+   reserve for the next upgrade buffer and the fee payers.
 2. Run:
 
 ```bash
@@ -157,7 +159,8 @@ uv run lifeline replay 5wQn3vMRohsB5ep6jRnu6MoHFGEsmy9oXP8WRJz4pump --at 2026-11
 
 `verify` reads the Policy account from the cluster (`LIFELINE_CLUSTER` / `SOLANA_DEVNET_RPC`), re-hashes the
 revealed TermsDoc against `terms_commit`, re-collects CoinGecko + mainnet RPC data with your own keys, re-runs
-the resolver and compares verdict, code and `evidence_commit`. Exit 0 match, 1 mismatch, 2 error.
+the resolver and compares verdict, code and `evidence_commit`. Exit 0 match, 1 mismatch, 2 error, 3 not settled yet
+(an Active policy: its TermsDoc is revealed with the verdict, so there is nothing to verify before settlement).
 
 ## 9. Operations
 

@@ -44,7 +44,7 @@
         let st = `<span class="chip na">not quoted</span>`;
         if (lq && lq.status === "refused") {
           const c = P.codes[lq.refusal_code] || {};
-          st = `<span class="chip bad" title="${esc(c.text || "")}">${esc(lq.refusal_code)}</span>`;
+          st = `<span class="chip v-refuse" title="${esc(c.text || "")}">${esc(lq.refusal_code)}</span>`;
         } else if (lq) st = `<span class="chip good">${esc(lq.status)}</span>`;
         const amt = t.amount >= 1e6 ? (t.amount / 1e6).toFixed(2) + "M" : t.amount >= 1e3 ? (t.amount / 1e3).toFixed(1) + "k" : t.amount.toLocaleString("en-US", { maximumFractionDigits: 2 });
         return `<div class="tok" data-mint="${esc(t.mint)}" role="button" tabindex="0">
@@ -101,7 +101,7 @@
     const head = r.code === 1001 ? `We can't price ${esc(sym)} yet.` : r.code >= 4000 && r.code < 5000 ? `No cover available for ${esc(sym)} right now.` : `We won't cover ${esc(sym)}.`;
     $("q-refused").innerHTML = `
       <div class="q-head"><div style="min-width:0"><div class="q-title"><span class="avatar">${esc(sym.slice(0, 1).toUpperCase())}</span><h3>${esc(sym)}</h3>
-        <span class="chip bad">REFUSED · ${esc(r.code)} ${esc(r.name || "")}</span></div>
+        <span class="chip v-refuse">REFUSED · ${esc(r.code)} ${esc(r.name || "")}</span></div>
         <div class="q-meta">mint ${esc(mint)}</div></div></div>
       <div class="refusal">
         <h3>${head}</h3>
@@ -153,7 +153,7 @@
     $("bd-title").textContent = `Why ${L.usd(q.premium_usdc)}`;
     const fs = factorRows(b);
     $("bd-rows").innerHTML = fs.map((f) => `<div class="bd-row"><span class="l"><i></i><span>${esc(f.label)}</span><small>${esc(f.value)}</small></span><span class="v">${esc(f.effect)}</span></div>`).join("")
-      + ((b.factors || []).filter((f) => f.key === "floor" || f.key === "holdings").map((f) => `<div class="bd-row"><span class="l"><i style="background:transparent;border:1px solid rgba(236,234,228,.4)"></i><span>${esc(f.label)}</span><small>${esc(f.value)}</small></span><span class="v dim">${esc(f.effect)}</span></div>`).join(""));
+      + ((b.factors || []).filter((f) => f.key === "floor" || f.key === "holdings").map((f) => `<div class="bd-row"><span class="l"><i style="background:transparent;border:1px solid rgba(236,234,230,.4)"></i><span>${esc(f.label)}</span><small>${esc(f.value)}</small></span><span class="v dim">${esc(f.effect)}</span></div>`).join(""));
     const w = { base: 5, adverse: 2.5, capital: 1, signals: 1.6, fee: 0.8 };
     $("bd-bar").innerHTML = fs.map((f) => `<span style="flex:${w[f.key] || 0.8}"></span>`).join("");
     $("bd-total").textContent = L.usd(q.premium_usdc);
@@ -205,6 +205,8 @@
       $("ring-t").textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
       $("ring-s").textContent = left ? `of ${ttl} s` : "expired";
       $("ring-arc").style.strokeDashoffset = String(326.7 * (1 - left / ttl));
+      const head = $("ring-head"), ang = 2 * Math.PI * (left / ttl);
+      if (head) { head.setAttribute("cx", (60 + 52 * Math.cos(ang)).toFixed(2)); head.setAttribute("cy", (60 + 52 * Math.sin(ang)).toFixed(2)); }
       if (left === 0 && !state.busy) {
         clearInterval(state.timer);
         if (state.autoCount < MAX_AUTO_REQUOTES && document.visibilityState === "visible") {
@@ -274,15 +276,15 @@
     const box = $("vault-box");
     try {
       const d = await L.api("/v1/vaults");
-      if (!d.vaults || !d.vaults.length) { box.innerHTML = `<h3 style="margin-bottom:16px">Capacity in the vaults</h3><div class="dim" style="font-size:12px">No vault readable on ${esc(d.cluster)}${d.error ? ": " + esc(d.error) : ""}.</div>`; return; }
+      if (!d.vaults || !d.vaults.length) { box.innerHTML = `<h3 style="margin-bottom:16px">Capacity in the vaults</h3><div class="muted" style="font-size:12px">No vault readable on ${esc(d.cluster)}${d.error ? ": " + esc(d.error) : ""}.</div>`; return; }
       const today = Math.floor(Date.now() / 86400000);
       box.innerHTML = `<h3 style="margin-bottom:16px">Capacity in the vaults</h3>` + d.vaults.map((v) => {
         const util = v.total_assets ? v.locked / ((v.total_assets * v.max_utilization_bps) / 1e4) : 0;
         const sold = v.day_index === today ? v.day_sold : 0, dcap = (v.total_assets * v.daily_cap_bps_of_assets) / 1e4;
         return `<div class="cap-row"><div class="top"><span>${esc(v.name)} · locked / ${v.max_utilization_bps / 100}% utilization cap</span><b>${L.usd(v.locked, 0)} / ${L.usd((v.total_assets * v.max_utilization_bps) / 1e4, 0)}</b></div><div class="meter"><span style="width:${Math.min(100, util * 100).toFixed(1)}%"></span></div></div>
           <div class="cap-row"><div class="top"><span>${esc(v.name)} · sold today / daily cap</span><b>${L.usd(sold, 0)} / ${L.usd(dcap, 0)}</b></div><div class="meter"><span style="width:${dcap ? Math.min(100, (sold / dcap) * 100).toFixed(1) : 0}%"></span></div></div>`;
-      }).join("") + `<div class="dim" style="font-size:11px">Per policy max ${d.vaults.map((v) => `${esc(v.name)} ${L.usd(v.per_policy_max_usdc, 0)}`).join(" · ")} · read from ${esc(d.cluster)}</div>`;
-    } catch (e) { box.innerHTML = `<h3 style="margin-bottom:16px">Capacity in the vaults</h3><div class="dim" style="font-size:12px">Vaults unavailable: ${esc(e.message)}</div>`; }
+      }).join("") + `<div class="muted" style="font-size:11px">Per policy max ${d.vaults.map((v) => `${esc(v.name)} ${L.usd(v.per_policy_max_usdc, 0)}`).join(" · ")} · read from ${esc(d.cluster)}</div>`;
+    } catch (e) { box.innerHTML = `<h3 style="margin-bottom:16px">Capacity in the vaults</h3><div class="muted" style="font-size:12px">Vaults unavailable: ${esc(e.message)}</div>`; }
   }
   async function loadBalances() {
     if (!L.wallet) { $("bal-usdc").textContent = "connect a wallet"; $("bal-sol").textContent = "—"; return; }

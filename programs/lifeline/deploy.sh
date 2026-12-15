@@ -3,7 +3,8 @@
 #   MSYS_NO_PATHCONV=1 docker run --rm -v "$PWD":/work -v lifeline-cargo-registry:/usr/local/cargo/registry \
 #     -v lifeline-target:/work/target -v lifeline-solana-cache:/root/.cache/solana -w /work \
 #     --add-host=host.docker.internal:host-gateway lifeline-anchor:local bash programs/lifeline/deploy.sh devnet|localnet
-# devnet:   keys/admin.json pays (~3 SOL for a fresh deploy of the ~374 KB program; fund it at faucet.solana.com).
+# devnet:   keys/admin.json pays (~1 SOL of ProgramData rent for the ~376 KB program, plus a temporary upload
+#           buffer of the same size during a deploy or upgrade, refunded at the end; fund it at faucet.solana.com).
 # localnet: the local validator (container lifeline-localnet, port 8899) airdrops the admin; the genesis hash of
 #           that ledger is compiled into the program (build.rs) so signed messages are cluster-bound.
 set -euo pipefail

@@ -1,28 +1,28 @@
 {% extends "base.html" %}
 {% block title %}Lifeline · Protect a token{% endblock %}
 {% block head %}
+<link rel="preload" as="image" href="/static/img/hero-poster.webp" type="image/webp" fetchpriority="high">
 <style>
-  .protect-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
-  .protect-head > div:first-child { flex: 1 1 640px; max-width: 860px; }
-  .protect-head .lede { max-width: 640px; }
-  .steps { display: flex; align-items: center; gap: 8px; background: rgba(30, 34, 62, .85); border: 1px solid var(--line-soft);
+  .protect-hero .hero-copy { max-width: 620px; }
+  .protect-hero .steps { margin-top: 32px; display: inline-flex; }
+  .steps { display: flex; align-items: center; gap: 8px; background: rgba(26, 26, 29, .85); border: 1px solid var(--line-soft); backdrop-filter: blur(8px);
     border-radius: 999px; padding: 8px 10px; font-size: 13px; color: var(--dim); }
   .step { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
   .step .n { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line-soft); display: grid; place-items: center; font: 400 10px/1 var(--mono); }
   .step.done { color: var(--text); } .step.done .n { background: rgba(236,234,228,.12); border-color: transparent; }
-  .step.on { background: rgba(236,234,228,.07); color: var(--text); } .step.on .n { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .step.on { background: rgba(236,234,228,.07); color: var(--text); } .step.on .n { background: var(--pearl-button); color: var(--sl-ink); border-color: transparent; }
   .steps .sep { width: 18px; height: 1px; background: var(--line-soft); }
-  .protect-main { display: grid; grid-template-columns: 400px 1fr; gap: 24px; align-items: start; }
+  .protect-main { display: grid; grid-template-columns: 400px 1fr; gap: 20px; align-items: start; margin-top: 40px; }
   @media (max-width: 1040px) { .protect-main { grid-template-columns: 1fr; } }
   .tok-head { display: grid; grid-template-columns: 1fr 90px 80px; gap: 12px; padding: 12px 22px 8px; font-size: 11px; color: var(--dim); }
   .tok-head span:not(:first-child) { text-align: right; }
   .tok { display: grid; grid-template-columns: 1fr 90px 80px; gap: 12px; align-items: center; padding: 12px 22px; border-top: 1px solid var(--line); cursor: pointer; }
   .tok:hover { background: rgba(236,234,228,.025); }
-  .tok.sel { background: rgba(214,164,101,.06); box-shadow: inset 0 0 0 1px rgba(214,164,101,.4); }
+  .tok.sel { background: rgba(236,234,230,.04); box-shadow: inset 2px 0 0 var(--sl-highlight); }
   .tok .who { display: flex; gap: 10px; align-items: center; min-width: 0; }
-  .avatar { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 500 12px/1 var(--display);
-    background: rgba(236,234,228,.05); border: 1px solid rgba(236,234,228,.15); color: var(--muted); }
-  .tok.sel .avatar, .avatar.amber { background: rgba(214,164,101,.12); border-color: rgba(214,164,101,.4); color: var(--accent); }
+  .avatar { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 600 12px/1 var(--sans);
+    background: linear-gradient(200deg, #2A2A2E, #1A1A1D); border: 1px solid rgba(236,234,230,.15); color: var(--sl-pearl); }
+  .tok.sel .avatar { border-color: var(--sl-highlight); box-shadow: 0 0 0 3px rgba(152,147,138,.15); color: var(--text); }
   .tok .nm { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tok .sub { font: 400 10.5px/1.3 var(--mono); color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tok .amt { text-align: right; font: 400 12px/1 var(--mono); color: var(--muted); }
@@ -30,22 +30,22 @@
   .empty { padding: 26px 22px; color: var(--dim); font-size: 13px; line-height: 1.6; }
   .q-head { padding: 26px 28px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 20px; }
   .q-title { display: flex; align-items: center; gap: 12px; }
-  .q-title h3 { font: 500 24px/1.1 var(--display); letter-spacing: -.5px; }
-  .q-meta { font: 400 11px/1.4 var(--mono); color: var(--dim); margin: 6px 0 12px; word-break: break-all; }
+  .q-title { gap: 16px; flex-wrap: wrap; } .q-title h3 { font: 500 24px/1.1 var(--sans); letter-spacing: -.5px; }
+  .q-meta { font: 400 11px/1.4 var(--mono); color: var(--dim); margin: 6px 0 12px; overflow-wrap: anywhere; }
   .ring { width: 116px; height: 116px; flex: none; position: relative; }
   .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
   .ring .c { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
-  .ring .t { font: 400 26px/1 var(--mono); }
-  .ring .s { font-size: 10px; color: var(--dim); margin-top: 6px; }
+  .ring .t { font: 500 24px/1 var(--sans); letter-spacing: -.5px; }
+  .ring .s { font-size: 11px; color: var(--dim); margin-top: 6px; }
   .cover-block { padding: 24px 28px; border-bottom: 1px solid var(--line); }
   .cover-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
-  .cover-val { font: 500 38px/1 var(--display); letter-spacing: -1px; margin-top: 8px; }
+  .cover-val { font: 500 38px/1 var(--sans); letter-spacing: -1px; margin-top: 8px; }
   input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; background: transparent; margin: 22px 0 6px; height: 18px; }
-  input[type=range]::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(to right, var(--accent) var(--fill, 50%), rgba(236,234,228,.1) var(--fill, 50%)); }
+  input[type=range]::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(to right, #6B7E74, #98938A var(--fill, 50%), rgba(236,234,230,.1) var(--fill, 50%)); }
   input[type=range]::-moz-range-track { height: 3px; border-radius: 2px; background: rgba(236,234,228,.1); }
-  input[type=range]::-moz-range-progress { height: 3px; background: var(--accent); }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--text); border: 3px solid var(--accent); margin-top: -7.5px; cursor: grab; }
-  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--text); border: 3px solid var(--accent); }
+  input[type=range]::-moz-range-progress { height: 3px; background: var(--sl-highlight); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--pearl-button); border: 0; box-shadow: 0 0 0 4px rgba(152,147,138,.25), 0 4px 10px rgba(0,0,0,.5); margin-top: -7.5px; cursor: grab; }
+  input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #DCD9D2; border: 0; box-shadow: 0 0 0 4px rgba(152,147,138,.25); }
   .ticks { display: flex; justify-content: space-between; font: 400 10px/1 var(--mono); color: var(--dim); }
   .prem-block { padding: 26px 28px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1.25fr; gap: 32px; }
   @media (max-width: 720px) { .prem-block { grid-template-columns: 1fr; } .q-head { flex-direction: column-reverse; } .bignum { font-size: 60px; } }
@@ -53,7 +53,7 @@
   .bd-bar { display: flex; gap: 2px; height: 5px; margin-bottom: 14px; }
   .bd-bar span { background: rgba(236,234,228,.75); border-radius: 1px; }
   .bd-bar span:nth-child(2) { background: rgba(236,234,228,.45); } .bd-bar span:nth-child(3) { background: rgba(236,234,228,.28); }
-  .bd-bar span:nth-child(n+4) { background: rgba(214,164,101,.6); }
+  .bd-bar span:nth-child(n+4) { background: rgba(152,147,138,.55); }
   .bd-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; font-size: 13px; padding: 5px 0; align-items: baseline; }
   .bd-row .l { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
   .bd-row .l i { width: 7px; height: 7px; background: rgba(236,234,228,.7); flex: none; transform: translateY(-1px); }
@@ -63,21 +63,21 @@
   .buy-block { padding: 24px 28px 24px; display: grid; gap: 14px; }
   .pays { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   @media (max-width: 720px) { .pays { grid-template-columns: 1fr; } }
-  .pay { background: rgba(236,234,228,.03); border: 1px solid rgba(236,234,228,.08); border-radius: 10px; padding: 11px 12px; font-size: 12.5px; }
+  .pay { background: var(--sl-raised); border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; font-size: 13px; }
   .pay small { display: block; font: 400 10.5px/1.5 var(--mono); color: var(--dim); margin-top: 4px; }
   .buy-notes { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--dim); }
   .progress { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--dim); }
   .progress .p { display: flex; align-items: center; gap: 6px; } .progress .p i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--line-soft); }
   .progress .p.done { color: var(--text); } .progress .p.done i { background: rgba(236,234,228,.5); border-color: transparent; }
-  .progress .p.on { color: var(--text); } .progress .p.on i { border: 3px solid var(--accent); }
+  .progress .p.on { color: var(--text); } .progress .p.on i { border: 3px solid var(--sl-highlight); }
   .progress .sep { flex: 1; height: 1px; background: var(--line-soft); }
   .refusal { padding: 30px 28px; display: grid; gap: 18px; }
-  .refusal h3 { font: 500 30px/1.1 var(--display); letter-spacing: -.8px; }
+  .refusal h3 { font: 500 30px/1.1 var(--sans); letter-spacing: -.8px; }
   .facts { border: 1px solid var(--line); border-radius: 12px; }
   .facts > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
   .facts > div:last-child { border-bottom: 0; } .facts .v { font-family: var(--mono); color: var(--text); }
   .placeholder { padding: 56px 32px; text-align: left; display: grid; gap: 14px; }
-  .placeholder h3 { font: 500 28px/1.15 var(--display); letter-spacing: -.6px; max-width: 520px; }
+  .placeholder h3 { font: 500 28px/1.15 var(--sans); letter-spacing: -.6px; max-width: 520px; }
   .reasons .r { display: grid; grid-template-columns: 220px 1fr 110px; gap: 20px; padding: 16px 24px; border-top: 1px solid var(--line); align-items: start; }
   .reasons .r:first-child { border-top: 0; }
   .reasons .r .n { font-size: 14px; } .reasons .r .n small { display: block; font: 400 11px/1.4 var(--mono); color: var(--dim); margin-top: 3px; }
@@ -88,29 +88,32 @@
   @media (max-width: 980px) { .terms-strip { grid-template-columns: 1fr; } }
   .ol { display: grid; gap: 14px; font-size: 13px; color: var(--muted); counter-reset: s; }
   .ol > div { display: grid; grid-template-columns: 24px 1fr; gap: 8px; }
-  .ol > div::before { counter-increment: s; content: "0" counter(s); font: 400 11px/1.8 var(--mono); color: var(--accent); }
+  .ol > div::before { counter-increment: s; content: "0" counter(s); font: 400 11px/1.8 var(--mono); color: var(--dim); }
   .cap-row { margin-bottom: 14px; } .cap-row .top { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 7px; gap: 8px; }
   .cap-row .top b { font: 400 12px/1 var(--mono); color: var(--text); }
-  .meter { height: 3px; background: rgba(236,234,228,.08); border-radius: 2px; overflow: hidden; } .meter span { display: block; height: 100%; background: rgba(236,234,228,.55); }
+  .meter { height: 3px; background: rgba(236,234,228,.08); border-radius: 2px; overflow: hidden; } .meter span { display: block; height: 100%; background: linear-gradient(90deg, #5E6661, #98938A); }
   .preview { display: grid; gap: 8px; padding: 0 22px 18px; }
   .preview label { font-size: 11px; color: var(--dim); }
 </style>
 {% endblock %}
 {% block body %}
-<div class="wrap">
-  <header class="page-head protect-head">
-    <div>
+<section class="hero-light short protect-hero" aria-label="Protect a token">
+  <canvas class="light" data-light aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="hero-copy">
       <div class="eyebrow">Protect · 24-hour cover <span class="chip amber tag">{{ cluster }} · test USDC</span></div>
       <h1>Pick the bag. See the price.</h1>
       <p class="lede">24-hour cover on a token in your wallet. If its liquidity-weighted clean hourly close falls to 20% of the
         reference, or its main pool loses 90% of its reserve, you are paid in USDC. Your tokens never move.</p>
+      <div class="steps" id="steps">
+        <div class="step on" data-step="1"><span class="n">1</span>Connect wallet</div><span class="sep"></span>
+        <div class="step" data-step="2"><span class="n">2</span>Pick a token</div><span class="sep"></span>
+        <div class="step" data-step="3"><span class="n">3</span>Sign and buy</div>
+      </div>
     </div>
-    <div class="steps" id="steps">
-      <div class="step on" data-step="1"><span class="n">1</span>Connect wallet</div><span class="sep"></span>
-      <div class="step" data-step="2"><span class="n">2</span>Pick a token</div><span class="sep"></span>
-      <div class="step" data-step="3"><span class="n">3</span>Sign and buy</div>
-    </div>
-  </header>
+  </div>
+</section>
+<div class="wrap">
 
   <section class="protect-main">
     <!-- wallet / token picker -->
@@ -121,7 +124,7 @@
           <span class="mono dim" style="font-size:11px" id="tok-count">mainnet</span>
         </div>
         <form class="field" id="mint-form" autocomplete="off">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6C7088" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8C8A85" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>
           <input id="mint-input" name="mint" placeholder="Or paste a mint address" value="{{ prefill_mint }}" spellcheck="false" aria-label="Token mint address">
           <button class="kbd" type="submit">quote</button>
         </form>
@@ -136,7 +139,7 @@
     </div>
 
     <!-- quote panel -->
-    <div class="panel raised" id="quote-panel">
+    <div class="panel raised" id="quote-panel" style="background:linear-gradient(180deg,#1C1C1F,var(--sl-graphite) 40%)">
       <div class="placeholder" id="q-empty">
         <div class="eyebrow" style="margin:0">Signed quote · 90 s</div>
         <h3>Pick a token to see its price, the reasons behind it, or why we refuse it.</h3>
@@ -148,13 +151,14 @@
       <div id="q-ok" class="hidden">
         <div class="q-head">
           <div style="min-width:0">
-            <div class="q-title"><span class="avatar amber" id="q-avatar">?</span><h3 id="q-sym">—</h3><span class="chip good" id="q-state">QUOTED</span></div>
+            <div class="q-title"><span class="shield-ring has-halo" style="--size:64px" title="Protected token"><img class="fig fig-halo" src="/static/img/fig-halo.webp" alt="" width="512" height="512" loading="lazy" decoding="async"><span class="core" id="q-avatar">?</span></span><h3 id="q-sym">—</h3><span class="chip good" id="q-state">QUOTED</span></div>
             <div class="q-meta" id="q-meta"></div>
             <div class="chips" id="q-chips"></div>
           </div>
-          <div class="ring" aria-label="quote expiry">
-            <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(236,234,228,.1)" stroke-width="3"/>
-              <circle id="ring-arc" cx="60" cy="60" r="52" fill="none" stroke="#D6A465" stroke-width="3" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="0"/></svg>
+          <div class="ring cring" aria-label="quote expiry">
+            <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52" fill="none" stroke-width="2"/>
+              <circle class="arc" id="ring-arc" cx="60" cy="60" r="52" fill="none" stroke-width="2" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="0"/>
+              <circle class="head" id="ring-head" cx="112" cy="60" r="3.5"/></svg>
             <div class="c"><div class="t" id="ring-t">1:30</div><div class="s" id="ring-s">of 90 s</div></div>
           </div>
         </div>
@@ -216,7 +220,7 @@
 
   <section class="section">
     <div class="terms-strip">
-      <div class="panel"><div class="panel-body">
+      <div class="panel sheen"><div class="panel-body">
         <h3 style="margin-bottom:16px">How this cover is decided</h3>
         <div class="ol">
           <div>Fair Settle reads the clean hourly closes of up to 5 pools, weighted by liquidity at purchase, and samples the main-pool reserve every 5 minutes.</div>
@@ -225,11 +229,11 @@
         </div>
         <div style="margin-top:18px"><span class="copy" data-copy="uv run lifeline verify &lt;policy&gt;"><span>$ lifeline verify &lt;policy&gt;</span></span></div>
       </div></div>
-      <div class="panel"><div class="panel-body" id="vault-box">
+      <div class="panel sheen"><div class="panel-body" id="vault-box">
         <h3 style="margin-bottom:16px">Capacity in the vaults</h3>
-        <div class="dim" style="font-size:12px">Reading vaults from {{ cluster }}…</div>
+        <div class="muted" style="font-size:12px">Reading vaults from {{ cluster }}…</div>
       </div></div>
-      <div class="panel"><div class="panel-body">
+      <div class="panel sheen"><div class="panel-body">
         <h3 style="margin-bottom:16px">Test USDC for the demo</h3>
         <p class="muted" style="font-size:13px;margin:0 0 14px">Premiums are paid in test USDC on {{ cluster }}. The faucet mints 1,000 per wallet per 24 h.
           Network fees need a little {{ cluster }} SOL (<a class="amber" href="https://faucet.solana.com" target="_blank" rel="noopener">faucet.solana.com</a>).</p>
@@ -247,4 +251,5 @@
 <script>window.PROTECT = {{ {"codes": codes, "cover_min": cover_min, "cover_max": cover_max, "prefill_mint": prefill_mint} | tojson }};</script>
 <script src="/static/vendor/solana-web3-1.98.0.iife.min.js" defer></script>
 <script src="/static/js/protect.js" defer></script>
+<script src="/static/js/light.js" defer></script>
 {% endblock %}

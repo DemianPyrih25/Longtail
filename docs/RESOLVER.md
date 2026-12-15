@@ -159,7 +159,9 @@ terms_commit; onchain wins) and the backend record (`/v1/policies/<id>`, `/terms
 `/reserve-samples`), re-hashes the revealed TermsDoc against `terms_commit`, checks the published evidence against
 `evidence_commit`, re-collects the bundle with **your own** `COINGECKO_API_KEY` and `SOLANA_MAINNET_RPC` as of
 `decided_at`, re-runs `resolve()` and prints the verdict, the checks and a field-by-field evidence diff.
-Exit code 0 = everything matches, 1 = mismatch, 2 = error (policy or terms not found, no verdict yet).
+Exit code 0 = everything matches, 1 = mismatch, 2 = error (policy or terms not found), 3 = not settled yet
+(onchain status Active, or API status active without a chain read: the TermsDoc is revealed only with the
+verdict, so `verify` prints `not settled yet: ...` and stops).
 
 **Anchoring.** A verify is only independent if the published values come from the chain. The `onchain_account`
 check is therefore decisive: a Policy account that does not exist on the cluster (`LIFELINE_CLUSTER`, devnet or

@@ -4,8 +4,8 @@
 <style>
   .proof-hero { padding: 72px 0 20px; position: relative; }
   .hero-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 26px; }
-  .hero-chips span { font: 400 11px/1 var(--mono); color: var(--muted); border: 1px solid var(--line-soft); border-radius: 999px; padding: 7px 12px; }
-  .pulse { position: absolute; right: -60px; top: 300px; width: 600px; height: 220px; opacity: .5; pointer-events: none; }
+  .hero-chips span { font: 400 12px/1 var(--mono); color: var(--muted); border: 1px solid var(--line-soft); border-radius: 999px; padding: 7px 12px; }
+  .pulse { position: absolute; right: -60px; top: 300px; width: 600px; height: 220px; opacity: .35; pointer-events: none; }
   .proof-hero h1 { max-width: 760px; }
   .table.compact td, .table.compact th { padding: 11px 12px; }
   @media (max-width: 1100px) { .pulse { display: none; } }
@@ -13,7 +13,7 @@
   .score:last-child { border-bottom: 0; }
   .score .big { display: flex; gap: 22px; align-items: baseline; flex-wrap: wrap; margin: 10px 0 6px; }
   .score .big .a { font: 500 40px/1 var(--display); letter-spacing: -1px; }
-  .score .big .b { font: 400 26px/1 var(--display); color: var(--dim); }
+  .score .big .b { font: 400 26px/1 var(--display); color: var(--muted); }
   .lab { font: 400 11px/1 var(--mono); }
   .band { position: relative; height: 34px; margin: 18px 0 6px; }
   .band .axis { position: absolute; left: 0; right: 0; top: 16px; height: 1px; background: var(--line-soft); }
@@ -41,7 +41,7 @@
 <div class="wrap">
   <header class="proof-hero">
     <svg class="pulse" viewBox="0 0 560 220" fill="none" aria-hidden="true">
-      <defs><linearGradient id="pg" x1="0" x2="1"><stop offset="0" stop-color="#D6A465" stop-opacity="0"/><stop offset=".35" stop-color="#D6A465" stop-opacity=".9"/><stop offset="1" stop-color="#D6A465" stop-opacity=".25"/></linearGradient></defs>
+      <defs><linearGradient id="pg" x1="0" x2="1"><stop offset="0" stop-color="#98938A" stop-opacity="0"/><stop offset=".35" stop-color="#98938A" stop-opacity=".7"/><stop offset="1" stop-color="#66708A" stop-opacity=".25"/></linearGradient></defs>
       <path d="M0 150 H120 l14 -10 10 10 H180 l10 -110 12 160 10 -60 H300 l8 -8 8 8 H360 l10 -120 12 170 10 -55 H470 l10 -8 10 8 H560" stroke="url(#pg)" stroke-width="2.2"/>
     </svg>
     <div class="eyebrow">Proof · out-of-sample calibration</div>

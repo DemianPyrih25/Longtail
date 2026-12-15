@@ -1,0 +1,40 @@
+# Build context for the Dockerfile (docs/DEPLOY.md). The Dockerfile copies an explicit allowlist anyway;
+# this file keeps secrets and bulky local state out of the context as a second guard.
+
+# Secrets: never in the context or the image
+.env
+.env.*
+!.env.example
+keys/
+*.keypair.json
+# keypair / seed files a host may drop into the build root (for example Render secret files)
+/admin.json
+/pricing.json
+/settler.json
+/program-id.json
+*seed*.tar.gz
+*seed*.tar.gz.b64
+
+# Local data: SQLite book and cohort, the CoinGecko response cache (data/cache), RPC cache, logs
+/data/
+*.db
+*.db-shm
+*.db-wal
+*.log
+
+# Build output and tooling state
+target/
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.git/
+.claude/
+
+# Internal working files (gitignored too)
+CLAUDE.md
+BRIEF.md
+IMPLEMENTATION_PLAN.md
+design/

@@ -7,9 +7,9 @@
     <h1>{% if not_found %}No policy or quote with that id.{% else %}Every policy has a page anyone can check.{% endif %}</h1>
     <p class="lede">{% if not_found %}<span class="mono">{{ not_found }}</span> is not in this backend's book ({{ error }}). Paste a Policy PDA or a quote id.{% else %}
       Status, verdict, the published evidence and the exact <span class="mono">lifeline verify</span> command that re-runs Fair Settle with your own data.{% endif %}</p>
-    <form class="field" action="/policy" method="get" style="max-width:640px;margin-top:28px">
+    <form class="field" action="/policy" method="get" style="max-width:640px;margin-top:32px;padding:4px 6px 4px 16px;border-radius:999px">
       <input name="id" placeholder="Policy PDA or quote id" spellcheck="false" aria-label="Policy PDA or quote id">
-      <button class="kbd" type="submit">open</button>
+      <button class="btn primary small" type="submit" style="padding:10px 18px;font-size:14px">Open</button>
     </form>
   </header>
   {% if recent %}
@@ -25,7 +25,7 @@
           <td>{% if r.house %}<span class="chip slate">HOUSE</span>{% elif r.replay %}<span class="chip replay">REPLAY</span>{% else %}<span class="chip good">LIVE</span>{% endif %}</td>
           <td class="num">{{ r.cover_usdc | usd }}</td><td class="num">{{ r.premium_usdc | usd }}</td>
           <td><span class="chip">{{ r.policy_status }}</span></td>
-          <td>{% if r.verdict %}<span class="chip {{ {'PAYOUT':'good','NO_EVENT':'slate','REFUSE':'bad'}.get(r.verdict, '') }}">{{ r.verdict }}{% if r.verdict_code %} {{ r.verdict_code }}{% endif %}</span>{% else %}<span class="dim">—</span>{% endif %}</td>
+          <td>{% if r.verdict %}<span class="chip {{ {'PAYOUT':'v-payout','NO_EVENT':'v-noevent','REFUSE':'v-refuse'}.get(r.verdict, '') }}">{{ r.verdict }}{% if r.verdict_code %} {{ r.verdict_code }}{% endif %}</span>{% else %}<span class="dim">—</span>{% endif %}</td>
         </tr>
       {% endfor %}
       </tbody>

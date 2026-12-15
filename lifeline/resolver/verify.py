@@ -33,6 +33,10 @@ class VerifyError(RuntimeError):
     pass
 
 
+class NotSettledError(VerifyError):
+    """The policy has no verdict yet. Its TermsDoc is revealed only at settlement, so nothing can be verified."""
+
+
 @dataclass
 class VerifyResult:
     policy: str
@@ -198,6 +202,13 @@ def _cluster_name(rpc: Any) -> str:
         return str(getattr(rpc, "cluster", "devnet"))
 
 
+def _unsettled(rec: dict, chain: dict | None) -> bool:
+    """True when no verdict exists yet: onchain status 0 (Active) or, without a chain read, API status active."""
+    if chain is not None:
+        return int(chain.get("status") or 0) == 0
+    return str(rec.get("status") or "").lower() == "active" and not rec.get("verdict")
+
+
 # ----------------------------------------------------------------------------------------------- main
 def verify_policy(policy_id: str, *, cg: Any, rpc_mainnet: Any, rpc_devnet: Any | None = None,
                   api_base: str = DEFAULT_API, get: Callable[[str], Any] | None = None,
@@ -214,6 +225,10 @@ def verify_policy(policy_id: str, *, cg: Any, rpc_mainnet: Any, rpc_devnet: Any 
             chain_err = type(e).__name__
     if not api and not chain:
         raise VerifyError(f"policy {policy_id} not found (API {api_base} and devnet RPC)")
+    if not isinstance(api.get("terms"), dict) and _unsettled(api.get("record") or {}, chain):
+        raise NotSettledError(
+            f"policy {pda or policy_id} is not settled yet (status Active): its TermsDoc is revealed with the "
+            "verdict, so verify becomes available after settlement")
     pv, published = policy_view(policy_id, api, chain)
     res = VerifyResult(policy=pv.policy, published=published, recomputed=None, anchored=chain is not None)
     cluster = _cluster_name(rpc_devnet)

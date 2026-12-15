@@ -18,7 +18,7 @@ BAL="$(curl -s -m 20 "$RPC" -H 'content-type: application/json' \
 echo "devnet admin $ADMIN balance ${BAL:-?} lamports"
 if [ "${SKIP_DEPLOY:-0}" != "1" ]; then
 if [ -z "$BAL" ] || [ "$BAL" -lt "${MIN_DEPLOY_LAMPORTS:-5000000000}" ]; then
-  echo "admin needs >= 5 SOL on devnet (faucet.solana.com); a deploy holds ~2.6 SOL + the same in the buffer." >&2
+  echo "admin needs >= 5 SOL on devnet (faucet.solana.com); a deploy holds ~1 SOL of ProgramData rent + a temporary buffer of the same size (refunded)." >&2
   echo "(program already deployed and current? rerun with SKIP_DEPLOY=1)" >&2
   exit 2
 fi
