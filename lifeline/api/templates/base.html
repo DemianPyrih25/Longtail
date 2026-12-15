@@ -45,7 +45,7 @@
   else if (!rm && viaEntry) d.classList.add("arriving", "arrive-own");
 })();
 </script>
-<link rel="stylesheet" href="/static/motion/lightflow.css">
+<link rel="stylesheet" href="/static/motion/lightflow.css?v=3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -172,7 +172,7 @@
 <div id="toast" aria-live="polite"></div>
 <script>window.LIFELINE = {{ {"cluster": cluster, "program_id": program_id, "explorer_suffix": explorer_suffix, "usdc_mint": usdc_mint | default(none)} | tojson }};</script>
 <script src="/static/js/common.js"></script>
-<script src="/static/motion/lightflow.js" defer></script>
+<script src="/static/motion/lightflow.js?v=3" defer></script>
 <script src="/static/js/entry.js" defer></script>
 <script src="/static/js/shell.js" defer></script>
 {% block scripts %}{% endblock %}

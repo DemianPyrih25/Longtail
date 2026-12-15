@@ -8,7 +8,9 @@
 }
 html.ll-arrive-pending::after { content: ""; }
 /* the inner layer overhangs the viewport by 30% on every side so its scale / turn never shows an edge */
+.ll-bloom { will-change: opacity; }
 .ll-bloom-i {
+  will-change: transform;
   --ox: calc(var(--bx, 70vw) + 30vw); --oy: calc(var(--by, 40vh) + 30vh);
   position: absolute; inset: -30vh -30vw; display: block; transform-origin: var(--ox) var(--oy);
   background:

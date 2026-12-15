@@ -296,7 +296,7 @@
   function expand(opts) {
     opts = opts || {};
     const href = opts.href || null;
-    const dur = clamp(+opts.duration || 1050, 300, 3000);
+    const dur = clamp(+opts.duration || 620, 300, 3000);
     if (level() === 0 || !document.body) {
       if (href) location.assign(href);   // reduced motion: straight there, nothing animates
       return Promise.resolve();
@@ -306,16 +306,13 @@
     bloom = { t0: now(), dur, dir: 1 };
     wakeAll();
     H.classList.add("ll-expanding");
-    const R = Math.hypot(Math.max(o.x, innerWidth - o.x), Math.max(o.y, innerHeight - o.y)) + 40;
-    const at = " at " + o.x.toFixed(0) + "px " + o.y.toFixed(0) + "px)";
+    // opacity + transform only: both run on the compositor, so the bloom stays smooth while the next page loads
+    // (an animated clip-path repaints the whole screen on every frame)
     const done = [];
     if (v.animate) {
-      done.push(v.animate([{ clipPath: "circle(0px" + at, opacity: 0.6 }, { clipPath: "circle(" + (R * 0.35).toFixed(0) + "px" + at, opacity: 1, offset: 0.35 },
-        { clipPath: "circle(" + R.toFixed(0) + "px" + at, opacity: 1 }], { duration: dur, easing: "cubic-bezier(.6,0,.25,1)", fill: "forwards" }).finished);
-      done.push(v.firstChild.animate([{ transform: "scale(.8) rotate(-6deg)" }, { transform: "scale(1) rotate(0deg)" }],
-        { duration: dur * 1.1, easing: "cubic-bezier(.3,0,.2,1)", fill: "forwards" }).finished);
-    } else {
-      v.style.clipPath = "circle(" + R.toFixed(0) + "px" + at;
+      done.push(v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur, easing: "cubic-bezier(.5,0,.2,1)", fill: "forwards" }).finished);
+      done.push(v.firstChild.animate([{ transform: "scale(.55) rotate(-6deg)" }, { transform: "scale(1) rotate(0deg)" }],
+        { duration: dur, easing: "cubic-bezier(.3,0,.2,1)", fill: "forwards" }).finished);
     }
     return Promise.all(done).catch(() => {}).then(() => {
       H.classList.remove("ll-expanding");
@@ -332,15 +329,15 @@
       const c = origin(null);
       v = makeVeil(c.x, c.y);
     }
-    bloom = { t0: now(), dur: 1100, dir: -1 };
+    bloom = { t0: now(), dur: 700, dir: -1 };
     wakeAll();
     H.classList.add("ll-arriving");
     try { document.dispatchEvent(new CustomEvent("lifeline:arrive")); } catch (e) { /* old browsers */ }
     const fin = v.animate
-      ? v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }).finished
+      ? v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }).finished
       : Promise.resolve();
     if (v.animate) v.firstChild.animate([{ transform: "scale(1)" }, { transform: "scale(1.25) rotate(6deg)" }],
-      { duration: 900, easing: "cubic-bezier(.3,0,.2,1)", fill: "forwards" });
+      { duration: 600, easing: "cubic-bezier(.3,0,.2,1)", fill: "forwards" });
     return fin.catch(() => {}).then(() => {
       v.remove();
       if (veil === v) veil = null;
