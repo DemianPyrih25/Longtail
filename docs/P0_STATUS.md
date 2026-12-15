@@ -9,12 +9,10 @@ acceptance flows passed there (`scripts/devnet_up.sh` → `ACCEPTANCE PASS`, exi
 anchored. One P0 deliverable still fails, and it needs the user:
 
 1. **Public URL.** The book and pages still listen on 127.0.0.1 only (`docs/DEPLOY.md` lists the options).
-2. **First git commit.** The fresh-clone acceptance test passes on a simulated clone; a real `git clone` needs the
-   commit (user decision).
+2. **First git commit.** Done: pushed to GitHub (`main`, commit 4605645 on 2026-12-15).
 
-Open design decision for the user (does not block a P0 test, but touches an inviolable rule): whether an
-unsalted `evidence_commit` over our PublicEvidence document, which contains CoinGecko-derived prices, is allowed
-onchain. See "Open decision: evidence_commit and the CoinGecko rule" below.
+Decided by the user on 2026-12-15: the unsalted `evidence_commit` over our PublicEvidence document stays as it is
+(CONTRACTS §2 reading). See "Decision: evidence_commit and the CoinGecko rule" below.
 
 Honest caveat on the book: book commits seq 0–15 were sealed while the program was not on devnet and were anchored
 only at 08:30 UTC today, **after** their `outcome_deadline`. `/v1/book/commits` marks them
@@ -338,7 +336,9 @@ policies.
 - Re-run: `uv run pytest -q` → 322 passed; `bash scripts/fresh_clone_check.sh` → PASS (195 files, 23/23, 317 passed +
   5 skipped in the copy). Rust tests not re-run (nothing in `programs/` changed except the `deploy.sh` comment).
 
-### Open decision: evidence_commit and the CoinGecko rule
+### Decision: evidence_commit and the CoinGecko rule
+
+**Decided 2026-12-15 by the user: keep as it is.** The analysis below is kept for the record.
 
 `evidence_commit = SHA-256("LIFELINE_EVIDENCE_V1" ‖ 0x00 ‖ canonical JSON of PublicEvidence)` is unsalted and is
 written onchain in every settled Policy account; the book's verdict leaves (kind 3) carry it too, so it is also
@@ -377,5 +377,4 @@ trades endpoint.
 3. **Allow the first git commit.** Nothing is committed. The fresh-clone check simulates the tracked set (187 files,
    no `.env`, `keys/`, `data/`); a real clone and the submission need the commit (and a remote, if wanted).
 4. Optional: try `/protect` once with a real Phantom wallet on devnet (the program is deployed now).
-5. **Confirm the `evidence_commit` reading** (section "Open decision" above): keep the CONTRACTS §2 reading, or
-   choose the strict reading and accept the schema change, new REPLAY settlements and weaker `verify`.
+5. ~~Confirm the `evidence_commit` reading~~ Done: the user chose to keep it as it is (2026-12-15).
