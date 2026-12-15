@@ -79,6 +79,18 @@ seed_url = os.environ.get("LIFELINE_SEED_URL", "").strip()
 if seed_file and not Path(seed_file).is_file():
     print("lifeline-start: LIFELINE_SEED_FILE is set but the file is absent, starting without a seed")
     seed_file = ""
+def book_is_empty(path):
+    import sqlite3
+    try:
+        con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        try:
+            return all(con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] == 0 for t in ("quotes", "policies"))
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - unreadable or unknown schema: treat as a real book, never replace it
+        return False
+
+
 allowed = {"lifeline.db", "devnet.json", "calibration.json", "model_train.json", "model.json"}
 if seed_file or seed_url:
     if seed_file:
@@ -103,7 +115,12 @@ if (seed_file or seed_url) and raw:
                 continue
             target = db if name == "lifeline.db" else data / name
             if name == "lifeline.db" and target.exists():
-                continue  # the book is never overwritten; the small public JSON files are refreshed
+                # the book is never overwritten; the small public JSON files are refreshed. One exception for a
+                # first cutover: LIFELINE_SEED_REPLACE_EMPTY=1 replaces a book that has no quotes and no policies.
+                if not (os.environ.get("LIFELINE_SEED_REPLACE_EMPTY") == "1" and book_is_empty(target)):
+                    continue
+                for ext in ("-wal", "-shm"):
+                    Path(str(target) + ext).unlink(missing_ok=True)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(tf.extractfile(m).read())
             got.append(name)

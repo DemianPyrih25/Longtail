@@ -186,7 +186,30 @@ deploy. The seed is used once; afterwards the book lives on the disk.
 
 Needs: the repo on GitHub and a Railway account (check its current trial and plan terms).
 
-1. **New Project** → **Deploy from GitHub repo** → pick the repository. Railway finds the `Dockerfile` and builds it.
+One Railway project with **one service** (`lifeline`): the same FastAPI process serves the web pages and the API, so
+there is no separate web service. The book is SQLite on a Railway **Volume** at `/app/data`; its tables are created
+by the app at start (`CREATE TABLE IF NOT EXISTS`), so there is no separate migration step and no Postgres.
+`railway.toml` (repo root) sets the Dockerfile build, the start command `lifeline-start`, the health check
+`/v1/health` and one replica (the one-live-writer rule).
+
+| Variable (service `lifeline`) | Value |
+|---|---|
+| `COINGECKO_API_KEY` | secret, server only |
+| `SOLANA_MAINNET_RPC` | secret if the URL embeds a key (Helius), server only |
+| `SOLANA_DEVNET_RPC` | optional |
+| `LIFELINE_PRICING_KEY_JSON`, `LIFELINE_SETTLER_KEY_JSON` | the keypair files' content |
+| `LIFELINE_ADMIN_KEY_JSON` | only for the test-USDC faucet (devnet mint authority) |
+| `LIFELINE_CLUSTER` | `devnet` |
+| `LIFELINE_MODEL_PATH` | `models/model.json` |
+| `LIFELINE_LOOPS`, `LIFELINE_HOUSE` | `1` once this host is the live writer, `0` before the cutover |
+| `LIFELINE_PUBLIC_URL` | `https://<name>.up.railway.app` |
+| `LIFELINE_TRUST_PROXY` | `1` |
+
+The browser never receives any of these: pages get only the cluster name, the program id, the test-USDC mint and the
+explorer suffix.
+
+1. **New Project** → **Deploy from GitHub repo** → pick the repository (or `railway up` from the repo root).
+   Railway builds the `Dockerfile` as `railway.toml` says.
 2. Service → **Variables**: `COINGECKO_API_KEY`, `SOLANA_MAINNET_RPC`, `LIFELINE_CLUSTER=devnet`,
    `LIFELINE_MODEL_PATH=models/model.json`, `LIFELINE_LOOPS=1`, `LIFELINE_HOUSE=1`, and the keys as
    `LIFELINE_PRICING_KEY_JSON` and `LIFELINE_SETTLER_KEY_JSON` (paste each file's content; Railway has no secret

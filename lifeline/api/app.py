@@ -133,7 +133,14 @@ def create_app(service: Service | None = None, *, loops: bool | None = None) -> 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         if state["service"] is None:
+            trace = os.environ.get("LIFELINE_STARTUP_TRACE") == "1"   # host debugging: stacks if startup stalls
+            if trace:
+                import faulthandler
+                import sys
+                faulthandler.dump_traceback_later(30, repeat=True, file=sys.stderr)
             state["service"] = build_service()
+            if trace:
+                faulthandler.cancel_dump_traceback_later()
             state["service"].house_disabled = os.environ.get("LIFELINE_HOUSE", "1") == "0"
         run_loops = loops if loops is not None else os.environ.get("LIFELINE_LOOPS", "1") != "0"
         tasks = []

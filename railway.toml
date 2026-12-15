@@ -1,0 +1,15 @@
+# Railway config for the Lifeline backend: ONE service that serves the web pages and the API (FastAPI).
+# Step by step: docs/DEPLOY.md, section C. Secrets are never in this file; they are service variables.
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+# lifeline-start (in the Dockerfile): keypairs from *_KEY_JSON variables, first-boot data, then uvicorn on $PORT.
+startCommand = "lifeline-start"
+healthcheckPath = "/v1/health"
+healthcheckTimeout = 300
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 10
+# One replica only: the background loops (settler, book committer) must have exactly one live writer.
+numReplicas = 1

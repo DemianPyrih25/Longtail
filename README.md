@@ -22,6 +22,8 @@ can be re-run by anyone.
   </tr>
 </table>
 
+**Live app: [lifeline-production-0a341f7e.up.railway.app](https://lifeline-production-0a341f7e.up.railway.app)** (Solana devnet, test USDC)
+
 Built for *Long Tail: a CoinGecko API Hackathon on Solana* (track: Trading & Financial Markets). Runs on Solana
 devnet with test USDC. Nothing here is real money.
 
@@ -41,9 +43,9 @@ Data by CoinGecko API.
 
 | | |
 |---|---|
-| **P0: core** | Done except the public URL. All three onchain acceptance flows passed **on devnet** (`scripts/devnet_up.sh` → `ACCEPTANCE PASS`). The book and pages run locally until a public URL is set up |
+| **P0: core** | Done. All three onchain acceptance flows passed **on devnet** (`scripts/devnet_up.sh` → `ACCEPTANCE PASS`). The live book runs at [lifeline-production-0a341f7e.up.railway.app](https://lifeline-production-0a341f7e.up.railway.app) |
 | **P1: vaults, creator bonds, gallery, funding links** | Built and tested. Creator bonds are **not yet on devnet**: they need a program upgrade, and until then `/bonds` says so. Funding-link scan v2 is opt-in per policy and not switched on yet |
-| **P2: Blink and public resolver API** | Done. The Blink transaction was simulated on devnet. It needs a public URL to be shown in a wallet |
+| **P2: Blink and public resolver API** | Done. Blink: `https://lifeline-production-0a341f7e.up.railway.app/api/actions/insure?mint=<mint>`; resolver API: `https://lifeline-production-0a341f7e.up.railway.app/v1/resolver/rules` |
 | Python tests | `uv run pytest -q` → **461 passed** |
 | Program tests | **3 unit + 148 LiteSVM** passed (Docker toolchain) |
 | Fresh clone | `bash scripts/fresh_clone_check.sh` → PASS |
@@ -72,7 +74,7 @@ Everything you need is on devnet. You need no real money and no help from us.
 
 1. **Wallet.** Switch Phantom, Backpack or Solflare to **devnet**. Get a little devnet SOL for network fees from
    [faucet.solana.com](https://faucet.solana.com).
-2. **Open the app** and press **Connect wallet** (or **Try the demo** to look around without a wallet).
+2. **Open the app** at [lifeline-production-0a341f7e.up.railway.app](https://lifeline-production-0a341f7e.up.railway.app) and press **Connect wallet** (or **Try the demo** to look around without a wallet).
 3. **Test USDC.** On `/protect`, press **Get 1,000 test USDC**. The built-in faucet (`POST /v1/faucet`) mints
    1,000 test USDC to your wallet, once per wallet per 24 h.
 4. **Buy cover.** Pick a token, read the signed price and its parts, and buy. Then open your policy page, which
@@ -82,6 +84,7 @@ Everything you need is on devnet. You need no real money and no help from us.
 | Item | Address or value |
 |---|---|
 | Program ID | [`FqqS8sjGb2Durn8z1z115DK4AzD9RuScwjZM4axdU2T2`](https://explorer.solana.com/address/FqqS8sjGb2Durn8z1z115DK4AzD9RuScwjZM4axdU2T2?cluster=devnet) |
+| Live app | [https://lifeline-production-0a341f7e.up.railway.app](https://lifeline-production-0a341f7e.up.railway.app) (Railway) |
 | Cluster | Solana devnet |
 | Vaults | Funded: **Core** about 50,100 test USDC and **Frontier** 25,000 test USDC (2026-12-15) |
 | Faucet | Checked 2026-12-15: a mint of 1,000 test USDC to a fresh address landed on devnet |
