@@ -65,13 +65,7 @@ html.llm .btn { transition: border-color .2s, filter .2s, transform .3s cubic-be
 html.llm .wallet-btn { transition: filter .2s, transform .2s cubic-bezier(.22, 1, .36, 1), scale 160ms cubic-bezier(.2, 0, 0, 1); }
 html.llm .kbd { transition: scale 160ms cubic-bezier(.2, 0, 0, 1); }
 
-/* ---------------------------------------------------------------- M25 nav: hover hairline on the links that are not current */
-html.llm .nav-links a:not(.on)::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 1px; pointer-events: none;
-  background: linear-gradient(90deg, transparent, var(--sl-highlight), transparent);
-  transform: scaleX(0); opacity: 0; transition: transform 260ms cubic-bezier(.22, 1, .36, 1), opacity 260ms;
-}
-html.llm .nav-links a:not(.on):hover::after { transform: scaleX(1); opacity: .7; }
+/* M25 nav hover now lives in lifeline.css (app shell: pill hover, crest under the current page). */
 
 /* ---------------------------------------------------------------- M32 field focus: one soft ring ripple */
 html.llm .field:focus-within { animation: llm-focus 700ms cubic-bezier(.22, 1, .36, 1) 1; }

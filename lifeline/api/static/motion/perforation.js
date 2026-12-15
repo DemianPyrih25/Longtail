@@ -9,7 +9,7 @@
    layout: M15 the REFUSE verdict card on /policy/{id}; M16 the /proof header band; M17 the footer wordband.
    One WebGL context for all places: a shared offscreen canvas renders the visible place and copies it into the place's
    2D canvas. Pauses off screen and in hidden tabs. Not under reduced motion or on low-power devices. */
-import { reduced, lowPower, desktop, webglOK, addTick, observe, clamp, smooth, easeInOut, viewProgress, scroll,
+import { reduced, calm, lowPower, desktop, webglOK, addTick, observe, clamp, smooth, easeInOut, viewProgress, scroll,
   STATIC_URL, layer, bench, loadCSS, wake } from "./fx-core.js";
 
 const VERT = "attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }";
@@ -183,7 +183,8 @@ let G = null;
 export function init() {
   loadCSS("backdrop.css");
   if (reduced() || lowPower()) return;
-  const found = PLACES.map((pl) => ({ pl, host: document.querySelector(pl.sel) })).filter((x) => x.host);
+  // calm (app pages): only the REFUSE evidence card keeps its perforation
+  const found = PLACES.filter((pl) => !calm() || pl.id === "card").map((pl) => ({ pl, host: document.querySelector(pl.sel) })).filter((x) => x.host);
   if (!found.length || !webglOK()) return;
   found.forEach(({ pl, host }) => observe(host, (v) => { if (v && !host.__moPerf) { host.__moPerf = true; mount(pl, host); } }, "50% 0px 50% 0px"));
 }

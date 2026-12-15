@@ -10,14 +10,14 @@
    - /proof pulse line: a soft light travels along the existing heartbeat path.
    At rest (top of the page, no pointer) every transform is identity: the static design is unchanged.
    Reduced motion: nothing starts. */
-import { reduced, desktop, clamp, smooth, addTick, observe, scroll, loadCSS, layer, wake } from "./fx-core.js";
+import { reduced, calm, desktop, clamp, smooth, addTick, observe, scroll, loadCSS, layer, wake } from "./fx-core.js";
 
 export function init() {
   loadCSS("backdrop.css");
   if (reduced()) return;
   document.documentElement.classList.add("mo-bd");
   document.querySelectorAll(".hero-light").forEach(heroLight);
-  figures();
+  if (!calm()) figures();       // the object figures are retired on app pages (and hidden by lifeline.css)
   pulseLine();
   // the perforation layer rides on this module, so boot.js needs no extra entry for it
   import("./perforation.js").then((m) => m.init()).catch((e) => console.warn("motion: perforation.js not loaded", e));

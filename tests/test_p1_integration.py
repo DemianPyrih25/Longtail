@@ -59,17 +59,24 @@ def client():
 def test_p1_pages_registered_and_in_nav(client, path, active):
     r = client.get(path)
     assert r.status_code == 200, path
-    nav = r.text.split('<div class="nav-links">', 1)[1].split("</div>", 1)[0]
+    nav = r.text.split('<nav class="appnav"', 1)[1].split("</nav>", 1)[0]
     for href in ("/book", "/protect", "/policy", "/vaults", "/bonds", "/proof", "/gallery"):
         assert f'href="{href}"' in nav
-    assert f'href="{active}" class="on"' in nav
+    # the current page is marked for assistive tech and styled "on"; exactly one item is current
+    assert f'href="{active}" aria-current="page"' in nav and nav.count('aria-current="page"') == 1
+    # grouped navigation: Proof and Underwriters are disclosure buttons; the group holding the page is lit
+    assert 'aria-controls="nav-menu-proof"' in nav and 'aria-controls="nav-menu-uw"' in nav
+    group = {"/book": "proof", "/proof": "proof", "/gallery": "proof", "/vaults": "uw", "/bonds": "uw"}.get(active)
+    if group:
+        assert f'nav-trigger on" id="nav-btn-{group}"' in nav
     assert "Data by CoinGecko API" in r.text
 
 
 def test_footer_links_p1_pages(client):
     t = client.get("/book").text
-    for label in ("Underwriter vaults", "Creator bonds", "Manipulation gallery"):
-        assert label in t
+    foot = t.split('<footer class="footer"', 1)[1]          # the footer uses the app nav's names
+    for href, label in (("/vaults", "Vaults"), ("/bonds", "Creator bonds"), ("/gallery", "Manipulation gallery")):
+        assert f'<a href="{href}">{label}</a>' in foot
 
 
 def test_bond_actions_off_until_program_has_bonds(client, monkeypatch):

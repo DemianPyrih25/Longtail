@@ -1,19 +1,35 @@
 /* /gallery — real manipulation cases (P1). Built on tokens.css + lifeline.css aliases; design/3.pen frame
    "P·09 — Manipulation gallery (P1)". Neutral surfaces, the refuse accent only on verdict marks. */
 
-.gal-hero h1 { max-width: 820px; font-size: var(--t-h1); line-height: 1.05; letter-spacing: -1.4px; margin: 0; }
-.gal-hero .eyebrow a:hover { color: var(--text); }
-.gal-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 26px; }
-.gal-chips span { font: 400 12px/1 var(--mono); color: var(--muted); border: 1px solid var(--line-soft); border-radius: var(--r-pill); padding: 7px 12px; }
-.gal-chips a { border-bottom: 1px dotted var(--sl-hairline-3); }
-.gal-note { color: var(--dim); font-size: var(--t-small); line-height: 1.6; margin: 18px 0 0; max-width: 820px; }
+.gal-hero .eyebrow .chip { margin-left: 4px; }
 .gal-note b { color: var(--text); font-weight: 500; }
 
-.gal-index { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin: 8px 0 40px; }
-.gal-index a { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 16px; border: 1px solid var(--line);
-  border-radius: var(--r-md); background: var(--panel); font-size: 13px; transition: border-color .2s; }
-.gal-index a:hover { border-color: var(--line-soft); }
-.gal-index b { font-weight: 500; font-size: 15px; }
+/* case list: one row per case, the verdict and the seller share as a mini bar against the limit */
+.gal-list { overflow: hidden; }
+.gal-list-head, .gal-row { display: grid; grid-template-columns: minmax(200px, 1.3fr) minmax(170px, 1fr) minmax(220px, 1.3fr) 100px minmax(150px, .9fr);
+  gap: 16px; align-items: center; padding: 14px 22px; }
+.gal-list-head { font-size: 12px; color: var(--dim); border-bottom: 1px solid var(--line); padding-top: 14px; padding-bottom: 12px; }
+.gal-list-head .num, .gal-row .num { text-align: right; }
+.gal-row { border-bottom: 1px solid var(--line); font-size: 13px; transition: background-color .2s; }
+.gal-row:last-child { border-bottom: 0; }
+.gal-row:hover { background: rgba(236, 234, 230, .015); }
+.gal-row-main { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.gal-row-main b { font-weight: 500; font-size: 15px; color: var(--text); }
+.gal-row-main:hover b { text-decoration: underline; text-decoration-color: var(--sl-hairline-3); text-underline-offset: 4px; }
+.gal-row-date { font: 400 11.5px/1.4 var(--mono); }
+.gal-row-v { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+.gal-row-share { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; }
+.gal-row .num a { color: var(--sl-head); border-bottom: 1px dotted var(--sl-hairline-3); }
+.gal-mini { position: relative; display: inline-block; width: 110px; height: 8px; border-radius: 999px; background: rgba(236, 234, 230, .06); border: 1px solid var(--line); }
+.gal-mini > span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: var(--v-refuse-core); }
+.gal-mini > i { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--chart-trigger); }
+@media (max-width: 980px) {
+  .gal-list-head { display: none; }
+  .gal-row { grid-template-columns: 1fr auto; gap: 8px 14px; padding: 14px 18px; }
+  .gal-row-main { grid-column: 1 / -1; }
+  .gal-row-share { grid-column: 1 / -1; }
+  .gal-row .num { text-align: left; }
+}
 
 .gal-case { margin-bottom: 40px; scroll-margin-top: 90px; overflow: hidden; }
 /* the card clips (overflow: hidden), so the wallet table scrolls inside its own box on narrow screens */
@@ -80,6 +96,7 @@
 
 /* verify */
 .gal-verify-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+.gal-verify-grid > * { min-width: 0; }
 @media (max-width: 980px) { .gal-verify-grid { grid-template-columns: 1fr; } }
 .gal-verify p { color: var(--muted); font-size: 13.5px; line-height: 1.6; margin: 0 0 12px; }
 .gal-verify p b { color: var(--text); font-weight: 500; }

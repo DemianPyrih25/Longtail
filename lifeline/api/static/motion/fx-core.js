@@ -10,6 +10,10 @@ export const STATIC_URL = new URL("../", import.meta.url).href;     // .../stati
 const rmMQ = matchMedia("(prefers-reduced-motion: reduce)");
 const html = document.documentElement;
 
+/* Calm mode: app pages (base.html sets data-motion="calm" on <html> and <body>). Content is visible at once; only subtle
+   touches run (no figures, perforation only on the REFUSE evidence card). */
+export const calm = () => html.dataset.motion === "calm" || (document.body && document.body.dataset.motion === "calm");
+
 export const reduced = () => rmMQ.matches || html.classList.contains("rm") || html.classList.contains("llm-rm") || html.dataset.motion === "off";
 
 /* Low-power hint (MOTION.md section 8): no three.js and no perforation animation. ?fx=force overrides it. */

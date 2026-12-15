@@ -1,16 +1,56 @@
-{% set active = active | default("book") %}<!DOCTYPE html>
-<html lang="en">
+{#- Lifeline APP shell. Every app page extends this template.
+    Variables a child may set at its top level (before any block):
+      active  page key for the nav: protect | policy | book | proof | gallery | api | vaults | bonds  (default "book")
+      motion  "calm" (app pages: content visible at once, subtle touches only) or "full"           (default "calm")
+      shell   "app" (app bar, entry prompt, compact footer) or "bare" (no app bar, no prompt)       (default "app")
+    Entry state (static/js/shell.js): a visitor has ENTERED when a wallet is connected or localStorage
+    "lifeline_entry" is set (by the landing page or by the prompt below). Deep links never block: a visitor who has not
+    entered sees the full page with a slim, dismissible "Connect wallet / Try the demo" prompt. -#}
+{% set active = active | default("book") %}
+{% set motion = motion | default("calm") %}
+{% set shell = shell | default("app") %}
+{% set proof_keys = ["book", "proof", "gallery", "api"] %}
+{% set uw_keys = ["vaults", "bonds"] %}
+{#- /api (P2 resolver reference) is registered unconditionally by app.py (register_resolver_api). Included routers do not
+    expose a path on app.routes in this FastAPI version, so the link is not derived from the route table. -#}
+{% set has_api = true %}
+{%- macro cur(key) -%}{% if active == key %} aria-current="page"{% endif %}{%- endmacro -%}
+<!DOCTYPE html>
+<html lang="en" data-motion="{{ motion }}" data-shell="{{ shell }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#121214">
+<meta name="theme-color" content="#141416">
 <title>{% block title %}Lifeline{% endblock %}</title>
+<script>
+/* Before first paint (static/js/shell.js has the details). Storage can throw in privacy modes.
+   - entry state: html[data-entry-state] = out | demo | wallet, from localStorage lifeline_entry; no flash of the prompt;
+   - arrival from the landing entry transition: lightflow.js (sessionStorage ll-arrive) covers the first frame with its
+     pearl veil (html.ll-arrive-pending) and fades it back; the app bar waits (html.arrive-wait) and slides in on the
+     "lifeline:arrive" event. entry.js without the light (sessionStorage lifeline_entered_at) gets the shell's own
+     light (html.arriving.arrive-own). Reduced motion: none of this. */
+(function () {
+  var d = document.documentElement, ls = null, ss = null;
+  try { ls = window.localStorage; ss = window.sessionStorage; } catch (e) {}
+  var get = function (s, k) { try { return s ? s.getItem(k) : null; } catch (e) { return null; } };
+  var fresh = function (k) { var t = +get(ss, k) || 0; return t > 0 && Date.now() - t < 15000; };
+  var mode = get(ls, "lifeline_entry");
+  d.setAttribute("data-entry-state", mode === "demo" || mode === "wallet" ? mode : "out");
+  if (get(ss, "lifeline_prompt_dismissed")) d.classList.add("entry-dismissed");
+  var rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var viaLight = fresh("ll-arrive"), viaEntry = fresh("lifeline_entered_at");
+  try { ss && ss.removeItem("lifeline_entered_at"); } catch (e) {}
+  if (!rm && viaLight) d.classList.add("ll-arrive-pending", "arrive-wait");
+  else if (!rm && viaEntry) d.classList.add("arriving", "arrive-own");
+})();
+</script>
+<link rel="stylesheet" href="/static/motion/lightflow.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-{% set og_desc = "24-hour survival cover for long-tail Solana tokens. Pick a token, see a signed price or the reason it is refused. Settled by a deterministic resolver anyone can re-run; every quote, policy and verdict is published in a public book." %}
+{% set og_desc = "24-hour survival cover for long-tail Solana tokens, on devnet with test USDC. Pick a token, see a signed price or the reason it is refused. Settled by a deterministic resolver anyone can re-run; every quote, policy and verdict is published in a public book." %}
 <meta name="description" content="{{ og_desc }}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Lifeline">
@@ -27,49 +67,90 @@
 <meta name="twitter:image" content="/static/img/cover-og.png">
 <link rel="stylesheet" href="/static/css/tokens.css">
 <link rel="stylesheet" href="/static/css/lifeline.css">
-<script src="/static/motion/boot.js?v=1"></script>
+<script src="/static/motion/boot.js?v=2"></script>
 {% block head %}{% endblock %}
 </head>
-<body class="page-{{ active }}">
+<body class="page-{{ active }} shell-{{ shell }}" data-motion="{{ motion }}">
+<a class="skip-link" href="#main">Skip to content</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs><linearGradient id="cring-grad" x1="0" y1="0" x2="1" y2="1">
     <stop offset="0" stop-color="#5E6661"/><stop offset=".35" stop-color="#8A8681"/><stop offset=".75" stop-color="#98938A"/><stop offset="1" stop-color="#B5B1A8"/>
   </linearGradient></defs>
 </svg>
-<nav class="nav">
-  <a class="wordmark" href="/" aria-label="Lifeline home">
-    <span class="shield-ring" aria-hidden="true"></span>
-    Lifeline
-  </a>
-  <div class="nav-links">
-    <a href="/book" class="{{ 'on' if active == 'book' else '' }}">Public book</a>
-    <a href="/protect" class="{{ 'on' if active == 'protect' else '' }}">Protect</a>
-    <a href="/policy" class="{{ 'on' if active == 'policy' else '' }}">Policies</a>
-    <a href="/vaults" class="{{ 'on' if active == 'vaults' else '' }}">Vaults</a>
-    <a href="/bonds" class="{{ 'on' if active == 'bonds' else '' }}">Bonds</a>
-    <a href="/proof" class="{{ 'on' if active == 'proof' else '' }}">Proof</a>
-    <a href="/gallery" class="{{ 'on' if active == 'gallery' else '' }}">Gallery</a>
+{% if shell == "app" %}
+{% block appbar %}
+<header class="appbar" id="appbar">
+  <div class="appbar-in">
+    <a class="wordmark" href="/" title="Back to the Lifeline landing page" aria-label="Lifeline, back to the landing page">
+      <span class="shield-ring" aria-hidden="true"></span><span class="wm-text">Lifeline</span>
+    </a>
+    <nav class="appnav" id="appnav" aria-label="App">
+      <ul class="nav-links" id="nav-panel">
+        <li class="nav-li"><a class="nav-item nav-primary{{ ' on' if active == 'protect' }}" href="/protect"{% if active == 'protect' %} aria-current="page"{% endif %}><span class="nav-dot" aria-hidden="true"></span>Protect</a></li>
+        <li class="nav-li"><a class="nav-item{{ ' on' if active == 'policy' }}" href="/policy"{% if active == 'policy' %} aria-current="page"{% endif %}>My policy</a></li>
+        <li class="nav-li nav-group{{ ' on' if active in proof_keys }}" data-nav-group>
+          <button type="button" class="nav-item nav-trigger{{ ' on' if active in proof_keys }}" id="nav-btn-proof" aria-expanded="false" aria-controls="nav-menu-proof">Proof<svg class="chev" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>
+          <span class="nav-group-label" aria-hidden="true">Proof</span>
+          <div class="nav-menu" id="nav-menu-proof">
+            <a class="nav-sub{{ ' on' if active == 'book' }}" href="/book"{{ cur('book') }}><b>Public book</b><span>Every quote, policy and verdict; predicted next to realized</span></a>
+            <a class="nav-sub{{ ' on' if active == 'proof' }}" href="/proof"{{ cur('proof') }}><b>Model proof</b><span>Out-of-sample calibration of the pricing model</span></a>
+            <a class="nav-sub{{ ' on' if active == 'gallery' }}" href="/gallery"{{ cur('gallery') }}><b>Manipulation gallery</b><span>Real manipulated crashes, with tx hashes</span></a>
+            {% if has_api or active == "api" %}<a class="nav-sub{{ ' on' if active == 'api' }}" href="/api"{{ cur('api') }}><b>Public API</b><span>Resolver endpoints anyone can call</span></a>{% endif %}
+          </div>
+        </li>
+        <li class="nav-li nav-group{{ ' on' if active in uw_keys }}" data-nav-group>
+          <button type="button" class="nav-item nav-trigger{{ ' on' if active in uw_keys }}" id="nav-btn-uw" aria-expanded="false" aria-controls="nav-menu-uw">Underwriters<svg class="chev" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>
+          <span class="nav-group-label" aria-hidden="true">Underwriters</span>
+          <div class="nav-menu" id="nav-menu-uw">
+            <a class="nav-sub{{ ' on' if active == 'vaults' }}" href="/vaults"{{ cur('vaults') }}><b>Vaults</b><span>Deposit test USDC that backs open policies</span></a>
+            <a class="nav-sub{{ ' on' if active == 'bonds' }}" href="/bonds"{{ cur('bonds') }}><b>Creator bonds</b><span>First-loss capital a token creator puts up</span></a>
+          </div>
+        </li>
+        <li class="nav-li nav-panel-state">
+          <span class="badge" title="Program cluster">{{ cluster }} · test USDC</span>
+          <span class="entry-chip" data-entry-chip><span class="ec-dot" aria-hidden="true"></span>Demo · {{ cluster }}<button type="button" class="ec-exit" data-demo-exit>Exit demo</button></span>
+        </li>
+      </ul>
+    </nav>
+    <div class="nav-actions">
+      <span class="badge hide-md" title="Program cluster: every amount on this site is test USDC">{{ cluster }} · test USDC</span>
+      <span class="entry-chip hide-sm" data-entry-chip title="Demo mode: {{ cluster }} and test USDC, no real money"><span class="ec-dot" aria-hidden="true"></span>Demo · {{ cluster }} · test USDC<button type="button" class="ec-exit" data-demo-exit aria-label="Exit demo"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 2l6 6M8 2l-6 6"/></svg></button></span>
+      <button class="wallet-btn" id="wallet-btn" type="button"><span class="dot"></span><span id="wallet-label">Connect wallet</span></button>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-panel" aria-label="Open menu"><span></span><span></span></button>
+    </div>
   </div>
-  <div class="nav-actions">
-    <a class="hide-sm muted" href="/policy" style="font-size:14px">Verify a policy</a>
-    <span class="badge" title="Program cluster">{{ cluster }} · test USDC</span>
-    <button class="wallet-btn" id="wallet-btn" type="button"><span class="dot"></span><span id="wallet-label">Connect wallet</span></button>
+  <div class="appbar-crest" aria-hidden="true"></div>
+</header>
+<div class="entry-bar" id="entry-bar" role="region" aria-label="Get started">
+  <div class="entry-in">
+    <span class="entry-glint" aria-hidden="true"></span>
+    <p class="entry-copy"><b>Lifeline runs on {{ cluster }} with test USDC, no real money.</b> <span>Connect a wallet to buy cover, or try the demo to look around first.</span></p>
+    <div class="entry-actions">
+      <button type="button" class="btn primary small" data-enter="wallet">Connect wallet</button>
+      <button type="button" class="btn small" data-enter="demo">Try the demo</button>
+      <button type="button" class="entry-x" id="entry-dismiss" aria-label="Dismiss"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 2l6 6M8 2l-6 6"/></svg></button>
+    </div>
   </div>
-</nav>
+</div>
+{% endblock %}
+{% endif %}
+<div id="main" class="skip-target" tabindex="-1"></div>
 <main>
 {% block body %}{% endblock %}
 </main>
-<div class="fig-band rope" aria-hidden="true"><img class="fig" src="/static/img/fig-rope.webp" alt="" width="1600" height="419" loading="lazy" decoding="async"></div>
+{% block footer %}
 <footer class="footer">
   <div class="wrap">
-    <div class="footer-top">
-      <div>
-        <a class="wordmark" href="/"><span class="shield-ring still" aria-hidden="true"></span>Lifeline</a>
-        <p class="muted" style="font-size:13px;margin:14px 0 0;max-width:300px">24-hour survival cover for long-tail Solana tokens. Settled by a deterministic resolver anyone can re-run.</p>
+    <div class="foot-top">
+      <div class="foot-brand">
+        <a class="wordmark" href="/" aria-label="Lifeline, landing page"><span class="shield-ring still" aria-hidden="true"></span><span class="wm-text">Lifeline</span></a>
+        <p>24-hour survival cover for long-tail Solana tokens, settled by a deterministic resolver anyone can re-run.</p>
       </div>
-      <div><h4>Product</h4><ul><li><a href="/protect">Get a quote</a></li><li><a href="/policy">Policy pages</a></li><li><a href="/book">Public forward book</a></li><li><a href="/vaults">Underwriter vaults</a></li><li><a href="/bonds">Creator bonds</a></li></ul></div>
-      <div><h4>Proof</h4><ul><li><a href="/proof">Calibration</a></li><li><a href="/proof.md">docs/PROOF.md</a></li><li><a href="/gallery">Manipulation gallery</a></li><li><a href="/v1/book/commits">Book commits</a></li></ul></div>
-      <div><h4>Developers</h4><ul><li><a href="/v1/health">/v1/health</a></li><li><a href="/v1/book">/v1/book</a></li><li><a href="/v1/vaults">/v1/vaults</a></li></ul></div>
+      <nav class="foot-cols" aria-label="Footer">
+        <div><h4>Product</h4><ul><li><a href="/protect">Protect</a></li><li><a href="/policy">My policy</a></li><li><a href="/vaults">Vaults</a></li><li><a href="/bonds">Creator bonds</a></li></ul></div>
+        <div><h4>Proof</h4><ul><li><a href="/book">Public book</a></li><li><a href="/proof">Model proof</a></li><li><a href="/gallery">Manipulation gallery</a></li><li><a href="/proof.md">docs/PROOF.md</a></li></ul></div>
+        <div><h4>Developers</h4><ul>{% if has_api %}<li><a href="/api">Public API</a></li>{% endif %}<li><a href="/v1/health">/v1/health</a></li><li><a href="/v1/book">/v1/book</a></li><li><a href="/v1/book/commits">Book commits</a></li></ul></div>
+      </nav>
     </div>
     <div class="ids">
       <div><div class="k">Lifeline program</div><div class="v"><a href="https://explorer.solana.com/address/{{ program_id }}{{ explorer_suffix }}">{{ program_id }}</a></div></div>
@@ -77,20 +158,23 @@
       <div><div class="k">Pricing key</div><div class="v">{{ pricing_pubkey }}</div></div>
       <div><div class="k">Settler key</div><div class="v">{{ settler_pubkey }}</div></div>
     </div>
-    <p class="disclaimer">Lifeline is a parametric survival option running on {{ cluster }} with test USDC, not insurance. A payout depends only on the published
-      triggers and checks, never on a claim or an assessment of loss. REPLAY policies judge a historical window with the same rules and are labelled REPLAY everywhere.
-      No CoinGecko data is written onchain.</p>
     <div class="bottom">
-      <span>Built for the CoinGecko API hackathon on Solana.</span>
+      <p class="disclaimer">A parametric survival option on {{ cluster }} with test USDC, not insurance: a payout depends only on the published
+        triggers and checks. REPLAY policies judge a historical window with the same rules and are labelled REPLAY everywhere.
+        No CoinGecko data is written onchain.</p>
       <a class="cg" href="https://www.coingecko.com/en/api">Data by CoinGecko API</a>
     </div>
-    <div class="wordband" aria-hidden="true">Lifeline</div>
   </div>
 </footer>
+{% endblock %}
+<div class="arrive-light" aria-hidden="true"></div>
 <div class="grain" aria-hidden="true"></div>
 <div id="toast" aria-live="polite"></div>
 <script>window.LIFELINE = {{ {"cluster": cluster, "program_id": program_id, "explorer_suffix": explorer_suffix, "usdc_mint": usdc_mint | default(none)} | tojson }};</script>
 <script src="/static/js/common.js"></script>
+<script src="/static/motion/lightflow.js" defer></script>
+<script src="/static/js/entry.js" defer></script>
+<script src="/static/js/shell.js" defer></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

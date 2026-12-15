@@ -80,4 +80,9 @@
   /* motion */
   --ease-out-quint: cubic-bezier(.22, 1, .36, 1);
   --ease-sine: cubic-bezier(.37, 0, .63, 1);
+
+  /* app shell (additions) */
+  --appbar-h: 64px;
+  --crest-line: linear-gradient(90deg, rgba(77, 92, 89, 0), #4D5C59 8%, #857678 22%, #9A9A92 36%, #6B7E74 50%, #66708A 64%, #857678 78%, #9A9A92 90%, rgba(154, 154, 146, 0));
+  --t-app-h1: clamp(28px, 3.2vw, 40px);  /* compact page titles on app pages */
 }

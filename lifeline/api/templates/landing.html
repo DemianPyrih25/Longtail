@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en" class="ll-pre" data-motion="full">
+<head>
+{% set head_title = "Lifeline · Crash and rug cover for long-tail Solana tokens" %}{% set head_preload_poster = true %}
+{% include "_head.html" %}
+<link rel="stylesheet" href="/static/css/landing.css?v=5">
+<script>
+  /* Motion is opt-in: without JS, or under prefers-reduced-motion, every value and line is in the HTML, final. */
+  (function (d) {
+    var rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    d.classList.add(rm ? "ll-rm" : "ll-motion");
+    if (rm) d.classList.remove("ll-pre");
+    setTimeout(function () { d.classList.remove("ll-pre"); }, 2500);
+  })(document.documentElement);
+</script>
+</head>
+<body class="landing">
+{% macro countnum(value, dp=0, prefix="", suffix="") -%}
+<span class="num" data-count="{{ value }}" data-dp="{{ dp }}" data-prefix="{{ prefix }}" data-suffix="{{ suffix }}">{{ prefix }}{{ "{:,.{dp}f}".format(value|float, dp=dp) }}{{ suffix }}</span>
+{%- endmacro %}
+{% macro plain(value, dp=0, prefix="", suffix="") -%}{{ prefix }}{{ "{:,.{dp}f}".format(value|float, dp=dp) }}{{ suffix }}{%- endmacro %}
+{% macro replay_chip() -%}<span class="chip replay" title="A real onchain policy on devnet, judged on a historical 24 h window with the same rules. Excluded from live statistics.">REPLAY</span>{%- endmacro %}
+
+<!-- The light: one fixed stage behind every scene (static/js/light.js); it moves per scene, never changes colour. -->
+<div class="stage" aria-hidden="true">
+  <div class="stage-light" id="stage-light"><canvas class="light" data-light></canvas></div>
+  <div class="stage-scrim"></div>
+</div>
+
+<header class="lhead" id="lhead">
+  <a class="wordmark" href="/" aria-label="Lifeline, home"><span class="ring" aria-hidden="true"></span>Lifeline</a>
+  <div class="lhead-actions">
+    <a class="btn ghost" href="/protect" data-entry="demo" id="entry-demo-top"><span class="xs-hide">Try the demo</span><span class="xs-show">Demo</span></a>
+    <a class="btn pearl" href="/protect" data-entry="wallet" id="entry-wallet-top"><span class="dot" aria-hidden="true"></span><span class="xs-hide">Connect wallet</span><span class="xs-show">Connect</span></a>
+  </div>
+</header>
+
+<main id="top">
+<!-- ============================================================ 0 · first screen -->
+<section class="hero" data-scene="hero" aria-labelledby="hero-h">
+  <div class="wrap hero-in">
+    <p class="pill-note hero-el"><span class="live-dot" aria-hidden="true"></span>Solana {{ cluster }} · test USDC<span class="xs-hide"> · a working prototype</span></p>
+    <h1 id="hero-h" class="hero-title"><span class="hl"><span class="hl-i">If it crashes or rugs,</span></span><span class="hl"><span class="hl-i film-text">the cover pays.</span></span></h1>
+    <p class="hero-lede hero-el">24-hour cover for long-tail Solana tokens. Priced by a calibrated model, decided by a signed verdict
+      that is posted onchain and that anyone can re-run.</p>
+    <div class="hero-cta hero-el">
+      <a class="btn pearl lg" href="/protect" data-entry="wallet" id="entry-wallet"><span class="dot" aria-hidden="true"></span>Connect wallet</a>
+      <a class="btn ghost lg" href="/protect" data-entry="demo" id="entry-demo">Try the demo</a>
+    </div>
+    <p class="hero-fine hero-el">The demo runs on {{ cluster }} with test USDC from a faucet. Nothing here is real money.</p>
+    {% if payout or refuse or quote %}
+    <aside class="tickets" id="tickets" aria-label="Real verdicts and a real quote from the book">
+      {% if payout %}{% set pg = payout.geom %}
+      <a class="ticket t-payout" href="#payout" data-ticket="PAYOUT">
+        <span class="tk-top"><span class="chip payout">PAYOUT</span>{{ replay_chip() }}<span class="mono tk-tok">{{ payout.mint_short }}</span></span>
+        <span class="tk-big">{{ payout.cover_usdc|usd }}</span>
+        <span class="tk-sub">{% if pg and pg.hit %}fell {{ plain(100 - pg.hit.ratio_ppm / 1e4, 2, "−", "%") }} in the window · {% endif %}{{ "claimed" if payout.status == "CLAIMED" else payout.status|lower }} · test USDC</span>
+      </a>{% endif %}
+      {% if refuse %}
+      <a class="ticket t-refuse" href="#refuse" data-ticket="REFUSE">
+        <span class="tk-top"><span class="chip refuse">REFUSE {{ refuse.code }}</span>{{ replay_chip() }}<span class="mono tk-tok">{{ refuse.mint_short }}</span></span>
+        <span class="tk-big">{% if refuse.group_share_ppm %}{{ refuse.group_share_ppm|pct_ppm(1) }}{% else %}—{% endif %}</span>
+        <span class="tk-sub">of the crash selling came from {{ refuse.named_wallets|length }} linked wallet{{ 's' if refuse.named_wallets|length != 1 }} · no payout</span>
+      </a>{% endif %}
+      {% if quote %}
+      <a class="ticket t-quote" href="#quote" data-ticket="QUOTE">
+        <span class="tk-top"><span class="chip {{ 'slate' if quote.house else 'live' }}">{{ "HOUSE QUOTE" if quote.house else "SIGNED QUOTE" }}</span><span class="mono tk-tok">{{ quote.mint|short }}</span></span>
+        <span class="tk-big">{{ quote.premium_usdc|usd }}</span>
+        <span class="tk-sub">for {{ quote.cover_usdc|usd }} of cover, 24 h · crash chance {{ quote.hazard|pct }}</span>
+      </a>{% endif %}
+      <span class="tk-cg"><a class="cg" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko API</a></span>
+    </aside>
+    {% endif %}
+  </div>
+  <div class="wrap">
+    <dl class="hero-proof hero-el" id="hero-proof" aria-label="Live figures from the public book">
+      <div><dt>Quotes signed</dt><dd data-stat="signed">{{ countnum(signed) }}</dd></div>
+      <div><dt>Refused, each with a code</dt><dd data-stat="refusals">{{ countnum(stats.refusals) }}</dd></div>
+      <div><dt>Book commits onchain</dt><dd data-stat="commits">{{ countnum(stats.book.onchain) }}<small>/ {{ stats.book.commits }}</small></dd></div>
+      <div><dt>Test-period crashes, real vs predicted</dt><dd data-stat="crashes">{% if cal %}{{ plain(cal.events) }}<small>vs {{ "%.1f"|format(cal.pred_events) }} predicted</small>{% else %}—{% endif %}</dd></div>
+    </dl>
+  </div>
+  <div class="scroll-cue" aria-hidden="true"><span></span></div>
+</section>
+
+<div class="film" aria-hidden="true"></div>
+
+<!-- ============================================================ 1 · crash -> PAYOUT (REPLAY) -->
+<section class="scene s-payout" id="payout" data-scene="payout" aria-labelledby="payout-h">
+  <div class="pin">
+    <div class="wrap split">
+      <div class="copy">
+        <p class="kicker"><span>01</span>It crashes. It pays.</p>
+        <h2 id="payout-h" class="reveal-title">The token died inside the window. The cover paid in full.</h2>
+        {% if payout %}{% set g = payout.geom %}
+        <ol class="steps" id="payout-steps">
+          <li class="on"><b>Bought.</b> {{ payout.cover_usdc|usd }} of cover for a {{ payout.premium_usdc|usd }} premium. The model put the chance of a
+            crash within 24 hours at {{ payout.hazard|pct }}{% if payout.cell %}, from the history of tokens {{ payout.cell|cell_text }}{% endif %}.</li>
+          <li><b>Crashed.</b>{% if g and g.hit %} At {{ g.hit.at|ts_utc("%H:%M") }} the clean hourly close fell to
+            {{ g.hit.ratio_ppm|pct_ppm(3 if g.hit.ratio_ppm < 1000 else 1) }} of the reference, under the {{ (g.trig_ppm / 1e4)|round|int }}% trigger.{% else %} —{% endif %}</li>
+          <li><b>Paid.</b> The manipulation checks passed, Fair Settle signed <span class="v-payout">PAYOUT</span> and posted it onchain.
+            {% if payout.status == "CLAIMED" %}The buyer claimed {{ payout.cover_usdc|usd }} test USDC.{% endif %}</li>
+        </ol>
+        {% else %}
+        <p class="muted">No REPLAY PAYOUT policy is on this backend's book yet: —</p>
+        {% endif %}
+      </div>
+      {% if payout %}{% set g = payout.geom %}
+      <figure class="surface chart-card" id="payout-card" aria-label="Clean hourly close of the covered token as a share of the reference price">
+        <div class="card-top">
+          <div class="ct-l">{{ replay_chip() }}<a class="mono" href="{{ payout.mint_url }}" rel="noopener" target="_blank">{{ payout.mint_short }}</a></div>
+          <div class="ct-r mono">{{ payout.window_start|ts_utc("%d %b %H:%M") }} → {{ payout.window_end|ts_utc("%d %b %H:%M") }}</div>
+        </div>
+        {% if g %}
+        <div class="chart-wrap">
+          {% if g.hit %}<div class="drop" aria-hidden="true"><span class="drop-v">{{ plain(100 - g.hit.ratio_ppm / 1e4, 2, "−", "%") }}</span><span class="drop-k">from the reference, hourly close</span></div>{% endif %}
+          <svg class="lchart" viewBox="0 0 {{ g.w }} {{ g.h }}" role="img" aria-label="Price as a share of the reference; the trigger line is at {{ (g.trig_ppm / 1e4)|round|int }}%">
+            <defs><linearGradient id="pay-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#98938A" stop-opacity=".22"/><stop offset="1" stop-color="#98938A" stop-opacity="0"/></linearGradient></defs>
+            {% if g.cw %}<rect class="cw" x="{{ g.cw[0] }}" y="10" width="{{ [g.cw[1] - g.cw[0], 2]|max }}" height="{{ g.base_y - 10 }}"/>{% endif %}
+            <line class="ref" x1="0" x2="{{ g.w }}" y1="{{ g.ref_y }}" y2="{{ g.ref_y }}"/>
+            <text class="ax" x="{{ g.w - 8 }}" y="{{ g.ref_y - 8 }}" text-anchor="end">reference 1.00×</text>
+            <line class="trig" x1="0" x2="{{ g.w }}" y1="{{ g.trig_y }}" y2="{{ g.trig_y }}"/>
+            <text class="ax trig-t" x="{{ (g.w * 0.66)|round(1) }}" y="{{ g.trig_y - 8 }}">trigger · {{ (g.trig_ppm / 1e4)|round|int }}% of reference</text>
+            <path class="area" d="{{ g.area }}" fill="url(#pay-fill)"/>
+            <path class="line" d="{{ g.d }}"/>
+            {% for x, lab in g.ticks %}<text class="ax" x="{{ x }}" y="{{ g.h - 8 }}" text-anchor="{{ 'start' if loop.first else 'middle' }}">{{ lab }}</text>{% endfor %}
+            {% if g.hit %}<g class="hit"><circle class="hit-halo" cx="{{ g.hit.x }}" cy="{{ g.hit.y }}" r="16"/><circle class="hit-dot" cx="{{ g.hit.x }}" cy="{{ g.hit.y }}" r="6"/></g>{% endif %}
+          </svg>
+        </div>
+        {% endif %}
+        <div class="verdict-card v-payout-card" id="payout-verdict">
+          <div class="vc-l">
+            <span class="chip payout">PAYOUT</span>{{ replay_chip() }}
+            <div class="vc-amount">{{ payout.cover_usdc|usd }}</div>
+            <div class="vc-sub">{% if payout.status == "CLAIMED" %}claimed by the buyer · test USDC{% else %}{{ payout.status }} · test USDC{% endif %}</div>
+          </div>
+          <div class="vc-r">
+            {% if payout.settle_url %}<a href="{{ payout.settle_url }}" target="_blank" rel="noopener">settle tx ↗</a>{% endif %}
+            {% if payout_record and payout_record.claim_url %}<a href="{{ payout_record.claim_url }}" target="_blank" rel="noopener">claim tx ↗</a>{% endif %}
+            <a href="/policy/{{ payout.pda }}">full evidence →</a>
+          </div>
+        </div>
+        <figcaption class="card-foot"><span>REPLAY: a real {{ cluster }} policy judged on a past window, kept out of live statistics.</span><a class="cg" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko API</a></figcaption>
+      </figure>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<div class="film" aria-hidden="true"></div>
+
+<!-- ============================================================ 2 · Fair Settle, then REFUSE 201 (REPLAY) -->
+<section class="scene s-settle" id="settle" data-scene="settle" aria-labelledby="settle-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker"><span>02</span>Fair Settle</p>
+      <h2 id="settle-h" class="reveal-title">Not every crash pays. Fair Settle also checks who made it.</h2>
+      <p class="lede">Two triggers decide that the token died. Five checks decide that nobody crashed it to collect. The verdict is
+        PAYOUT, NO_EVENT, REFUSE with a code, or DELAY while data is missing, signed by the settler key.</p>
+    </div>
+    <div class="rules" id="rules">
+      <div class="rule trigger">
+        <div class="rule-k mono">trigger · price</div>
+        <div class="rule-v">Clean hourly close ≤ 20% of the reference</div>
+        <p>Liquidity-weighted across the covered pools; one-hour bad prints are removed.</p>
+      </div>
+      <div class="rule trigger">
+        <div class="rule-k mono">trigger · liquidity</div>
+        <div class="rule-v">Main-pool reserve down ≥ 90%</div>
+        <p>Read from Solana RPC by our own sampler, every 5 minutes.</p>
+      </div>
+      <ol class="checks">
+        {% for n, (name, rule) in check_rules %}
+        <li><span class="code mono">{{ n }}</span><span class="cname mono">{{ name }}</span><span class="crule">{{ rule }}</span></li>
+        {% endfor %}
+      </ol>
+    </div>
+  </div>
+  {% if refuse %}{% set g = refuse.geom %}
+  <div class="pin refuse-pin" id="refuse" data-scene="refuse">
+    <div class="wrap split rev">
+      <div class="copy">
+        <p class="kicker"><span>02 · b</span>A crash that did not pay</p>
+        <h3 class="h3x">The price fell to {% if g and g.hit %}{{ g.hit.ratio_ppm|pct_ppm(2) }}{% else %}—{% endif %} of the reference. One group of wallets did the selling.</h3>
+        <p class="muted">{% if refuse.n_sells %}{{ refuse.n_sells|num }} sells by {{ refuse.n_sellers|num }} wallets in the crash window. {% endif %}{% if refuse.top_share_ppm and refuse.group_share_ppm %}One wallet alone sold {{ refuse.top_share_ppm|pct_ppm(1) }}; with {{ refuse.named_wallets|length - 1 }} linked wallet{{ 's' if refuse.named_wallets|length - 1 != 1 }}, {{ refuse.group_share_ppm|pct_ppm(1) }} (limit {{ refuse.limit_ppm|pct_ppm(0) }}).
+          {% else %}Linked wallets count as one seller. {% endif %}When one seller makes more than {{ refuse.limit_ppm|pct_ppm(0) }} of the selling, the crash could have been bought, so the verdict is <b class="v-refuse">REFUSE {{ refuse.code }}</b>.</p>
+        <div class="verdict-card v-refuse-card" id="refuse-verdict">
+          <div class="vc-l"><span class="chip refuse">REFUSE {{ refuse.code }}</span>{{ replay_chip() }}
+            <div class="vc-name mono">{{ refuse.code_name or "—" }}</div>
+            <div class="vc-sub">{{ refuse.code_text or "—" }} No payout; the cover is unlocked.</div></div>
+          <div class="vc-r">{% if refuse.settle_url %}<a href="{{ refuse.settle_url }}" target="_blank" rel="noopener">settle tx ↗</a>{% endif %}<a href="/policy/{{ refuse.pda }}">full evidence →</a></div>
+        </div>
+        <div class="named" id="refuse-named">
+          <div class="named-k">Named in the verdict</div>
+          {% for w in refuse.named_wallets %}<a class="mono wallet" href="{{ w.url }}" target="_blank" rel="noopener" title="{{ w.wallet }}">{{ w.wallet }}</a>{% endfor %}
+        </div>
+      </div>
+      <figure class="surface refuse-card" id="refuse-card" aria-label="Share of the crash-window selling per wallet">
+        <div class="card-top">
+          <div class="ct-l">{{ replay_chip() }}<a class="mono" href="{{ refuse.mint_url }}" target="_blank" rel="noopener">{{ refuse.mint_short }}</a></div>
+          <div class="ct-r mono">{{ refuse.window_start|ts_utc("%d %b %H:%M") }} → {{ refuse.window_end|ts_utc("%d %b %H:%M") }}</div>
+        </div>
+        {% if g %}
+        <svg class="lchart small" viewBox="0 0 {{ g.w }} {{ g.h }}" role="img" aria-label="Price as a share of the reference">
+          <defs><linearGradient id="ref-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#66708A" stop-opacity=".25"/><stop offset="1" stop-color="#66708A" stop-opacity="0"/></linearGradient></defs>
+          {% if g.cw %}<rect class="cw" x="{{ g.cw[0] }}" y="10" width="{{ [g.cw[1] - g.cw[0], 2]|max }}" height="{{ g.base_y - 10 }}"/>{% endif %}
+          <line class="ref" x1="0" x2="{{ g.w }}" y1="{{ g.ref_y }}" y2="{{ g.ref_y }}"/>
+          <line class="trig" x1="0" x2="{{ g.w }}" y1="{{ g.trig_y }}" y2="{{ g.trig_y }}"/>
+          <text class="ax trig-t" x="8" y="{{ g.trig_y - 8 }}">trigger · {{ (g.trig_ppm / 1e4)|round|int }}%</text>
+          <path class="area" d="{{ g.area }}" fill="url(#ref-fill)"/>
+          <path class="line cool" d="{{ g.d }}"/>
+          {% if g.hit %}<g class="hit"><circle class="hit-halo" cx="{{ g.hit.x }}" cy="{{ g.hit.y }}" r="16"/><circle class="hit-dot cool" cx="{{ g.hit.x }}" cy="{{ g.hit.y }}" r="6"/></g>{% endif %}
+        </svg>
+        {% endif %}
+        <div class="sellers" id="sellers">
+          <div class="sellers-head"><span>Who sold in the crash window</span><span class="mono">share of sell volume</span></div>
+          <div class="bars">
+            <div class="limit" style="--lim: {{ (refuse.limit_ppm or 500000) / 1e6 }}"><span class="mono">limit {{ refuse.limit_ppm|pct_ppm(0) }}</span></div>
+            {% for s in refuse.sellers %}
+            <div class="bar-row{{ ' is-named' if s.named else '' }}">
+              <a class="mono who" href="{{ s.url }}" target="_blank" rel="noopener" title="{{ s.wallet }}">{{ s.short }}</a>
+              <div class="bar"><i style="width: {{ [s.share_ppm / 1e4, 0.6]|max }}%"></i></div>
+              <span class="mono pct">{{ s.pct }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          {% if refuse.group_share_ppm %}
+          <div class="group"><span>{{ refuse.named_wallets|length }} linked wallet{{ 's' if refuse.named_wallets|length != 1 }} together</span><b class="mono">{{ refuse.group_share_ppm|pct_ppm(1) }}</b></div>
+          {% endif %}
+        </div>
+        <figcaption class="card-foot"><span>REPLAY on {{ cluster }}: wallets and trades are mainnet objects.</span><a class="cg" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko API</a></figcaption>
+      </figure>
+    </div>
+  </div>
+  {% else %}
+  <div class="wrap"><p class="muted">No REPLAY REFUSE policy is on this backend's book yet: —</p></div>
+  {% endif %}
+</section>
+
+<div class="film" aria-hidden="true"></div>
+
+<!-- ============================================================ 3 · the quote -->
+<section class="scene s-quote" id="quote" data-scene="quote" aria-labelledby="quote-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker"><span>03</span>The price</p>
+      <h2 id="quote-h" class="reveal-title">A price you can read. Or a refusal you can read.</h2>
+      <p class="lede">Each quote is signed with the pricing key (ed25519) and checked by the program at purchase. The premium comes
+        from a Bayesian model of real crash history plus live onchain signals; a refusal comes with its code.</p>
+    </div>
+    <div class="quote-grid">
+      {% if quote %}{% set bd = quote.breakdown or {} %}
+      <article class="surface qcard" id="qcard" aria-label="A recent signed quote">
+        <div class="card-top">
+          <div class="ct-l"><span class="chip {{ 'slate' if quote.house else 'live' }}">{{ "HOUSE" if quote.house else "QUOTE" }}</span><span class="mono">{{ quote.mint|short }}</span></div>
+          <div class="ct-r mono">{{ quote.created_at|ts_utc("%d %b %H:%M") }}</div>
+        </div>
+        <div class="q-main">
+          <div><div class="q-k">Premium, paid once</div><div class="q-big">{{ quote.premium_usdc|usd }}</div></div>
+          <div><div class="q-k">Cover · 24 h</div><div class="q-mid">{{ quote.cover_usdc|usd }}</div></div>
+          <div><div class="q-k">Crash chance, 24 h</div><div class="q-mid">{{ quote.hazard|pct }}</div>
+            {% if quote.hazard_upper %}<div class="q-s">95% bound {{ quote.hazard_upper|pct }}</div>{% endif %}</div>
+        </div>
+        {% if bd.cell %}<p class="q-cell">Base risk from the crash history of tokens {{ bd.cell|cell_text }}.</p>{% endif %}
+        {% if build %}
+        <div class="pbuild" id="pbuild" aria-label="How the premium is built">
+          <div class="pb-head"><span>How {{ quote.premium_usdc|usd }} is built</span><span class="mono">test USDC</span></div>
+          <div class="pb-bar" aria-hidden="true">{% for sg in build.segments %}<i class="pb-{{ sg.key }}" style="--w: {{ sg.w }}"></i>{% endfor %}</div>
+          <ul class="pb-rows">
+            {% for sg in build.segments %}
+            <li class="pb-{{ sg.key }}"><span class="sw" aria-hidden="true"></span><span class="pb-l">{{ sg.label }}{% if sg.key == "signals" %}
+              <small>{% for f in build.fired %}{{ f.name }} {{ f.value }} {{ f.effect }}{{ " · " if not loop.last }}{% endfor %}{% if build.neutral %}{{ " · " if build.fired }}{{ build.neutral }} signal{{ 's' if build.neutral != 1 }} neutral{% endif %}</small>{% elif sg.key == "fee" %}<small>{{ "%g"|format(build.fee_pct) }}% of the premium</small>{% endif %}</span><span class="mono pb-v">+{{ "$%.2f"|format(sg.usdc) if sg.usdc >= 0.005 else "<$0.01" }}</span></li>
+            {% endfor %}
+          </ul>
+          <p class="pb-note">{% if build.floor_binds %}The model's price was {{ "$%.2f"|format(build.model_usdc) }}; every premium is at least {{ "$%.2f"|format(build.min_usdc) }}, so it was raised to {{ quote.premium_usdc|usd }}.{% else %}Model price {{ "$%.4f"|format(build.model_usdc) }}, rounded up to the cent: {{ quote.premium_usdc|usd }}.{% endif %}</p>
+        </div>
+        {% endif %}
+        <div class="card-foot"><span class="mono sig" title="{{ quote.signature_hex }}">ed25519 · {{ (quote.signature_hex or "—")[:16] }}… · key {{ pricing_pubkey|short }}</span><a class="cg" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko API</a></div>
+      </article>
+      {% else %}
+      <article class="surface qcard"><p class="muted">No priced quote on this backend's book yet: —</p></article>
+      {% endif %}
+      <article class="surface rcard" id="rcard" aria-label="A recent refusal of a young token">
+        <div class="card-top">
+          <div class="ct-l"><span class="chip refuse">REFUSED 1001</span>{% if young %}<span class="mono">{{ young.mint|short }}</span>{% endif %}</div>
+          <div class="ct-r mono">{% if young %}{{ young.created_at|ts_utc("%d %b %H:%M") }}{% else %}—{% endif %}</div>
+        </div>
+        <div class="r-name mono">Q_TOO_YOUNG</div>
+        <p class="r-text">{{ young.refusal_text if young and young.refusal_text else codes_1001 }}</p>
+        <div class="r-age"><span class="q-k">Token age at the quote</span>
+          {% set age = ((young or {}).get("breakdown") or {}).get("facts", {}).get("age_days") %}{% set mina = min_age_d or 7 %}
+          <b>{% if age is not none %}{{ plain(age, 2, "", " days") }}{% else %}—{% endif %}</b>
+          <div class="age-track" aria-hidden="true"><i style="width: {{ ([age or 0, mina]|min) / mina * 100 }}%"></i><span class="age-min">minimum {{ "%g"|format(mina) }} days</span></div>
+          {% if age is not none and age < mina %}<p class="r-when">It could be priced about {{ "%.1f"|format(mina - age) }} days after this quote, if nothing else refuses it.</p>{% endif %}
+        </div>
+        <p class="r-fine">Deterministic: the same inputs give the same refusal. No premium is offered and nothing is signed for sale.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<div class="film" aria-hidden="true"></div>
+
+<!-- ============================================================ 4 · verify -->
+<section class="scene s-verify" id="verify" data-scene="verify" aria-labelledby="verify-h">
+  <div class="wrap narrow">
+    <div class="sec-head center">
+      <p class="kicker"><span>04</span>Anyone can verify</p>
+      <h2 id="verify-h" class="reveal-title">Don't trust us. Re-run the verdict.</h2>
+      <p class="lede">The command reads the Policy account from the chain, re-hashes the revealed terms, fetches the market data
+        again with your own keys, re-runs the same deterministic resolver and compares the verdict and its evidence commit.</p>
+    </div>
+    {% set vcmd = "uv run " ~ ((refuse or payout or {}).get("verify_command") or "lifeline verify <policy>") %}
+    <div class="term" id="term" role="figure" aria-label="lifeline verify output">
+      <div class="term-bar"><i></i><i></i><i></i><span class="mono">lifeline verify</span>
+        <button class="copy mono" type="button" data-copy="{{ vcmd }}" aria-label="Copy the command">copy</button></div>
+      <pre class="term-body mono"><span class="ln cmd"><span class="ps">$</span> <span class="typed" data-text="{{ vcmd }}">{{ vcmd }}</span></span>
+{% if verify %}{% for ln in verify.lines %}<span class="ln{{ ' ok' if '[OK]' in ln else '' }}{{ ' match' if ln.strip() == 'MATCH' else '' }}{{ ' bad' if 'MISMATCH' in ln else '' }}">{{ ln }}</span>
+{% endfor %}{% else %}<span class="ln dim">No recorded run for this policy on {{ cluster }}: run the command yourself.</span>
+{% endif %}</pre>
+    </div>
+    <p class="term-note">{% if verify %}Recorded output of the {{ cluster }} acceptance run, {{ verify.recorded_at|ts_utc }} · exit {{ verify.exit_code }}.
+      {% if refuse and refuse.named_wallets %}The same {{ refuse.named_wallets|length }} wallet{{ 's are' if refuse.named_wallets|length != 1 else ' is' }} named in the recomputed verdict.{% endif %}{% else %}—{% endif %}</p>
+    <p class="term-need">Run it from a clone of the Lifeline repository with <span class="mono">uv</span> and your own CoinGecko API key in <span class="mono">.env</span> (README, "Verify a verdict yourself").
+      Every policy page has its own command.</p>
+  </div>
+</section>
+
+<div class="film" aria-hidden="true"></div>
+
+<!-- ============================================================ 5 · public book + calibration -->
+<section class="scene s-book" id="book" data-scene="book" aria-labelledby="book-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker"><span>05</span>In public, from day one</p>
+      <h2 id="book-h" class="reveal-title">Every quote, policy and verdict goes into a public book.</h2>
+      <p class="lede">Refusals included. The book is anchored onchain in Merkle commits of our own records, so predicted risk can be
+        held against what actually happened.</p>
+    </div>
+    <dl class="counters" id="counters">
+      <div><dt>Quotes signed</dt><dd data-stat="signed">{{ countnum(signed) }}</dd></div>
+      <div><dt>Refusals</dt><dd data-stat="refusals">{{ countnum(stats.refusals) }}</dd></div>
+      <div><dt>Live policies</dt><dd data-stat="policies">{{ countnum(stats.policies) }}</dd></div>
+      <div><dt>Commits onchain</dt><dd data-stat="commits">{{ countnum(stats.book.onchain) }}<small>/ {{ stats.book.commits }}</small></dd></div>
+    </dl>
+    <div class="book-grid">
+      <div class="surface feed-card">
+        <div class="card-top"><div class="ct-l"><span class="live-dot" aria-hidden="true"></span><span>Latest on the book</span></div><div class="ct-r mono" id="feed-upd">at load</div></div>
+        <div class="feed-head mono" aria-hidden="true"><span>UTC</span><span>token</span><span>cover</span><span>premium</span><span>status</span></div>
+        <ul class="feed" id="feed">
+          {% for r in feed %}
+          <li data-id="{{ r.id }}"><span class="mono t">{{ r.t }}</span><span class="tokc"><a class="mono tok" href="/policy/{{ r.id }}">{{ r.token }}</a><span class="tag k-{{ r.kind|lower }}">{{ r.kind|lower }}</span>{% if r.stub %}<span class="tag k-stub">stub</span>{% endif %}{% if r.count > 1 %}<span class="tag rep" title="{{ r.count }} identical rows in a row">×{{ r.count }}</span>{% endif %}</span>
+            <span class="mono">{{ r.cover }}</span><span class="mono">{{ r.premium }}</span><span class="chip {{ r.cls }}">{{ r.state }}</span></li>
+          {% else %}<li class="empty muted">No quotes yet.</li>{% endfor %}
+        </ul>
+        <div class="card-foot"><span>live: our own quotes · house: shadow quotes on real tokens, never bought, settled by the same resolver · ×N: identical rows in a row.</span><a class="cg" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko API</a></div>
+        <a class="more" href="/book">Open the public book <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="book-side">
+        <div class="surface cal-card" id="cal-card">
+          <div class="card-top"><div class="ct-l">Out-of-sample calibration</div><div class="ct-r mono">{% if proof.split %}test {{ proof.split }} → {{ proof.test_end }}{% endif %}</div></div>
+          {% if cal %}
+          <div class="cal-nums">
+            <div><div class="q-k">Crash events, test period</div><div class="q-mid">{{ plain(cal.events) }} <small>real</small></div><div class="q-s">{{ "%.1f"|format(cal.pred_events) }} predicted (95% range {{ proof.pred_lo }}–{{ proof.pred_hi }})</div></div>
+            <div><div class="q-k">Brier score per pool-day</div><div class="q-mid">{{ "%.5f"|format(cal.brier) }}</div><div class="q-s">naive rate {{ "%.5f"|format(cal.brier_baseline) }}</div></div>
+          </div>
+          {% if relc %}{% set rc = relc %}
+          <svg class="rel" viewBox="0 0 {{ rc.w }} {{ rc.h }}" role="img" aria-label="Reliability: observed crash rate per pool-day against the predicted rate, test period, same scale on both axes">
+            {% for y, lab in rc.yt %}<line class="grid" x1="{{ rc.l }}" x2="{{ rc.r }}" y1="{{ y }}" y2="{{ y }}"/><text class="ax" x="{{ rc.l - 6 }}" y="{{ y + 3 }}" text-anchor="end">{{ lab }}</text>{% endfor %}
+            {% for x, lab in rc.xt %}<text class="ax" x="{{ x }}" y="{{ rc.b + 14 }}" text-anchor="middle">{{ lab }}</text>{% endfor %}
+            <line class="diag" x1="{{ rc.diag[0] }}" y1="{{ rc.diag[1] }}" x2="{{ rc.diag[2] }}" y2="{{ rc.diag[3] }}"/>
+            {% for b in rc.pts %}<line class="whisk" x1="{{ b.x }}" x2="{{ b.x }}" y1="{{ b.lo }}" y2="{{ b.hi }}"/><circle class="pt" cx="{{ b.x }}" cy="{{ b.y }}" r="4.5"><title>predicted {{ "%.2f"|format(b.pred * 100) }}%, observed {{ "%.2f"|format(b.obs * 100) }}% per pool-day ({{ b.events }} crashes, {{ "%.1f"|format(b.expected) }} expected)</title></circle>{% endfor %}
+            {% set tp = rc.top_pt %}<text class="ax tag" x="{{ tp.x - 10 }}" y="{{ tp.y + 4 }}" text-anchor="end">{{ tp.events }} seen vs {{ "%.1f"|format(tp.expected) }} expected</text>
+            <text class="ax" x="{{ rc.r }}" y="{{ rc.h - 3 }}" text-anchor="end">predicted per pool-day →</text>
+            <text class="ax" x="{{ rc.l }}" y="{{ rc.t - 4 }}">observed</text>
+          </svg>{% endif %}
+          {% set lr = (cal.book or {}).get("loss_ratio") %}
+          <p class="cal-honest">{% if proof.calib_verdict == "under-predicted" %}The model under-predicted the test period: {{ cal.events }} crashes against {{ "%.1f"|format(cal.pred_events) }} expected.
+            {% if lr is not none and lr < 1 %}The loads in the premium still kept the simulated book at a {{ "%.1f"|format(lr * 100) }}% loss ratio.{% elif lr is not none %}The loads in the premium did not cover the gap: the simulated book ran a {{ "%.1f"|format(lr * 100) }}% loss ratio.{% endif %}{% elif proof.calib_verdict == "inside" %}Realized events fell inside the model's 95% range.{% else %}The model over-predicted the test period.{% endif %}</p>
+          <a class="more" href="/proof">See the full calibration <span aria-hidden="true">→</span></a>
+          {% else %}<p class="muted">Calibration artifacts are not on this backend: —</p>{% endif %}
+          <div class="card-foot"><span>Fit before {{ proof.split or "—" }}, tested after; never seen by the fit.</span><a class="cg" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko API</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="film" aria-hidden="true"></div>
+
+<!-- ============================================================ 6 · underwriters and creator bonds -->
+<section class="scene s-under" id="under" data-scene="under" aria-labelledby="under-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker"><span>06</span>The other side of the trade</p>
+      <h2 id="under-h" class="reveal-title">Underwriters fund the vault. Creators can stand behind their own token.</h2>
+    </div>
+    <div class="under-grid">
+      <article class="surface vault-card" id="vault-card">
+        <div class="card-top"><div class="ct-l"><span class="chip live">VAULT</span><span>Core</span></div><div class="ct-r mono" id="vault-read">{{ cluster }} · read live</div></div>
+        <div class="vault-nums">
+          <div><div class="q-k">Total assets</div><div class="q-big" data-vault="total_assets">—</div><div class="q-s">test USDC</div></div>
+          <div><div class="q-k">Locked under open policies</div><div class="q-mid" data-vault="locked">—</div></div>
+          <div><div class="q-k">Share price</div><div class="q-mid" data-vault="share_price">—</div></div>
+        </div>
+        <div class="util"><div class="util-k"><span>Utilization</span><span class="mono" data-vault="util">—</span></div><div class="util-bar"><i id="util-bar" style="width:0"></i><span class="util-max" id="util-max"></span></div></div>
+        <div class="flow" aria-label="Where the money goes">
+          <div><span class="q-k">Premiums in</span><b class="mono" data-flow="in">—</b></div>
+          <div><span class="q-k">Payouts out</span><b class="mono" data-flow="out">—</b></div>
+          <div><span class="q-k">Simulated loss ratio, test period</span><b class="mono">{% if cal and (cal.book or {}).get("loss_ratio") is not none %}{{ "%.1f"|format(cal.book.loss_ratio * 100) }}%{% else %}—{% endif %}</b></div>
+        </div>
+        <p class="muted small">Capital that backs an open policy cannot be withdrawn; caps per policy, per token and per day are enforced by the program.</p>
+        <a class="more" href="/vaults">Vaults <span aria-hidden="true">→</span></a>
+      </article>
+      <article class="surface bond-card" id="bond-card">
+        <div class="card-top"><div class="ct-l"><span class="chip slate">BOND</span><span>Creator bonds · first loss</span></div><div class="ct-r mono" id="bond-state">checking {{ cluster }}…</div></div>
+        <div class="tranche" aria-hidden="true">
+          <div class="tr tr-bond"><span>Creator bond</span><small>pays first</small></div>
+          <div class="tr tr-vault"><span>Underwriter vault</span><small>pays the rest</small></div>
+        </div>
+        <p class="muted small">A creator locks USDC against their own token. If it dies, the bond pays holders before the vault does, and
+          the token shows a "Bonded" badge while the bond is live.</p>
+        <p class="bond-note" id="bond-note">Not live on {{ cluster }} yet: bonds are built and tested and switch on with the program upgrade. Until then no policy is sold with a bond.</p>
+        <a class="more" href="/bonds">Creator bonds <span aria-hidden="true">→</span></a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<div class="film" aria-hidden="true"></div>
+
+<!-- ============================================================ 7 · what it is not -->
+<section class="scene s-not" id="not" data-scene="not" aria-labelledby="not-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker"><span>07</span>Plainly</p>
+      <h2 id="not-h" class="reveal-title">What this is not.</h2>
+    </div>
+    <ul class="nots">
+      <li><b>Not mainnet.</b><span>The program runs on Solana {{ cluster }}. The covered tokens and their market data are on mainnet.</span></li>
+      <li><b>Not real money.</b><span>Premiums, cover and vault deposits are test USDC from a faucet.</span></li>
+      <li><b>Not insurance, not an offer.</b><span>A parametric option prototype: it pays only on the published triggers and checks, never on a claim of loss.</span></li>
+      <li><b>Not a backtest dressed up.</b><span>REPLAY policies are labelled REPLAY everywhere and kept out of the live statistics. No CoinGecko data is written onchain.</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ 8 · enter -->
+<section class="scene s-cta" id="enter" data-scene="cta" aria-labelledby="cta-h">
+  <div class="wrap cta-in">
+    <h2 id="cta-h" class="cta-title reveal-title">Pick a token. See the price, or the reason it is refused.</h2>
+    <div class="hero-cta">
+      <a class="btn pearl lg" href="/protect" data-entry="wallet" id="entry-wallet-end"><span class="dot" aria-hidden="true"></span>Connect wallet</a>
+      <a class="btn ghost lg" href="/protect" data-entry="demo" id="entry-demo-end">Try the demo</a>
+    </div>
+    <p class="hero-fine cta-fine">Phantom on {{ cluster }}, or the demo with test USDC. Data by CoinGecko API.</p>
+  </div>
+</section>
+</main>
+
+<footer class="lfoot">
+  <div class="wrap">
+    <ul class="foot-links" aria-label="Pages">
+      <li><a href="/book">Public book</a></li><li><a href="/proof">Model proof</a></li><li><a href="/gallery">Manipulation gallery</a></li>
+      <li><a href="/vaults">Vaults</a></li><li><a href="/bonds">Creator bonds</a></li><li><a href="/api">Public API</a></li>
+    </ul>
+    <div class="ids">
+      <div><span class="k">Lifeline program</span><span class="idv"><a class="v mono" href="https://explorer.solana.com/address/{{ program_id }}{{ explorer_suffix }}" target="_blank" rel="noopener" title="{{ program_id }}">{{ program_id|short(6) }}</a><button class="idcopy mono" type="button" data-copy="{{ program_id }}" aria-label="Copy the program id">copy</button></span></div>
+      <div><span class="k">Cluster</span><span class="v mono">{{ cluster }} · test USDC</span></div>
+      <div><span class="k">Pricing key</span><span class="idv"><span class="v mono" title="{{ pricing_pubkey }}">{{ pricing_pubkey|short(6) }}</span><button class="idcopy mono" type="button" data-copy="{{ pricing_pubkey }}" aria-label="Copy the pricing key">copy</button></span></div>
+      <div><span class="k">Settler key</span><span class="idv"><span class="v mono" title="{{ settler_pubkey }}">{{ settler_pubkey|short(6) }}</span><button class="idcopy mono" type="button" data-copy="{{ settler_pubkey }}" aria-label="Copy the settler key">copy</button></span></div>
+    </div>
+    <div class="foot-bottom">
+      <span>Built for the CoinGecko API hackathon on Solana.{% if pricing_stub %} Pricing is running on the temporary STUB pricer.{% endif %}</span>
+      <a class="cg" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko API</a>
+    </div>
+  </div>
+</footer>
+<div class="grain" aria-hidden="true"></div>
+<div id="toast" aria-live="polite"></div>
+<script>window.LIFELINE = {{ {"cluster": cluster, "program_id": program_id, "explorer_suffix": explorer_suffix, "usdc_mint": usdc_mint} | tojson }};</script>
+<script src="/static/js/common.js"></script>
+<script src="/static/js/entry.js?v=2"></script>
+<script src="/static/js/light.js" defer></script>
+<script src="/static/vendor/gsap/gsap.min.js" defer></script>
+<script src="/static/vendor/gsap/ScrollTrigger.min.js" defer></script>
+<script src="/static/vendor/gsap/SplitText.min.js" defer></script>
+<script src="/static/vendor/lenis/lenis.min.js" defer></script>
+<script src="/static/js/landing.js?v=2" defer></script>
+</body>
+</html>

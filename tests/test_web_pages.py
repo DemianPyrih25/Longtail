@@ -377,8 +377,8 @@ def test_send_tx_relay_only_forwards_signed_lifeline_transactions(env):
 # ------------------------------------------------------------------------------------------- book
 def test_book_page_has_nav_and_links_to_policy_pages(env):
     _buy(env)
-    r = env.client.get("/")
+    assert env.client.get("/").status_code == 200          # "/" is the landing (no app nav); the book lives at /book
+    r = env.client.get("/book")
     assert r.status_code == 200
     for s in NAV + ("Data by", "CoinGecko API", "/policy/${esc(r.policy_pda || r.quote_id)}", "Public forward book"):
         assert s in r.text, s
-    assert env.client.get("/book").status_code == 200

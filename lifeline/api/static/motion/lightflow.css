@@ -1,0 +1,26 @@
+/* Lightflow entry veil (static/motion/lightflow.js: LifelineLight.expand / arrive).
+   A pearl bloom made only of the light's own palette (static/css/tokens.css): muted silver crest (never white),
+   thin-film rose / sage / teal / lavender rings, warm taupe edges, graphite ground. Decorative, aria-hidden,
+   pointer-events none; it never changes layout. --bx / --by: the bloom origin in viewport px. */
+.ll-bloom, html.ll-arrive-pending::after {
+  position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; overflow: hidden;
+  background: linear-gradient(160deg, #1E1E22 0%, #2A201E 46%, #141416 100%);
+}
+html.ll-arrive-pending::after { content: ""; }
+/* the inner layer overhangs the viewport by 30% on every side so its scale / turn never shows an edge */
+.ll-bloom-i {
+  --ox: calc(var(--bx, 70vw) + 30vw); --oy: calc(var(--by, 40vh) + 30vh);
+  position: absolute; inset: -30vh -30vw; display: block; transform-origin: var(--ox) var(--oy);
+  background:
+    radial-gradient(farthest-corner at var(--ox) var(--oy),
+      rgba(152, 147, 138, .96) 0%, rgba(147, 143, 134, .92) 9%, rgba(141, 137, 131, .84) 16%,
+      rgba(133, 118, 120, .70) 25%, rgba(107, 126, 116, .58) 33%, rgba(77, 92, 89, .52) 41%,
+      rgba(102, 112, 138, .46) 49%, rgba(96, 93, 84, .42) 58%, rgba(79, 70, 61, .36) 67%, rgba(42, 32, 30, .24) 78%,
+      rgba(20, 20, 22, 0) 92%),
+    conic-gradient(from 210deg at var(--ox) var(--oy),
+      rgba(133, 118, 120, .16), rgba(107, 126, 116, .14), rgba(77, 92, 89, .12), rgba(102, 112, 138, .16),
+      rgba(96, 93, 84, .12), rgba(133, 118, 120, .16));
+}
+@media (prefers-reduced-motion: reduce) {
+  .ll-bloom, html.ll-arrive-pending::after { display: none; }
+}

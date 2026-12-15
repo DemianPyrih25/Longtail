@@ -1,193 +1,152 @@
 {% extends "base.html" %}
 {% block title %}Lifeline · Protect a token{% endblock %}
 {% block head %}
-<link rel="preload" as="image" href="/static/img/hero-poster.webp" type="image/webp" fetchpriority="high">
-<style>
-  .protect-hero .hero-copy { max-width: 620px; }
-  .protect-hero .steps { margin-top: 32px; display: inline-flex; }
-  .steps { display: flex; align-items: center; gap: 8px; background: rgba(26, 26, 29, .85); border: 1px solid var(--line-soft); backdrop-filter: blur(8px);
-    border-radius: 999px; padding: 8px 10px; font-size: 13px; color: var(--dim); }
-  .step { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
-  .step .n { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line-soft); display: grid; place-items: center; font: 400 10px/1 var(--mono); }
-  .step.done { color: var(--text); } .step.done .n { background: rgba(236,234,228,.12); border-color: transparent; }
-  .step.on { background: rgba(236,234,228,.07); color: var(--text); } .step.on .n { background: var(--pearl-button); color: var(--sl-ink); border-color: transparent; }
-  .steps .sep { width: 18px; height: 1px; background: var(--line-soft); }
-  .protect-main { display: grid; grid-template-columns: 400px 1fr; gap: 20px; align-items: start; margin-top: 40px; }
-  @media (max-width: 1040px) { .protect-main { grid-template-columns: 1fr; } }
-  .tok-head { display: grid; grid-template-columns: 1fr 90px 80px; gap: 12px; padding: 12px 22px 8px; font-size: 11px; color: var(--dim); }
-  .tok-head span:not(:first-child) { text-align: right; }
-  .tok { display: grid; grid-template-columns: 1fr 90px 80px; gap: 12px; align-items: center; padding: 12px 22px; border-top: 1px solid var(--line); cursor: pointer; }
-  .tok:hover { background: rgba(236,234,228,.025); }
-  .tok.sel { background: rgba(236,234,230,.04); box-shadow: inset 2px 0 0 var(--sl-highlight); }
-  .tok .who { display: flex; gap: 10px; align-items: center; min-width: 0; }
-  .avatar { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 600 12px/1 var(--sans);
-    background: linear-gradient(200deg, #2A2A2E, #1A1A1D); border: 1px solid rgba(236,234,230,.15); color: var(--sl-pearl); }
-  .tok.sel .avatar { border-color: var(--sl-highlight); box-shadow: 0 0 0 3px rgba(152,147,138,.15); color: var(--text); }
-  .tok .nm { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tok .sub { font: 400 10.5px/1.3 var(--mono); color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tok .amt { text-align: right; font: 400 12px/1 var(--mono); color: var(--muted); }
-  .tok .st { text-align: right; }
-  .empty { padding: 26px 22px; color: var(--dim); font-size: 13px; line-height: 1.6; }
-  .q-head { padding: 26px 28px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 20px; }
-  .q-title { display: flex; align-items: center; gap: 12px; }
-  .q-title { gap: 16px; flex-wrap: wrap; } .q-title h3 { font: 500 24px/1.1 var(--sans); letter-spacing: -.5px; }
-  .q-meta { font: 400 11px/1.4 var(--mono); color: var(--dim); margin: 6px 0 12px; overflow-wrap: anywhere; }
-  .ring { width: 116px; height: 116px; flex: none; position: relative; }
-  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-  .ring .c { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
-  .ring .t { font: 500 24px/1 var(--sans); letter-spacing: -.5px; }
-  .ring .s { font-size: 11px; color: var(--dim); margin-top: 6px; }
-  .cover-block { padding: 24px 28px; border-bottom: 1px solid var(--line); }
-  .cover-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
-  .cover-val { font: 500 38px/1 var(--sans); letter-spacing: -1px; margin-top: 8px; }
-  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; background: transparent; margin: 22px 0 6px; height: 18px; }
-  input[type=range]::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(to right, #6B7E74, #98938A var(--fill, 50%), rgba(236,234,230,.1) var(--fill, 50%)); }
-  input[type=range]::-moz-range-track { height: 3px; border-radius: 2px; background: rgba(236,234,228,.1); }
-  input[type=range]::-moz-range-progress { height: 3px; background: var(--sl-highlight); }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--pearl-button); border: 0; box-shadow: 0 0 0 4px rgba(152,147,138,.25), 0 4px 10px rgba(0,0,0,.5); margin-top: -7.5px; cursor: grab; }
-  input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #DCD9D2; border: 0; box-shadow: 0 0 0 4px rgba(152,147,138,.25); }
-  .ticks { display: flex; justify-content: space-between; font: 400 10px/1 var(--mono); color: var(--dim); }
-  .prem-block { padding: 26px 28px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1.25fr; gap: 32px; }
-  @media (max-width: 720px) { .prem-block { grid-template-columns: 1fr; } .q-head { flex-direction: column-reverse; } .bignum { font-size: 60px; } }
-  .bd-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); margin-bottom: 10px; gap: 10px; }
-  .bd-bar { display: flex; gap: 2px; height: 5px; margin-bottom: 14px; }
-  .bd-bar span { background: rgba(236,234,228,.75); border-radius: 1px; }
-  .bd-bar span:nth-child(2) { background: rgba(236,234,228,.45); } .bd-bar span:nth-child(3) { background: rgba(236,234,228,.28); }
-  .bd-bar span:nth-child(n+4) { background: rgba(152,147,138,.55); }
-  .bd-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; font-size: 13px; padding: 5px 0; align-items: baseline; }
-  .bd-row .l { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
-  .bd-row .l i { width: 7px; height: 7px; background: rgba(236,234,228,.7); flex: none; transform: translateY(-1px); }
-  .bd-row .l small { color: var(--dim); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .bd-row .v { font: 400 12px/1 var(--mono); white-space: nowrap; }
-  .bd-total { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 10px; display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
-  .buy-block { padding: 24px 28px 24px; display: grid; gap: 14px; }
-  .pays { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  @media (max-width: 720px) { .pays { grid-template-columns: 1fr; } }
-  .pay { background: var(--sl-raised); border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; font-size: 13px; }
-  .pay small { display: block; font: 400 10.5px/1.5 var(--mono); color: var(--dim); margin-top: 4px; }
-  .buy-notes { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--dim); }
-  .progress { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--dim); }
-  .progress .p { display: flex; align-items: center; gap: 6px; } .progress .p i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--line-soft); }
-  .progress .p.done { color: var(--text); } .progress .p.done i { background: rgba(236,234,228,.5); border-color: transparent; }
-  .progress .p.on { color: var(--text); } .progress .p.on i { border: 3px solid var(--sl-highlight); }
-  .progress .sep { flex: 1; height: 1px; background: var(--line-soft); }
-  .refusal { padding: 30px 28px; display: grid; gap: 18px; }
-  .refusal h3 { font: 500 30px/1.1 var(--sans); letter-spacing: -.8px; }
-  .facts { border: 1px solid var(--line); border-radius: 12px; }
-  .facts > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
-  .facts > div:last-child { border-bottom: 0; } .facts .v { font-family: var(--mono); color: var(--text); }
-  .placeholder { padding: 56px 32px; text-align: left; display: grid; gap: 14px; }
-  .placeholder h3 { font: 500 28px/1.15 var(--sans); letter-spacing: -.6px; max-width: 520px; }
-  .reasons .r { display: grid; grid-template-columns: 220px 1fr 110px; gap: 20px; padding: 16px 24px; border-top: 1px solid var(--line); align-items: start; }
-  .reasons .r:first-child { border-top: 0; }
-  .reasons .r .n { font-size: 14px; } .reasons .r .n small { display: block; font: 400 11px/1.4 var(--mono); color: var(--dim); margin-top: 3px; }
-  .reasons .r .t { color: var(--muted); font-size: 13px; line-height: 1.6; }
-  .reasons .r .e { text-align: right; font: 400 13px/1 var(--mono); }
-  @media (max-width: 720px) { .reasons .r { grid-template-columns: 1fr auto; } .reasons .r .t { grid-column: 1 / -1; order: 3; } }
-  .terms-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
-  @media (max-width: 980px) { .terms-strip { grid-template-columns: 1fr; } }
-  .ol { display: grid; gap: 14px; font-size: 13px; color: var(--muted); counter-reset: s; }
-  .ol > div { display: grid; grid-template-columns: 24px 1fr; gap: 8px; }
-  .ol > div::before { counter-increment: s; content: "0" counter(s); font: 400 11px/1.8 var(--mono); color: var(--dim); }
-  .cap-row { margin-bottom: 14px; } .cap-row .top { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 7px; gap: 8px; }
-  .cap-row .top b { font: 400 12px/1 var(--mono); color: var(--text); }
-  .meter { height: 3px; background: rgba(236,234,228,.08); border-radius: 2px; overflow: hidden; } .meter span { display: block; height: 100%; background: linear-gradient(90deg, #5E6661, #98938A); }
-  .preview { display: grid; gap: 8px; padding: 0 22px 18px; }
-  .preview label { font-size: 11px; color: var(--dim); }
-</style>
+<link rel="stylesheet" href="/static/css/page-core.css?v=2">
 {% endblock %}
 {% block body %}
-<section class="hero-light short protect-hero" aria-label="Protect a token">
-  <canvas class="light" data-light aria-hidden="true"></canvas>
-  <div class="wrap">
-    <div class="hero-copy">
-      <div class="eyebrow">Protect · 24-hour cover <span class="chip amber tag">{{ cluster }} · test USDC</span></div>
-      <h1>Pick the bag. See the price.</h1>
-      <p class="lede">24-hour cover on a token in your wallet. If its liquidity-weighted clean hourly close falls to 20% of the
-        reference, or its main pool loses 90% of its reserve, you are paid in USDC. Your tokens never move.</p>
-      <div class="steps" id="steps">
-        <div class="step on" data-step="1"><span class="n">1</span>Connect wallet</div><span class="sep"></span>
-        <div class="step" data-step="2"><span class="n">2</span>Pick a token</div><span class="sep"></span>
-        <div class="step" data-step="3"><span class="n">3</span>Sign and buy</div>
-      </div>
-    </div>
-  </div>
-</section>
 <div class="wrap">
+  <header class="core-head">
+    <div>
+      <div class="eyebrow">Protect · 24-hour cover</div>
+      <h1>Pick the bag. See the price.</h1>
+      <p class="sub">If the token's clean hourly close falls to 20% of the reference, or its main pool loses 90% of its reserve,
+        the cover is paid in test USDC on {{ cluster }}. Your tokens never move.</p>
+    </div>
+    <div class="side">
+      <div class="c-steps" id="steps" aria-label="Progress">
+        <div class="step on" data-step="1"><span class="n">1</span>Pick a token</div><span class="sep"></span>
+        <div class="step" data-step="2"><span class="n">2</span>Read the price</div><span class="sep"></span>
+        <div class="step" data-step="3"><span class="n">3</span>Connect and buy</div>
+      </div>
+    </div>
+  </header>
 
-  <section class="protect-main">
-    <!-- wallet / token picker -->
-    <div class="panel" id="wallet-panel">
-      <div class="panel-head" style="display:grid;gap:14px;justify-content:stretch;align-items:stretch">
-        <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline">
-          <h3 id="tok-title">Tokens in your wallet</h3>
-          <span class="mono dim" style="font-size:11px" id="tok-count">mainnet</span>
+  <section class="p-grid protect-main">
+    <div class="p-left">
+      <!-- token picker -->
+      <div class="panel picker" id="wallet-panel">
+        <div class="panel-head">
+          <div class="ph-top">
+            <h3 id="tok-title">Tokens in your wallet</h3>
+            <span class="mono dim" style="font-size:11px" id="tok-count">mainnet tokens</span>
+          </div>
+          <form class="field" id="mint-form" autocomplete="off">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8C8A85" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="mint-input" name="mint" placeholder="Paste a token mint address" value="{{ prefill_mint }}" spellcheck="false" aria-label="Token mint address">
+            <button class="kbd" type="submit">quote</button>
+          </form>
+          <p class="ro-note hidden" id="ro-note" role="status"></p>
+          <div class="suggest hidden" id="suggest" aria-label="Tokens from the public book">
+            <span class="sg-k">Try one from the public book:</span>
+            <div class="sg-list" id="suggest-list"></div>
+          </div>
         </div>
-        <form class="field" id="mint-form" autocomplete="off">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8C8A85" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>
-          <input id="mint-input" name="mint" placeholder="Or paste a mint address" value="{{ prefill_mint }}" spellcheck="false" aria-label="Token mint address">
-          <button class="kbd" type="submit">quote</button>
-        </form>
+        <div class="tok-head"><span>Token</span><span>Balance</span><span>Last quote</span></div>
+        <div id="tok-list"><div class="empty">Connect a wallet to list the tokens it holds on Solana mainnet, or paste any mint above. Without a wallet the price is read-only.</div></div>
+        <div class="preview hidden" id="preview-box">
+          <label for="preview-input">No wallet? Price for any address, read-only. Buying needs a {{ cluster }} wallet.</label>
+          <div class="field"><input id="preview-input" placeholder="Wallet address to price for" spellcheck="false"></div>
+          <div class="alt">Or <button class="linkbtn" type="button" id="readonly-btn">price without an address</button> (uses the
+            system address <span class="mono">1111…1111</span> as a placeholder buyer; the quote is real and lands in the public book).</div>
+        </div>
+        <div class="panel-foot"><span>The token is on mainnet; the cover is paid on {{ cluster }} in test USDC.</span></div>
       </div>
-      <div class="tok-head"><span>Token</span><span>Balance</span><span>Last quote</span></div>
-      <div id="tok-list"><div class="empty">Connect a wallet to list the tokens it holds on Solana mainnet, or paste any mint above.</div></div>
-      <div class="preview hidden" id="preview-box">
-        <label for="preview-input">No wallet extension? Price for any address (read-only, buying needs a wallet)</label>
-        <div class="field"><input id="preview-input" placeholder="Wallet address to price for" spellcheck="false"></div>
+
+      <!-- network: where the money is -->
+      <div class="panel netcard" id="net-card">
+        <div class="panel-body">
+          <h3>Test money on {{ cluster }} <span class="env-pill on" id="net-state">{{ cluster }}</span></h3>
+          <p>Premiums and payouts are <b>test USDC</b> on {{ cluster }}, with no market value. The token you cover is a real
+            mainnet token; its price data comes from CoinGecko API. The faucet mints 1,000 test USDC per wallet per 24 h;
+            network fees need a little {{ cluster }} SOL (<a class="amber" href="https://faucet.solana.com" target="_blank" rel="noopener">faucet.solana.com</a>).</p>
+          <div class="kv">
+            <div class="k">Test USDC</div><div class="v" id="bal-usdc">—</div>
+            <div class="k">SOL for fees</div><div class="v" id="bal-sol">—</div>
+          </div>
+          <button class="btn block" id="faucet-btn" type="button">Get 1,000 test USDC</button>
+        </div>
       </div>
-      <div class="panel-foot"><span>Balances read from mainnet RPC · getTokenAccountsByOwner</span><span>mainnet</span></div>
     </div>
 
-    <!-- quote panel -->
-    <div class="panel raised" id="quote-panel" style="background:linear-gradient(180deg,#1C1C1F,var(--sl-graphite) 40%)">
-      <div class="placeholder" id="q-empty">
-        <div class="eyebrow" style="margin:0">Signed quote · 90 s</div>
-        <h3>Pick a token to see its price, the reasons behind it, or why we refuse it.</h3>
-        <p class="muted" style="margin:0;max-width:560px">Every quote is priced by the fitted Beta-binomial model from our own crash history, adjusted by
-          live signals, signed with the pricing key and published in the <a class="amber" href="/book">public book</a>, refusals included.</p>
+    <!-- the quote card -->
+    <div class="panel pearl qcard" id="quote-panel" aria-live="polite">
+      <div id="q-empty">
+        <div class="q-empty-wrap">
+          <div>
+            <div class="eyebrow" style="margin-bottom:10px">Signed quote · valid 90 s</div>
+            <h2>Pick a token. You get a price, the reasons behind it, or the rule that refuses it.</h2>
+            <p>Priced by the fitted Beta-binomial model from our own crash history, adjusted by live signals, signed with the
+              pricing key and published in the <a class="amber" href="/book">public book</a>, refusals included.</p>
+          </div>
+          <div class="ghost" aria-hidden="true">
+            <div><div class="gk">You pay, once</div><div class="gv">—</div></div>
+            <div class="arrow">→</div>
+            <div><div class="gk">You are covered for 24 h</div><div class="gv">—</div></div>
+          </div>
+          <div class="ghost-rows">
+            <div><b>Price trigger</b>clean hourly close ≤ 20% of the reference close</div>
+            <div><b>Liquidity trigger</b>main-pool reserve down 90% or more</div>
+            <div><b>Fair Settle</b>five manipulation checks, signed verdict anyone can re-run</div>
+          </div>
+        </div>
       </div>
-      <div class="placeholder hidden" id="q-loading"><div class="progress"><span class="spinner"></span> Pricing with live data…</div></div>
+      <div class="hidden" id="q-loading">
+        <div class="q-skel" aria-label="Pricing">
+          <div class="progress"><span class="spinner"></span> Pricing with live data…</div>
+          <div class="bar" style="width:38%"></div>
+          <div class="bar big"></div>
+          <div class="bar" style="width:72%"></div>
+          <div class="bar" style="width:58%"></div>
+          <div class="bar" style="width:64%"></div>
+        </div>
+      </div>
       <div id="q-refused" class="hidden"></div>
+      <div id="q-bought" class="hidden"></div>
       <div id="q-ok" class="hidden">
-        <div class="q-head">
-          <div style="min-width:0">
-            <div class="q-title"><span class="shield-ring has-halo" style="--size:64px" title="Protected token"><img class="fig fig-halo" src="/static/img/fig-halo.webp" alt="" width="512" height="512" loading="lazy" decoding="async"><span class="core" id="q-avatar">?</span></span><h3 id="q-sym">—</h3><span class="chip good" id="q-state">QUOTED</span></div>
-            <div class="q-meta" id="q-meta"></div>
-            <div class="chips" id="q-chips"></div>
-            <div class="chips" id="q-bond"></div>
-          </div>
-          <div class="ring cring" aria-label="quote expiry">
-            <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52" fill="none" stroke-width="2"/>
-              <circle class="arc" id="ring-arc" cx="60" cy="60" r="52" fill="none" stroke-width="2" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="0"/>
-              <circle class="head" id="ring-head" cx="112" cy="60" r="3.5"/></svg>
-            <div class="c"><div class="t" id="ring-t">1:30</div><div class="s" id="ring-s">of 90 s</div></div>
-          </div>
-        </div>
-        <div class="cover-block">
-          <div class="cover-top">
-            <div><div class="dim" style="font-size:12px">Cover · 24 hours · paid in USDC</div><div class="cover-val" id="cover-val">$50.00</div></div>
-            <div class="dim" style="font-size:12px;text-align:right" id="cover-note">min ${{ '%.0f' % cover_min }} · max ${{ '{:,.0f}'.format(cover_max) }} per policy</div>
-          </div>
-          <input type="range" id="cover" min="{{ cover_min }}" max="{{ cover_max }}" step="5" value="50" aria-label="Cover amount in USDC">
-          <div class="ticks"><span>${{ '%.0f' % cover_min }}</span><span>$250</span><span>$500</span><span>$750</span><span>Max ${{ '{:,.0f}'.format(cover_max) }}</span></div>
-        </div>
-        <div class="prem-block">
-          <div>
-            <div class="dim" style="font-size:12px">Premium for 24 hours</div>
-            <div class="bignum" id="premium" style="margin:10px 0 12px">—</div>
-            <div class="muted" style="font-size:12px" id="premium-rate"></div>
-          </div>
-          <div>
-            <div class="bd-head"><span id="bd-title">Why this price</span><span class="mono" style="font-size:10.5px">hazard + load + capital + signals + fee</span></div>
-            <div class="bd-bar" id="bd-bar"></div>
-            <div id="bd-rows"></div>
-            <div class="bd-total"><span>Total, rounded up to the cent</span><span class="mono amber" id="bd-total">—</span></div>
+        <div class="sec">
+          <div class="q-head">
+            <div style="min-width:0">
+              <div class="q-title"><span class="shield-ring" style="--size:52px" title="Protected token"><span class="core" id="q-avatar">?</span></span><h3 id="q-sym">—</h3><span class="chip good" id="q-state">QUOTED</span></div>
+              <div class="q-meta" id="q-meta"></div>
+              <div class="chips" id="q-chips"></div>
+              <div class="chips" id="q-bond"></div>
+            </div>
+            <div class="ring cring" aria-label="Quote expiry">
+              <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52" fill="none" stroke-width="2"/>
+                <circle class="arc" id="ring-arc" cx="60" cy="60" r="52" fill="none" stroke-width="2" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="0"/>
+                <circle class="head" id="ring-head" cx="112" cy="60" r="3.5"/></svg>
+              <div class="c"><div class="t" id="ring-t">1:30</div><div class="s" id="ring-s">of 90 s</div></div>
+            </div>
           </div>
         </div>
-        <div class="buy-block">
+        <div class="sec">
+          <div class="deal">
+            <div>
+              <div class="k">You pay, once</div>
+              <div class="prem" id="premium">—</div>
+              <div class="rate" id="premium-rate"></div>
+            </div>
+            <div class="to" aria-hidden="true">→</div>
+            <div>
+              <div class="k">You are covered for 24 hours</div>
+              <div class="cover-val" id="cover-val">$50.00</div>
+              <input type="range" id="cover" min="{{ cover_min }}" max="{{ cover_max }}" step="5" value="50" aria-label="Cover amount in USDC">
+              <div class="ticks"><span>${{ '%.0f' % cover_min }}</span><span>${{ '{:,.0f}'.format(cover_max / 2) }}</span><span>Max ${{ '{:,.0f}'.format(cover_max) }}</span></div>
+              <div class="cover-note" id="cover-note">Drag to change the cover; the price updates. Paid in test USDC.</div>
+            </div>
+          </div>
+        </div>
+        <div class="sec">
+          <div class="bd-head"><span id="bd-title">Why this price</span><span class="mono">test USDC · the parts add up to the premium</span></div>
+          <div class="bd-bar" id="bd-bar"></div>
+          <div id="bd-rows"></div>
+          <p class="bd-note hidden" id="bd-note"></p>
+          <div class="bd-total"><span>Premium</span><span class="mono amber" id="bd-total">—</span></div>
+        </div>
+        <div class="sec buy">
           <div class="pays">
-            <div class="pay">Price trigger<small id="pay-price">clean hourly close ≤ 20% of the reference close</small></div>
-            <div class="pay">Liquidity trigger<small>main-pool reserve ≤ 10% of the reserve at purchase (−90%)</small></div>
+            <div class="pay">Pays if the price dies<small id="pay-price">clean hourly close ≤ 20% of the reference close</small></div>
+            <div class="pay">Pays if the pool drains<small>main-pool reserve ≤ 10% of the reserve at purchase (−90%)</small></div>
           </div>
           <div class="notice warn hidden" id="tx-unavail"></div>
           <div class="progress hidden" id="buy-progress">
@@ -196,14 +155,14 @@
             <span class="p" data-p="send"><i></i>Confirmed onchain</span>
           </div>
           <button class="btn primary block" id="buy-btn" type="button">Buy cover</button>
-          <div class="buy-notes"><span>Tokens never leave your wallet · quote signed by the pricing key, checked onchain at purchase</span><span class="mono" id="q-id"></span></div>
+          <div class="buy-notes"><span>Tokens never leave your wallet · the quote signature is checked onchain at purchase</span><span class="mono" id="q-id"></span></div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="section hidden" id="reasons-section">
-    <div class="grid-2" style="grid-template-columns: 1.7fr 1fr; align-items: start">
+  <section class="core-sec hidden" id="reasons-section">
+    <div class="two">
       <div class="panel">
         <div class="panel-head"><div><h3 id="reasons-title">Why this price, in plain words</h3>
           <div class="panel-sub">Every factor the model used. Signals can only raise the price or refuse the quote, never lower it.</div></div>
@@ -212,46 +171,36 @@
         <div class="panel-foot"><span>Signals from mainnet RPC and CoinGecko API trades and holders</span><span class="cg">Data by CoinGecko API</span></div>
       </div>
       <div class="panel">
-        <div class="panel-head"><div><h3>Base hazard comes from history</h3><div class="panel-sub">Model cell of this token, from the fitted crash history.</div></div></div>
+        <div class="panel-head"><div><h3>Base risk comes from history</h3><div class="panel-sub">This token's model cell, from the fitted crash history.</div></div></div>
         <div class="panel-body" id="hazard-box"></div>
         <div class="panel-foot"><span>Calibration and every constant: <a class="amber" href="/proof">/proof</a></span><span class="cg">Data by CoinGecko API</span></div>
       </div>
     </div>
   </section>
 
-  <section class="section">
-    <div class="terms-strip">
-      <div class="panel sheen"><div class="panel-body">
-        <h3 style="margin-bottom:16px">How this cover is decided</h3>
+  <section class="core-sec">
+    <div class="two" style="grid-template-columns:1fr 1fr">
+      <div class="panel"><div class="panel-body">
+        <h3 style="margin-bottom:16px">How the cover is decided</h3>
         <div class="ol">
           <div>Fair Settle reads the clean hourly closes of up to 5 pools, weighted by liquidity at purchase, and samples the main-pool reserve every 5 minutes.</div>
           <div>If a trigger fires, five manipulation checks run: dominant seller, self-dealing, cross-pool, spike-and-revert, anomalous-only.</div>
           <div>The verdict is signed by the settler key and written onchain. A PAYOUT is claimable at once and never expires.</div>
         </div>
-        <div style="margin-top:18px"><span class="copy" data-copy="uv run lifeline verify &lt;policy&gt;"><span>$ lifeline verify &lt;policy&gt;</span></span></div>
+        <div style="margin-top:18px"><span class="copy" data-copy="uv run lifeline verify &lt;policy&gt;"><span>$ uv run lifeline verify &lt;policy&gt;</span></span></div>
       </div></div>
-      <div class="panel sheen"><div class="panel-body" id="vault-box">
+      <div class="panel"><div class="panel-body" id="vault-box">
         <h3 style="margin-bottom:16px">Capacity in the vaults</h3>
         <div class="muted" style="font-size:12px">Reading vaults from {{ cluster }}…</div>
       </div></div>
-      <div class="panel sheen"><div class="panel-body">
-        <h3 style="margin-bottom:16px">Test USDC for the demo</h3>
-        <p class="muted" style="font-size:13px;margin:0 0 14px">Premiums are paid in test USDC on {{ cluster }}. The faucet mints 1,000 per wallet per 24 h.
-          Network fees need a little {{ cluster }} SOL (<a class="amber" href="https://faucet.solana.com" target="_blank" rel="noopener">faucet.solana.com</a>).</p>
-        <div class="kv" style="margin-bottom:16px">
-          <div class="k">Test USDC</div><div class="v" id="bal-usdc">—</div>
-          <div class="k">SOL for fees</div><div class="v" id="bal-sol">—</div>
-        </div>
-        <button class="btn block" id="faucet-btn" type="button">Get 1,000 test USDC</button>
-      </div></div>
     </div>
+    <p class="dim" style="font-size:12px;margin:16px 0 0"><span class="cg">Data by CoinGecko API</span> · prices, trades and holders of the covered mainnet tokens. Nothing from CoinGecko is written onchain.</p>
   </section>
 </div>
 {% endblock %}
 {% block scripts %}
-<script>window.PROTECT = {{ {"codes": codes, "cover_min": cover_min, "cover_max": cover_max, "prefill_mint": prefill_mint} | tojson }};</script>
+<script>window.PROTECT = {{ {"codes": codes, "cover_min": cover_min, "cover_max": cover_max, "prefill_mint": prefill_mint, "pricing": pricing_consts | default(none)} | tojson }};</script>
 <script src="/static/vendor/solana-web3-1.98.0.iife.min.js" defer></script>
-<script src="/static/js/protect.js" defer></script>
+<script src="/static/js/protect.js?v=3" defer></script>
 <script src="/static/js/bond_badge.js" defer></script>
-<script src="/static/js/light.js" defer></script>
 {% endblock %}

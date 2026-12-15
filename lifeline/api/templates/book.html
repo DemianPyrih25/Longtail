@@ -1,69 +1,53 @@
 {% extends "base.html" %}
 {% block title %}Lifeline · Public forward book{% endblock %}
 {% block head %}
-<link rel="preload" as="image" href="/static/img/hero-poster.webp" type="image/webp" fetchpriority="high">
-<style>
-  .book-hero .live { font: 400 12px/1.8 var(--mono); color: var(--muted); margin-top: 28px; display: flex; gap: 18px; flex-wrap: wrap; }
-  .live .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--good); margin-right: 8px; animation: pulse 2s infinite; }
-  @keyframes pulse { 50% { opacity: .3; } }
-  @media (prefers-reduced-motion: reduce) { .live .dot { animation: none; } }
-  .counters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 40px 0 24px; }
-  .counters > div { padding: 22px 22px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
-  .counters .v { font: 500 30px/1 var(--sans); letter-spacing: -.8px; font-variant-numeric: tabular-nums; }
-  .counters .v small { font: 400 13px/1 var(--mono); color: var(--dim); margin-left: 4px; letter-spacing: 0; }
-  .counters .k { color: var(--muted); font-size: 13px; margin-top: 12px; }
-  @media (max-width: 860px) { .counters { grid-template-columns: 1fr 1fr; gap: 10px; } .counters > div { padding: 16px; } .counters .v { font-size: 24px; } }
-  #rows td, #commits td { white-space: nowrap; font-size: 12.5px; }
-  .banner { margin-top: 16px; }
-  .book-sec { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin: 72px 0 24px; }
-  .book-sec h2 { font-size: clamp(26px, 3vw, 36px); }
-</style>
+<link rel="stylesheet" href="/static/css/page-more.css">
 {% endblock %}
 {% block body %}
-<section class="hero-light book-hero" aria-label="Lifeline public forward book">
-  <canvas class="light" data-light aria-hidden="true"></canvas>
-  <div class="wrap">
-    <div class="hero-copy">
-      <div class="eyebrow">Public forward book · live from day one</div>
-      <h1>Every quote, policy and verdict, published as it happens.</h1>
-      <p class="lede">Every quote we sign (refusals included), every policy sold and every verdict, anchored onchain in Merkle commits.
-        Predicted risk next to what actually happened. Not a backtest.</p>
-      <div class="hero-actions">
-        <a class="btn primary" href="/protect">Get a quote</a>
-        <a class="btn" href="/proof">See the out-of-sample proof</a>
-      </div>
-      <div class="live">
-        <div><span class="dot"></span><span id="updated">live</span></div>
-        <div>program <a href="https://explorer.solana.com/address/{{ program_id }}{{ explorer_suffix }}">{{ program_id[:6] }}…{{ program_id[-6:] }}</a></div>
-      </div>
-    </div>
-  </div>
-</section>
+{% set lv = stats.live %}{% set hs = stats.house %}
 <div class="wrap">
+  <header class="page-head ap-head" aria-label="Public forward book">
+    <div>
+      <div class="eyebrow"><a href="/proof">Proof</a><span class="sep">/</span><span>Public forward book</span></div>
+      <h1>Public forward book: every quote, policy and verdict as it happens.</h1>
+      <p class="lede">Refusals included, committed onchain in Merkle roots of our own records, with the risk we predicted next to what actually happened. Not a backtest.</p>
+    </div>
+    <div class="ap-side">
+      <div class="ap-meta">
+        <span class="ap-pill"><span class="ap-dot pulse"></span><span id="updated">live</span></span>
+        <span class="ap-pill">{{ cluster }} · test USDC</span>
+        <span class="ap-pill">program <a href="https://explorer.solana.com/address/{{ program_id }}{{ explorer_suffix }}">{{ program_id[:4] }}…{{ program_id[-4:] }}</a></span>
+      </div>
+      <div class="ap-actions"><a class="btn" href="/proof">Model proof</a><a class="btn primary" href="/protect">Protect a token</a></div>
+    </div>
+  </header>
+
   {% if pricing_stub %}
-  <div class="notice warn banner">Pricing is running on the temporary STUB pricer, not the fitted model. Quotes made with it are labelled STUB.</div>
+  <div class="notice warn" style="margin-top:20px">Pricing is running on the temporary STUB pricer, not the fitted model. Quotes made with it are labelled STUB.</div>
   {% endif %}
 
-  <section class="counters" id="counters" aria-label="Book counters">
-    <div class="sheen"><div class="v" id="c-quotes">{{ stats.quotes }}</div><div class="k">Quotes signed</div></div>
-    <div class="sheen"><div class="v" id="c-refusals">{{ stats.refusals }}</div><div class="k">Refusals, each with its reason</div></div>
-    <div class="sheen"><div class="v" id="c-policies">{{ stats.policies }}</div><div class="k">Live policies</div></div>
-    <div class="sheen"><div class="v" id="c-active">${{ '%.2f' % (stats.live.active_cover_usdc / 1e6) }}</div><div class="k">Active cover (live)</div></div>
-    <div class="sheen"><div class="v" id="c-ev-live">{{ stats.live.expected_events }} <small>/ {{ stats.live.observed_payouts }}</small></div><div class="k">Expected vs observed events · live</div></div>
-    <div class="sheen"><div class="v" id="c-ev-house">{{ stats.house.expected_events }} <small>/ {{ stats.house.observed_payouts }}</small></div><div class="k">Expected vs observed events · house</div></div>
-    <div class="sheen"><div class="v" id="c-pnl">${{ '%.2f' % (stats.live.underwriter_pnl_usdc / 1e6) }}</div><div class="k">Underwriter P&amp;L (live)</div></div>
-    <div class="sheen"><div class="v" id="c-commits">{{ stats.book.onchain }} <small>/ {{ stats.book.commits }}</small></div><div class="k">Book commits onchain</div></div>
+  <section class="counters ap-kpis" id="counters" aria-label="Book counters">
+    <div><div class="v" id="c-quotes">{{ stats.quotes }}</div><div class="k">Quotes issued, refusals included</div></div>
+    <div><div class="v" id="c-refusals">{{ stats.refusals }}</div><div class="k">Refusals, each with its reason</div></div>
+    <div><div class="v" id="c-policies">{{ stats.policies }}</div><div class="k">Live policies</div></div>
+    <div><div class="v" id="c-active">${{ '%.2f' % (lv.active_cover_usdc / 1e6) }}</div><div class="k">Active cover (live)</div></div>
+    <div><div class="v" id="c-ev-live">{{ '%.3f' % (lv.expected_events | float) }} <small>/ {{ lv.observed_payouts }}</small></div><div class="k">Expected / observed events · live</div></div>
+    <div><div class="v" id="c-ev-house">{{ '%.3f' % (hs.expected_events | float) }} <small>/ {{ hs.observed_payouts }}</small></div><div class="k">Expected / observed events · house</div></div>
+    <div><div class="v" id="c-pnl">${{ '%.2f' % (lv.underwriter_pnl_usdc / 1e6) }}</div><div class="k">Underwriter P&amp;L (live)</div></div>
+    <div><div class="v" id="c-commits">{{ stats.book.onchain }} <small>/ {{ stats.book.commits }}</small></div><div class="k">Book commits onchain / made</div></div>
   </section>
 
-  <div class="book-sec has-ribbon"><img class="fig fig-ribbon" src="/static/img/fig-ribbon.webp" alt="" width="1600" height="900" loading="lazy" decoding="async"><h2>Predicted next to realized, and every commit.</h2><span class="cg">Data by CoinGecko API</span></div>
-  <div class="grid-2" style="grid-template-columns:1.1fr .9fr;align-items:start">
+  <div class="ap-sec"><div><h2>Predicted next to realized.</h2>
+    <p>Settled live and house policies only. REPLAY policies judge historical windows and are left out.</p></div><span class="cg">Data by CoinGecko API</span></div>
+  <div class="bk-chart-wrap">
     <section class="panel">
-      <div class="panel-head"><div><h3>Predicted vs realized</h3><div class="panel-sub">Bars: mean predicted 24 h event probability per bucket. Dots: observed PAYOUT rate.</div></div></div>
-      <div class="panel-body"><div id="chart"></div></div>
-      <div class="panel-foot"><span>Settled policies only (live + house shadow quotes). n per bucket below each pair.</span><span class="cg">Data by CoinGecko API</span></div>
+      <div class="panel-head"><div><h3>Predicted vs realized</h3><div class="panel-sub">Bars: mean predicted 24 h event probability per bucket. Dots: observed PAYOUT rate.</div></div>
+        <div class="bk-legend"><span><i></i>predicted</span><span><i class="dot"></i>observed</span></div></div>
+      <div class="panel-body"><p class="bk-say" id="chart-say" aria-live="polite"></p><div id="chart"></div></div>
+      <div class="panel-foot"><span>Live + house shadow quotes. n per bucket below each pair.</span><span class="cg">Data by CoinGecko API</span></div>
     </section>
     <section class="panel">
-      <div class="panel-head"><div><h3>Onchain commits</h3><div class="panel-sub">Each commit is a BookCommit account holding a Merkle root of our own records.</div></div></div>
+      <div class="panel-head"><div><h3>Onchain commits</h3><div class="panel-sub">Each commit is a BookCommit account holding a Merkle root of our own records. No CoinGecko data.</div></div></div>
       <div class="scroll-x"><table class="table" style="min-width:0">
         <thead><tr><th>seq</th><th>kind</th><th>records</th><th>root</th><th>status</th></tr></thead>
         <tbody id="commits"></tbody>
@@ -72,10 +56,18 @@
     </section>
   </div>
 
-  <section class="panel" style="margin-top:24px">
-    <div class="panel-head"><div><h3>Quotes &amp; policies</h3>
-      <div class="panel-sub">HOUSE = shadow quote on a rotating sample of real eligible tokens ($100 notional, never bought), settled offchain by the same resolver so calibration accumulates from day one.
-        REPLAY = real onchain policy on a historical window, excluded from live statistics.</div></div></div>
+  <div class="ap-sec"><div><h2>Quotes &amp; policies</h2>
+    <p>HOUSE = shadow quote on a rotating sample of real eligible tokens ($100 notional, never bought), settled offchain by the same resolver so calibration accumulates from day one.
+      REPLAY = real onchain policy on a historical window, excluded from live statistics.</p></div>
+    <div class="ap-seg" role="group" aria-label="Filter rows" id="row-filter">
+      <button type="button" data-f="all" aria-pressed="true">All</button>
+      <button type="button" data-f="live" aria-pressed="false">Live</button>
+      <button type="button" data-f="house" aria-pressed="false">House</button>
+      <button type="button" data-f="replay" aria-pressed="false">Replay</button>
+      <button type="button" data-f="refused" aria-pressed="false">Refused</button>
+      <button type="button" data-f="verdict" aria-pressed="false">With verdict</button>
+    </div></div>
+  <section class="panel">
     <div class="scroll-x"><table class="table">
       <thead><tr><th>time (UTC)</th><th>token</th><th>book</th><th>tier</th><th>cover</th><th>premium</th>
         <th>pred. 24h</th><th>status</th><th>verdict</th><th>proof</th></tr></thead>
@@ -84,12 +76,11 @@
     <div class="panel-foot"><span>Pricing key <span class="mono">{{ pricing_pubkey }}</span> · settler key <span class="mono">{{ settler_pubkey }}</span></span>
       <span>API: <a class="amber" href="/v1/book">/v1/book</a> · <a class="amber" href="/v1/book/stats">/v1/book/stats</a> · <a class="amber" href="/v1/vaults">/v1/vaults</a></span></div>
   </section>
-  <p class="dim" style="font-size:12px;margin-top:18px">Data by <a class="amber" href="https://www.coingecko.com/en/api">CoinGecko API</a>. No CoinGecko data is written onchain;
+  <p class="ap-note">Data by <a class="amber" href="https://www.coingecko.com/en/api">CoinGecko API</a>. No CoinGecko data is written onchain;
     commits contain only Lifeline's own quote, policy and verdict records.</p>
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="/static/js/light.js" defer></script>
 <script>
 const INITIAL = {{ {"stats": stats, "book": book, "commits": commits} | tojson }};
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -113,7 +104,7 @@ function verdictBadge(r) {
   return `<span class="chip ${cls}" title="${esc(r.verdict_code_name)}">${esc(r.verdict)}${esc(code)}</span>${link}`;
 }
 function renderRows(book) {
-  document.getElementById("rows").innerHTML = book.rows.map(r => `<tr>
+  document.getElementById("rows").innerHTML = book.rows.map(r => `<tr data-book="${r.house ? "house" : (r.replay ? "replay" : "live")}"${r.quote_status === "refused" ? " data-refused" : ""}${r.verdict ? " data-verdict" : ""}>
     <td class="mono">${ts(r.created_at)}</td>
     <td><a href="/policy/${esc(r.policy_pda || r.quote_id)}" title="${esc(r.mint)}" style="border-bottom:1px dotted rgba(236,234,230,.3)">${esc(r.symbol || short(r.mint))}</a></td>
     <td>${r.house ? '<span class="chip slate">HOUSE</span>' : (r.replay ? '<span class="chip replay" title="Real onchain policy on a historical 24h window (demo of the settlement path); excluded from live statistics">REPLAY</span>' : '<span class="chip good">LIVE</span>')}${r.stub ? ' <span class="chip delay">STUB</span>' : ""}</td>
@@ -121,7 +112,27 @@ function renderRows(book) {
     <td class="num">${pct(r.hazard)}</td><td>${statusBadge(r)}</td><td>${verdictBadge(r)}</td>
     <td class="mono"><a class="dim" href="/v1/book/proof/q:${esc(r.quote_id)}">q</a>${r.policy_status ? ` <a class="dim" href="/v1/book/proof/p:${esc(r.quote_id)}">p</a>` : ""}${r.verdict ? ` <a class="dim" href="/v1/book/proof/v:${esc(r.quote_id)}">v</a>` : ""}</td>
   </tr>`).join("") || `<tr><td colspan="10" class="dim">No quotes yet.</td></tr>`;
+  applyFilter();
 }
+let FILTER = "all";
+function applyFilter() {
+  const trs = document.querySelectorAll("#rows tr[data-book]");
+  let shown = 0;
+  trs.forEach(tr => {
+    const ok = FILTER === "all" || (FILTER === "refused" ? tr.hasAttribute("data-refused")
+      : FILTER === "verdict" ? tr.hasAttribute("data-verdict") : tr.dataset.book === FILTER);
+    tr.classList.toggle("ap-hide", !ok); if (ok) shown++;
+  });
+  let empty = document.getElementById("rows-empty");
+  if (trs.length && !shown) {
+    if (!empty) document.getElementById("rows").insertAdjacentHTML("beforeend", `<tr id="rows-empty"><td colspan="10" class="dim">No rows of this kind in the latest 50.</td></tr>`);
+  } else if (empty) empty.remove();
+}
+document.querySelectorAll("#row-filter [data-f]").forEach(b => b.addEventListener("click", () => {
+  FILTER = b.dataset.f;
+  document.querySelectorAll("#row-filter [data-f]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  applyFilter();
+}));
 function renderCommits(commits) {
   document.getElementById("commits").innerHTML = commits.map(c => `<tr>
     <td class="mono">${c.seq}</td><td>${esc(c.kind_name)}</td><td class="mono">${c.count}</td>
@@ -137,6 +148,11 @@ function renderChart(stats) {
     const pm = n ? ((parseFloat(x.predicted_mean || 0) * x.n + parseFloat(H[i].predicted_mean || 0) * H[i].n) / n) : 0;
     return {label: `${(parseFloat(x.lo) * 100).toFixed(1)}-${(parseFloat(x.hi) * 100).toFixed(1)}%`, n, ev, pm, obs: n ? ev / n : null};
   });
+  const N = b.reduce((a, x) => a + x.n, 0), EV = b.reduce((a, x) => a + x.ev, 0);
+  const PRED = b.reduce((a, x) => a + x.pm * x.n, 0);
+  document.getElementById("chart-say").innerHTML = N
+    ? `${N} settled polic${N === 1 ? "y" : "ies"}: the model expected <b>${PRED.toFixed(2)}</b> crash event${PRED === 1 ? "" : "s"}, <b>${EV}</b> happened.${N < 200 ? ' <span class="dim">Few settled policies so far: a running count, not yet a test of the model.</span>' : ""}`
+    : `Nothing has settled yet.`;
   if (!b.some(x => x.n)) {
     document.getElementById("chart").innerHTML = `<div class="muted" role="status" style="min-height:180px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;border:1px dashed var(--line-soft);border-radius:var(--r-md);padding:24px">No settled live or house policies yet. Predicted bars and realized dots appear here as policies settle.</div>`;
     return;
@@ -151,7 +167,7 @@ function renderChart(stats) {
   }
   b.forEach((x, i) => {
     const cx = P + bw * i + bw / 2;
-    s += `<rect x="${cx - bw * 0.28}" y="${y(x.pm)}" width="${bw * 0.56}" height="${Math.max(0, Hh - P - y(x.pm))}" fill="#ECEAE6" opacity=".14" rx="3"/>`;
+    s += `<rect x="${cx - bw * 0.28}" y="${y(x.pm)}" width="${bw * 0.56}" height="${Math.max(0, Hh - P - y(x.pm))}" fill="#98938A" opacity=".45" rx="3"/>`;
     if (x.obs != null) s += `<circle cx="${cx}" cy="${y(x.obs)}" r="5" fill="#D9D6CF" stroke="#121214" stroke-width="2"/>`;
     s += `<text x="${cx}" y="${Hh - P + 14}" class="ax" text-anchor="middle">${x.label}</text>`;
     s += `<text x="${cx}" y="${Hh - P + 26}" class="ax" text-anchor="middle">n=${x.n}, ev=${x.ev}</text>`;

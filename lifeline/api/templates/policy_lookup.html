@@ -1,37 +1,67 @@
 {% extends "base.html" %}
-{% block title %}Lifeline · Policies{% endblock %}
+{% block title %}Lifeline · {{ 'Not found' if not_found else 'My policy' }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="/static/css/page-core.css?v=2">
+{% endblock %}
 {% block body %}
 <div class="wrap">
-  <header class="page-head">
-    <div class="eyebrow">Policies · verify any of them</div>
-    <h1>{% if not_found %}No policy or quote with that id.{% else %}Every policy has a page anyone can check.{% endif %}</h1>
-    <p class="lede">{% if not_found %}<span class="mono">{{ not_found }}</span> is not in this backend's book ({{ error }}). Paste a Policy PDA or a quote id.{% else %}
-      Status, verdict, the published evidence and the exact <span class="mono">lifeline verify</span> command that re-runs Fair Settle with your own data.{% endif %}</p>
-    <form class="field" action="/policy" method="get" style="max-width:640px;margin-top:32px;padding:4px 6px 4px 16px;border-radius:999px">
-      <input name="id" placeholder="Policy PDA or quote id" spellcheck="false" aria-label="Policy PDA or quote id">
-      <button class="btn primary small" type="submit" style="padding:10px 18px;font-size:14px">Open</button>
-    </form>
+  <header class="core-head">
+    <div>
+      <div class="eyebrow">My policy</div>
+      <h1>{% if not_found %}No policy or quote with that id.{% else %}Find your policy.{% endif %}</h1>
+      <p class="sub">{% if not_found %}<span class="mono" style="overflow-wrap:anywhere">{{ not_found }}</span> is not in this backend's book ({{ error }}). Paste a Policy PDA or a quote id.{% else %}
+        Status, verdict, the published evidence and the exact <span class="mono">lifeline verify</span> command that re-runs Fair Settle with your own data.{% endif %}</p>
+    </div>
   </header>
+
+  <section class="panel pearl lookup">
+    <form class="field" action="/policy" method="get" role="search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8C8A85" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input name="id" placeholder="Policy PDA or quote id" spellcheck="false" autocomplete="off" aria-label="Policy PDA or quote id" {% if not not_found %}autofocus{% endif %}>
+      <button class="btn primary small" type="submit" style="padding:11px 20px;font-size:14px">Open</button>
+    </form>
+    <p class="hint">Every policy and every quote, refused ones included, has a public page. The id is on your policy page and in the buy transaction.</p>
+  </section>
+
+  <section class="core-sec">
+    <div class="panel mine" id="my-policies">
+      <div class="panel-head">
+        <div><h3>Your policies</h3><div class="panel-sub" id="my-sub">Policies bought by the connected wallet, read from the public book.</div></div>
+        <span class="mono dim" style="font-size:11px" id="my-count"></span>
+      </div>
+      <div id="my-list">
+        <div class="empty" id="my-empty">Connect the wallet you bought with to list its policies here.
+          <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn primary small" type="button" id="my-connect">Connect wallet</button>
+          <a class="btn small" href="/protect">Protect a token</a></div></div>
+      </div>
+    </div>
+  </section>
+
   {% if recent %}
-  <section class="panel">
-    <div class="panel-head"><div><h3>Recent policies</h3><div class="panel-sub">From the public book. HOUSE rows are shadow quotes, never bought; REPLAY rows judge a historical window.</div></div></div>
-    <div class="scroll-x"><table class="table">
-      <thead><tr><th>Opened (UTC)</th><th>Token</th><th>Book</th><th>Cover</th><th>Premium</th><th>Status</th><th>Verdict</th></tr></thead>
-      <tbody>
-      {% for r in recent %}
-        <tr>
-          <td class="mono" style="font-size:12px">{{ r.created_at | ts_utc('%d %b %H:%M') }}</td>
-          <td><a href="/policy/{{ r.policy_pda or r.quote_id }}">{{ r.symbol or (r.mint | short(5)) }}</a></td>
-          <td>{% if r.house %}<span class="chip slate">HOUSE</span>{% elif r.replay %}<span class="chip replay">REPLAY</span>{% else %}<span class="chip good">LIVE</span>{% endif %}</td>
-          <td class="num">{{ r.cover_usdc | usd }}</td><td class="num">{{ r.premium_usdc | usd }}</td>
-          <td><span class="chip">{{ r.policy_status }}</span></td>
-          <td>{% if r.verdict %}<span class="chip {{ {'PAYOUT':'v-payout','NO_EVENT':'v-noevent','REFUSE':'v-refuse'}.get(r.verdict, '') }}">{{ r.verdict }}{% if r.verdict_code %} {{ r.verdict_code }}{% endif %}</span>{% else %}<span class="dim">—</span>{% endif %}</td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table></div>
-    <div class="panel-foot"><span>Full book with refusals: <a class="amber" href="/book">/book</a></span><span class="cg">Data by CoinGecko API</span></div>
+  <section class="core-sec">
+    <div class="panel">
+      <div class="panel-head"><div><h3>Recent policies</h3><div class="panel-sub">Everyone's, from the public book. HOUSE rows are shadow quotes, never bought; REPLAY rows judge a historical window.</div></div></div>
+      <div class="scroll-x"><table class="table">
+        <thead><tr><th>Opened (UTC)</th><th>Token</th><th>Book</th><th class="num">Cover</th><th class="num">Premium</th><th>Status</th><th>Verdict</th></tr></thead>
+        <tbody>
+        {% for r in recent %}
+          <tr>
+            <td class="mono" style="font-size:12px">{{ r.created_at | ts_utc('%d %b %H:%M') }}</td>
+            <td><a href="/policy/{{ r.policy_pda or r.quote_id }}">{{ r.symbol or (r.mint | short(5)) }}</a></td>
+            <td>{% if r.house %}<span class="chip slate">HOUSE</span>{% elif r.replay %}<span class="chip replay">REPLAY</span>{% else %}<span class="chip good">LIVE</span>{% endif %}</td>
+            <td class="num">{{ r.cover_usdc | usd }}</td><td class="num">{{ r.premium_usdc | usd }}</td>
+            <td><span class="chip">{{ r.policy_status }}</span></td>
+            <td>{% if r.verdict %}<span class="chip {{ {'PAYOUT':'v-payout','NO_EVENT':'v-noevent','REFUSE':'v-refuse'}.get(r.verdict, '') }}">{{ r.verdict }}{% if r.verdict_code %} {{ r.verdict_code }}{% endif %}</span>{% else %}<span class="dim">—</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      <div class="panel-foot"><span>Full book with refusals: <a class="amber" href="/book">/book</a></span><span class="cg">Data by CoinGecko API</span></div>
+    </div>
   </section>
   {% endif %}
 </div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/policy.js?v=2" defer></script>
 {% endblock %}

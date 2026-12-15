@@ -1,0 +1,164 @@
+/* Shared app-page layer for /book, /proof, /gallery, /vaults, /bonds (Pearl light, tokens.css + lifeline.css).
+   Compact page header (what the page shows + the key answer), no object photos, no cover heroes: the product's own
+   data is the visual. The pearl light shows only as a faint glow and a thin crest under the header.
+   Every class is prefixed ap- so nothing leaks into the other pages. Under prefers-reduced-motion nothing moves. */
+
+/* ---------------------------------------------------------------- compact header */
+.ap-head { position: relative; isolation: isolate; padding: 44px 0 28px; display: grid;
+  grid-template-columns: minmax(0, 1fr) auto; gap: 18px 40px; align-items: end; }
+.ap-head::before { content: ""; position: absolute; z-index: -1; pointer-events: none; inset: -40px -48px 0 auto; width: min(760px, 70%);
+  background:
+    radial-gradient(42% 60% at 78% 30%, rgba(154, 154, 146, .10), transparent 70%),
+    radial-gradient(36% 52% at 60% 64%, rgba(133, 118, 120, .09), transparent 72%),
+    radial-gradient(34% 50% at 92% 72%, rgba(102, 112, 138, .09), transparent 72%),
+    radial-gradient(30% 44% at 70% 10%, rgba(107, 126, 116, .07), transparent 72%);
+  filter: blur(6px); animation: ap-drift 22s var(--ease-sine) infinite alternate; }
+@keyframes ap-drift { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(-28px, 10px, 0) scale(1.06); } }
+.ap-head::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, var(--sl-hairline) 0%, #857678 30%, #9A9A92 52%, #6B7E74 72%, #66708A 88%, var(--sl-hairline) 100%);
+  opacity: .55; }
+.ap-head .eyebrow { margin-bottom: 12px; font-size: 12.5px; }
+.ap-head .eyebrow a { color: var(--muted); }
+.ap-head .eyebrow a:hover { color: var(--text); }
+.ap-head .eyebrow .sep { color: var(--dim); }
+.ap-head h1 { font-size: clamp(28px, 3.2vw, 42px); line-height: 1.08; letter-spacing: -.03em; max-width: 820px; }
+.ap-head .lede { font-size: 15px; line-height: 1.55; margin-top: 12px; max-width: 720px; }
+.ap-side { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; min-width: 0; max-width: 460px; }
+.ap-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.ap-actions .btn { padding: 11px 18px; font-size: 14px; }
+.ap-actions .btn.primary { padding: 12px 20px; font-size: 14px; }
+.ap-meta { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.ap-pill { display: inline-flex; align-items: center; gap: 8px; font: 400 11.5px/1 var(--mono); color: var(--muted);
+  border: 1px solid var(--line-soft); border-radius: var(--r-pill); padding: 7px 11px; white-space: nowrap; background: rgba(236, 234, 230, .02); }
+.ap-pill a { border-bottom: 1px dotted var(--sl-hairline-3); }
+.ap-pill .ap-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--good); flex: none; }
+.ap-pill .ap-dot.warn { background: var(--v-delay); }
+.ap-pill .ap-dot.off { background: var(--dim); }
+.ap-dot.pulse { animation: ap-pulse 2.2s ease-in-out infinite; }
+@keyframes ap-pulse { 50% { opacity: .3; } }
+@media (max-width: 900px) {
+  .ap-head { grid-template-columns: 1fr; padding: 28px 0 22px; align-items: start; }
+  .ap-head::before { inset: -20px -20px 0 auto; width: 100%; }
+  .ap-side { align-items: flex-start; max-width: none; }
+  .ap-actions, .ap-meta { justify-content: flex-start; }
+  .ap-pill { white-space: normal; max-width: 100%; flex-wrap: wrap; gap: 4px 8px; line-height: 1.4; }
+}
+
+/* ---------------------------------------------------------------- the key answer, right under the header */
+.ap-answer { margin-top: 24px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+.ap-answer > div { padding: 24px 26px; min-width: 0; }
+.ap-answer > div + div { border-left: 1px solid var(--line); }
+.ap-answer .ap-k { font-size: 12.5px; color: var(--muted); }
+.ap-answer .ap-say { font-size: clamp(18px, 1.7vw, 22px); line-height: 1.35; letter-spacing: -.01em; color: var(--text); margin: 10px 0 0; max-width: 640px; }
+.ap-answer .ap-say b { font-weight: 500; }
+.ap-answer .ap-sub { font-size: 13px; color: var(--muted); line-height: 1.6; margin: 10px 0 0; }
+@media (max-width: 900px) { .ap-answer { grid-template-columns: 1fr; } .ap-answer > div + div { border-left: 0; border-top: 1px solid var(--line); } }
+
+/* figure pair: two big numbers side by side (predicted -> realized, model -> naive) */
+.ap-pair { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-top: 12px; }
+.ap-pair .n { font: 500 38px/1 var(--sans); letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+.ap-pair .n.soft { color: var(--muted); }
+.ap-pair .arrow { color: var(--dim); font-size: 18px; }
+.ap-pair-l { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font: 400 11px/1.4 var(--mono); color: var(--dim); }
+@media (max-width: 720px) { .ap-pair .n { font-size: 30px; } }
+
+/* KPI strip: one connected surface, cells separated by hairlines */
+.ap-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--r-lg); overflow: hidden; margin-top: 16px; }
+.ap-kpis > div { padding: 20px 22px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); min-width: 0; }
+.ap-kpis > div:nth-child(4n) { border-right: 0; }
+.ap-kpis > div:nth-last-child(-n+4) { border-bottom: 0; }
+.ap-kpis .v { font: 500 26px/1.05 var(--sans); letter-spacing: -.6px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ap-kpis .v small { font: 400 12.5px/1 var(--mono); color: var(--dim); margin-left: 4px; letter-spacing: 0; }
+.ap-kpis .k { color: var(--muted); font-size: 12.5px; margin-top: 10px; line-height: 1.4; }
+@media (max-width: 900px) {
+  .ap-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ap-kpis > div:nth-child(4n) { border-right: 1px solid var(--line); }
+  .ap-kpis > div:nth-child(2n) { border-right: 0; }
+  .ap-kpis > div:nth-last-child(-n+4) { border-bottom: 1px solid var(--line); }
+  .ap-kpis > div:nth-last-child(-n+2) { border-bottom: 0; }
+  .ap-kpis > div { padding: 16px; }
+  .ap-kpis .v { font-size: 21px; }
+}
+
+/* section titles inside app pages: small, plain */
+.ap-sec { display: flex; justify-content: space-between; align-items: baseline; gap: 12px 20px; flex-wrap: wrap; margin: 48px 0 16px; }
+.ap-sec h2 { font-size: clamp(20px, 1.9vw, 26px); line-height: 1.2; letter-spacing: -.02em; max-width: 880px; }
+.ap-sec p { margin: 8px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.6; max-width: 820px; }
+.ap-sec .ap-sec-r { font-size: 12px; color: var(--dim); }
+
+/* segmented filter (client-side only) */
+.ap-seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--sl-deep); flex-wrap: wrap; }
+.ap-seg button, .ap-seg a { font: 500 12.5px/1 var(--sans); color: var(--muted); background: none; border: 0; border-radius: var(--r-pill);
+  padding: 8px 13px; cursor: pointer; white-space: nowrap; transition: color .2s, background-color .2s; }
+.ap-seg button:hover, .ap-seg a:hover { color: var(--text); }
+.ap-seg .on, .ap-seg [aria-pressed="true"], .ap-seg [aria-current="true"] { color: var(--sl-ink); background: var(--pearl-button); }
+.ap-seg .n { font: 400 11px/1 var(--mono); opacity: .7; margin-left: 4px; }
+
+/* plain notes and a collapsible block for long explanations */
+.ap-note { color: var(--dim); font-size: 12.5px; line-height: 1.6; margin: 14px 0 0; max-width: 900px; }
+.ap-note a, .ap-sub a { border-bottom: 1px dotted var(--sl-hairline-3); }
+details.ap-more { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); margin-top: 16px; }
+details.ap-more > summary { list-style: none; cursor: pointer; padding: 16px 22px; display: flex; justify-content: space-between; gap: 12px;
+  align-items: center; font-size: 14px; color: var(--text); }
+details.ap-more > summary::-webkit-details-marker { display: none; }
+details.ap-more > summary::after { content: "+"; font: 400 16px/1 var(--mono); color: var(--dim); transition: transform .3s var(--ease-out-quint); }
+details.ap-more[open] > summary::after { transform: rotate(45deg); }
+details.ap-more > summary .ap-k { color: var(--dim); font-size: 12px; margin-left: auto; margin-right: 12px; }
+details.ap-more > .ap-more-body { padding: 0 22px 20px; border-top: 1px solid var(--line); }
+
+/* ---------------------------------------------------------------- /book */
+.bk-chart-wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 20px; align-items: start; }
+@media (max-width: 1040px) { .bk-chart-wrap { grid-template-columns: 1fr; } }
+.bk-say { font-size: 14px; color: var(--text); line-height: 1.55; margin: 0 0 14px; }
+.bk-say .dim { font-size: 12.5px; }
+#rows td, #commits td { white-space: nowrap; font-size: 12.5px; }
+#rows tr.ap-hide { display: none; }
+.bk-legend { display: flex; gap: 16px; flex-wrap: wrap; font: 400 11px/1 var(--mono); color: var(--muted); }
+.bk-legend i { display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: rgba(152, 147, 138, .45); }
+.bk-legend i.dot { width: 8px; height: 8px; border-radius: 50%; background: #D9D6CF; }
+
+/* ---------------------------------------------------------------- /proof */
+.pf-verdict { display: inline-flex; align-items: center; gap: 8px; font: 500 11.5px/1 var(--mono); letter-spacing: .04em; text-transform: uppercase;
+  padding: 6px 10px; border-radius: var(--r-sm); border: 1px solid var(--line-soft); color: var(--muted); }
+.pf-verdict.under { color: var(--v-delay); border-color: rgba(196, 180, 138, .4); background: rgba(196, 180, 138, .07); }
+.pf-verdict.inside { color: var(--v-noevent); border-color: rgba(159, 179, 166, .4); background: rgba(159, 179, 166, .07); }
+.pf-verdict.over { color: var(--v-refuse); border-color: rgba(163, 170, 196, .4); background: rgba(163, 170, 196, .07); }
+
+/* ---------------------------------------------------------------- /vaults */
+.vx-head-tiers { margin-top: 2px; }
+.vx-risks.vx-risks-compact { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-top: 0; border: 1px solid var(--line);
+  border-radius: var(--r-lg); background: var(--panel); overflow: hidden; }
+.vx-risks-compact .vx-risk { border: 0; border-radius: 0; padding: 18px 20px; gap: 6px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.vx-risks-compact .vx-risk:nth-child(3n) { border-right: 0; }
+.vx-risks-compact .vx-risk:nth-last-child(-n+3) { border-bottom: 0; }
+.vx-risks-compact .vx-risk h3 { font-size: 14px; }
+.vx-risks-compact .vx-risk p { font-size: 12.5px; line-height: 1.55; }
+.vx-risks-compact .vx-risk-k { border-top: 0; padding-top: 2px; font-size: 11px; color: var(--dim); }
+@media (max-width: 1040px) {
+  .vx-risks.vx-risks-compact { grid-template-columns: 1fr 1fr; }
+  .vx-risks-compact .vx-risk:nth-child(3n) { border-right: 1px solid var(--line); }
+  .vx-risks-compact .vx-risk:nth-child(2n) { border-right: 0; }
+  .vx-risks-compact .vx-risk:nth-last-child(-n+3) { border-bottom: 1px solid var(--line); }
+  .vx-risks-compact .vx-risk:nth-last-child(-n+2) { border-bottom: 0; }
+}
+@media (max-width: 640px) {
+  .vx-risks.vx-risks-compact { grid-template-columns: 1fr; }
+  .vx-risks-compact .vx-risk { border-right: 0 !important; border-bottom: 1px solid var(--line) !important; }
+  .vx-risks-compact .vx-risk:last-child { border-bottom: 0 !important; }
+}
+
+/* ---------------------------------------------------------------- /bonds */
+.bd-status { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); line-height: 1.5;
+  border: 1px solid var(--line-soft); border-radius: var(--r-md); padding: 10px 14px; background: rgba(236, 234, 230, .02); max-width: 520px; }
+.bd-status b { color: var(--text); font-weight: 500; }
+.bd-status.off { border-color: rgba(196, 180, 138, .35); background: rgba(196, 180, 138, .05); }
+
+/* ---------------------------------------------------------------- shared reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .ap-head::before, .ap-dot.pulse { animation: none; }
+  details.ap-more > summary::after { transition: none; }
+}
+html.llm-rm .ap-head::before, html.llm-rm .ap-dot.pulse { animation: none; }
+.bk-say b { font-weight: 500; }

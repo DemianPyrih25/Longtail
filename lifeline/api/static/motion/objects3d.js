@@ -24,9 +24,8 @@ export function init() {
   loadCSS("backdrop.css");
   if (reduced() || lowPower() || !desktop()) return;
   const targets = [];
-  document.querySelectorAll(".shield-ring.has-halo > img.fig-halo").forEach((img) => targets.push({ kind: "halo", img, host: img.parentElement }));
-  document.querySelectorAll(".has-ribbon > img.fig-ribbon").forEach((img) => targets.push({ kind: "ribbon", img, host: img.parentElement }));
-  document.querySelectorAll(".fig-band.rope > img.fig").forEach((img) => targets.push({ kind: "rope", img, host: img.parentElement }));
+  // the halo / ribbon / rope figures are retired (decorative object photos are no longer part of the design), so
+  // their live 3D twins are not started; only the countdown ring keeps its pearl ring
   document.querySelectorAll(".clock.cring").forEach((el) => targets.push({ kind: "vring", img: null, host: el,
     verdict: (el.closest("[data-verdict]") || {}).dataset?.verdict || "ACTIVE" }));
   if (!targets.length || !webglOK()) return;

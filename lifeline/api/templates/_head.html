@@ -1,0 +1,32 @@
+{#- Shared <head> assets for every Lifeline page (landing and app shell). Include it first inside <head>:
+      {% set head_title = "Lifeline · Protect" %}{% include "_head.html" %}
+    Optional: head_desc (meta description), head_preload_poster (true on pages that show the light first). -#}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#121214">
+{%- set _title = head_title | default("Lifeline") %}
+{%- set _desc = head_desc | default("24-hour crash and rug cover for long-tail Solana tokens, on devnet with test USDC. A signed price or a coded refusal; a deterministic verdict anyone can re-run; every quote, policy and verdict in a public book.") %}
+<title>{{ _title }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<meta name="description" content="{{ _desc }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lifeline">
+<meta property="og:title" content="{{ _title }}">
+<meta property="og:description" content="{{ _desc }}">
+<meta property="og:image" content="/static/img/cover-og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A pearlescent band of light on a dark graphite ground, the Lifeline cover">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ _title }}">
+<meta name="twitter:description" content="{{ _desc }}">
+<meta name="twitter:image" content="/static/img/cover-og.png">
+{%- if head_preload_poster %}
+<link rel="preload" as="image" href="/static/img/hero-poster.webp" type="image/webp" fetchpriority="high">
+{%- endif %}
+<link rel="stylesheet" href="/static/css/tokens.css">

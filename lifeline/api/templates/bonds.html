@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Lifeline · Creator bonds{% endblock %}
 {% block head %}
+<link rel="stylesheet" href="/static/css/page-more.css">
 <style>
-  .flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 8px 0 0; }
+  .flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 0; }
   .flow .n { font: 500 12px/1 var(--mono); color: var(--muted); margin-bottom: 12px; }
   .flow h3 { margin: 0 0 10px; }
   .flow p { margin: 0 0 14px; font-size: 13.5px; }
@@ -16,37 +17,32 @@
   #bonds-rows td { white-space: nowrap; font-size: 12.5px; }
   .rules { display: grid; gap: 10px; font-size: 13.5px; }
   .rules b { font-weight: 500; }
+  .rules { padding: 18px 0 4px; }
+  #bond-rules .panel-foot { padding: 14px 0 0; border-top: 1px solid var(--line); }
 </style>
 {% endblock %}
 {% block body %}
 <div class="wrap">
-  <header class="page-head">
-    <div class="eyebrow">Creator bonds · first loss · {{ cluster }} test USDC</div>
-    <h1>First loss sits with the bond.</h1>
-    <p class="lede">Anyone, ideally the token's creator, can lock test USDC behind a token. When Fair Settle signs a PAYOUT on a policy
-      for that token, the bond pays its share of the claim first and the underwriters' vault pays only the rest. Holders see it as a
-      <span class="chip good">Bonded X%</span> badge on Protect and in the public book.</p>
+  <header class="page-head ap-head" aria-label="Creator bonds">
+    <div>
+      <div class="eyebrow"><span>Underwriters</span><span class="sep">/</span><span>Creator bonds · first loss</span><span class="chip amber tag">{{ cluster }} · test USDC</span></div>
+      <h1>First loss sits with the bond.</h1>
+      <p class="lede">Anyone, ideally the token's creator, can lock test USDC behind a token. On a PAYOUT the bond pays its share first and the underwriters' vault only the rest.
+        {% if bonds_supported %}Holders see it as a "Bonded n%" badge on Protect and in the public book.{% else %}Once bonds are live, holders will see a "Bonded n%" badge on Protect and in the public book.{% endif %}</p>
+    </div>
+    <div class="ap-side">
+      {% if bonds_supported %}
+      <div class="bd-status"><span class="ap-dot" style="width:8px;height:8px;border-radius:50%;background:var(--good)"></span><span><b>Live on {{ cluster }}.</b> The deployed program has the bond instructions.</span></div>
+      {% elif bonds_supported is none %}
+      <div class="bd-status off"><span><b>Status unknown.</b> Could not read the program on {{ cluster }}; posting is off.</span></div>
+      {% else %}
+      <div class="bd-status off"><span><b>Not live on {{ cluster }} yet.</b> Bonds go live after the {{ cluster }} program upgrade; until then no policy is sold with a bond.</span></div>
+      {% endif %}
+    </div>
   </header>
 
-  <section class="flow" aria-label="How a claim is paid">
-    <div class="panel"><div class="panel-body">
-      <div class="n">1</div><h3>Verdict PAYOUT</h3>
-      <p class="muted">Fair Settle signs PAYOUT: a clean hourly close at or below 20% of the reference, or the pool reserve down 90% or more, and no manipulation check failed.</p>
-      <div class="f">claim = cover</div>
-    </div></div>
-    <div class="panel"><div class="panel-body">
-      <div class="n">2</div><h3>Bond pays first</h3>
-      <p class="muted">The bond's share of each policy is fixed at purchase: the bond capital not yet reserved by other open policies, up to the cover. It moves into the vault with the verdict.</p>
-      <div class="f">from_bond = min(cover, bond free at purchase)</div>
-    </div></div>
-    <div class="panel"><div class="panel-body">
-      <div class="n">3</div><h3>Vault pays the rest</h3>
-      <p class="muted">Underwriters lose only the remainder. The buyer claims the full cover with the unchanged claim; a NO_EVENT or REFUSE verdict returns the share to the bond.</p>
-      <div class="f">from_vault = cover − from_bond</div>
-    </div></div>
-  </section>
-
-  <section class="section grid-2" style="grid-template-columns:1fr 1fr;align-items:start">
+{% set bond_tool %}
+  <section class="grid-2 bd-tool" style="grid-template-columns:1fr 1fr;align-items:start;margin-top:24px">
     <div class="panel">
       <div class="panel-head"><div><h3>Post or withdraw a bond</h3>
         <div class="panel-sub">Signed by your wallet, sent to the Lifeline program on {{ cluster }}.</div></div></div>
@@ -92,18 +88,33 @@
       <div class="panel-foot"><span>Read from the program's Bond and Vault accounts</span><span>{{ cluster }}</span></div>
     </div>
   </section>
+{% endset %}
+{% if bonds_supported %}{{ bond_tool }}{% endif %}
 
-  <section class="section"><div class="panel">
-    <div class="panel-head"><div><h3>Every bond onchain</h3>
-      <div class="panel-sub">All Bond accounts of program <span class="mono">{{ program_id[:6] }}…{{ program_id[-6:] }}</span>. Badge = free bond capital ÷ the Core vault's per-token cap.</div></div></div>
-    <div class="scroll-x"><table class="table">
-      <thead><tr><th>token</th><th>badge</th><th>held</th><th>reserved</th><th>paid to vaults</th><th>posted by</th><th>account</th></tr></thead>
-      <tbody id="bonds-rows"><tr><td colspan="7" class="dim">Reading bonds from {{ cluster }}…</td></tr></tbody>
-    </table></div>
-  </div></section>
+{% if not bonds_supported %}
+  <section>
+    <div class="ap-sec"><div><h2>How a claim is paid</h2></div></div>
+    <div class="flow" aria-label="How a claim is paid">
+    <div class="panel"><div class="panel-body">
+      <div class="n">1</div><h3>Verdict PAYOUT</h3>
+      <p class="muted">Fair Settle signs PAYOUT: a clean hourly close at or below 20% of the reference, or the pool reserve down 90% or more, and no manipulation check failed.</p>
+      <div class="f">claim = cover</div>
+    </div></div>
+    <div class="panel"><div class="panel-body">
+      <div class="n">2</div><h3>Bond pays first</h3>
+      <p class="muted">The bond's share of each policy is fixed at purchase: the bond capital not yet reserved by other open policies, up to the cover. It moves into the vault with the verdict.</p>
+      <div class="f">from_bond = min(cover, bond free at purchase)</div>
+    </div></div>
+    <div class="panel"><div class="panel-body">
+      <div class="n">3</div><h3>Vault pays the rest</h3>
+      <p class="muted">Underwriters lose only the remainder. The buyer claims the full cover with the unchanged claim; a NO_EVENT or REFUSE verdict returns the share to the bond.</p>
+      <div class="f">from_vault = cover − from_bond</div>
+    </div></div>
+    </div>
 
-  <section class="section"><div class="panel">
-    <div class="panel-head"><div><h3>The rules, as the program enforces them</h3></div></div>
+  <details class="ap-more" id="bond-rules">
+    <summary>The rules, as the program enforces them<span class="ap-k">badge, per policy, locking, creator label, owner, known limit</span></summary>
+    <div class="ap-more-body">
     <div class="panel-body rules">
       <div><b>Badge.</b> Bonded X% = the bond's free capital (held minus reserved) ÷ the Core vault's per-token cap, rounded down, at most 100%. It is how much of the most cover anyone can hold on this token the bond would absorb first.</div>
       <div><b>Per policy.</b> At purchase the bond reserves min(cover, free capital) for that policy. That number is stored onchain in the policy's BondCover account and shown on its row in the book.</div>
@@ -113,7 +124,61 @@
       <div><b>Known limit.</b> There is one bond per token. Any wallet can post the {{ min_post_usdc | int }} test-USDC minimum first and keep it there; the token's creator then cannot post a bond for that token until that wallet withdraws everything. No funds are at risk, and such a bond is labelled "posted by &lt;wallet&gt;", not the creator's.</div>
     </div>
     <div class="panel-foot"><span>Normative spec: docs/CONTRACTS.md section 8</span><span>No CoinGecko data is used for bonds</span></div>
+    </div>
+  </details>
+  </section>
+{% endif %}
+  <section><div class="ap-sec"><div><h2>Every bond onchain</h2></div></div><div class="panel">
+    <div class="panel-head"><div><div class="panel-sub" style="margin-top:0">All Bond accounts of program <span class="mono">{{ program_id[:6] }}…{{ program_id[-6:] }}</span>. Badge = free bond capital ÷ the Core vault's per-token cap.</div></div></div>
+    <div class="scroll-x"><table class="table">
+      <thead><tr><th>token</th><th>badge</th><th>held</th><th>reserved</th><th>paid to vaults</th><th>posted by</th><th>account</th></tr></thead>
+      <tbody id="bonds-rows"><tr><td colspan="7" class="dim">Reading bonds from {{ cluster }}…</td></tr></tbody>
+    </table></div>
   </div></section>
+
+{% if bonds_supported %}
+  <section>
+    <div class="ap-sec"><div><h2>How a claim is paid</h2></div></div>
+    <div class="flow" aria-label="How a claim is paid">
+    <div class="panel"><div class="panel-body">
+      <div class="n">1</div><h3>Verdict PAYOUT</h3>
+      <p class="muted">Fair Settle signs PAYOUT: a clean hourly close at or below 20% of the reference, or the pool reserve down 90% or more, and no manipulation check failed.</p>
+      <div class="f">claim = cover</div>
+    </div></div>
+    <div class="panel"><div class="panel-body">
+      <div class="n">2</div><h3>Bond pays first</h3>
+      <p class="muted">The bond's share of each policy is fixed at purchase: the bond capital not yet reserved by other open policies, up to the cover. It moves into the vault with the verdict.</p>
+      <div class="f">from_bond = min(cover, bond free at purchase)</div>
+    </div></div>
+    <div class="panel"><div class="panel-body">
+      <div class="n">3</div><h3>Vault pays the rest</h3>
+      <p class="muted">Underwriters lose only the remainder. The buyer claims the full cover with the unchanged claim; a NO_EVENT or REFUSE verdict returns the share to the bond.</p>
+      <div class="f">from_vault = cover − from_bond</div>
+    </div></div>
+    </div>
+
+  <details class="ap-more" id="bond-rules">
+    <summary>The rules, as the program enforces them<span class="ap-k">badge, per policy, locking, creator label, owner, known limit</span></summary>
+    <div class="ap-more-body">
+    <div class="panel-body rules">
+      <div><b>Badge.</b> Bonded X% = the bond's free capital (held minus reserved) ÷ the Core vault's per-token cap, rounded down, at most 100%. It is how much of the most cover anyone can hold on this token the bond would absorb first.</div>
+      <div><b>Per policy.</b> At purchase the bond reserves min(cover, free capital) for that policy. That number is stored onchain in the policy's BondCover account and shown on its row in the book.</div>
+      <div><b>Locked while it backs a policy.</b> Reserved capital cannot be withdrawn; it is paid to the vault on PAYOUT or released on NO_EVENT, REFUSE or expiry. Free capital can be withdrawn {{ cooldown_h }} h after the latest post.</div>
+      <div><b>Creator or not.</b> A bond is labelled as posted by the token's creator only when the posting wallet is the token's mainnet mint authority or its Metaplex metadata update authority. Otherwise, as for pump.fun tokens, it reads "posted by &lt;wallet&gt;".</div>
+      <div><b>Owner.</b> The first poster owns the bond; only that wallet can add or withdraw. An empty bond (nothing held, nothing reserved) passes to the next poster.</div>
+      <div><b>Known limit.</b> There is one bond per token. Any wallet can post the {{ min_post_usdc | int }} test-USDC minimum first and keep it there; the token's creator then cannot post a bond for that token until that wallet withdraws everything. No funds are at risk, and such a bond is labelled "posted by &lt;wallet&gt;", not the creator's.</div>
+    </div>
+    <div class="panel-foot"><span>Normative spec: docs/CONTRACTS.md section 8</span><span>No CoinGecko data is used for bonds</span></div>
+    </div>
+  </details>
+  </section>
+{% else %}
+  <details class="ap-more bd-later" id="bond-tool-later">
+    <summary>Post or withdraw a bond<span class="ap-k">available after the {{ cluster }} program upgrade</span></summary>
+    <div class="ap-more-body">
+{{ bond_tool }}    </div>
+  </details>
+{% endif %}
 </div>
 {% endblock %}
 {% block scripts %}

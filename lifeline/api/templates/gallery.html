@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% set active = "gallery" %}
 {% block title %}Lifeline · Manipulation gallery · REPLAY{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/gallery.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/page-more.css"><link rel="stylesheet" href="/static/css/gallery.css">{% endblock %}
 {% block body %}
 {% macro tl_item(t) %}{% if t.kind == "mark" %}<li class="mark"><span class="t mono">{{ t.time }}</span><span class="what">{{ t.what }}</span></li>{% else %}<li class="tx {{ t.kind }}">
   <details><summary><span class="t mono">{{ t.time }}</span><span class="kind">{{ t.kind }}</span><a class="who mono" href="{{ t.who_link }}" title="{{ t.who_full }}" rel="noopener">{{ t.who }}</a><span class="what">{{ t.what }}</span><a class="sig mono" href="{{ t.link }}" title="{{ t.sig }}" rel="noopener">{{ t.short }} ↗</a></summary>
@@ -9,35 +9,51 @@
       <ul>{% for ch in t.checks %}<li>{{ ch }}</li>{% endfor %}</ul></div>
   </details></li>{% endif %}{% endmacro %}
 <div class="wrap gallery">
-  <header class="page-head gal-hero">
-    <div class="eyebrow"><a href="/proof" class="muted">Proof</a><span class="dim">/</span><span>Manipulation gallery</span><span class="chip replay">REPLAY</span></div>
-    {% if available %}
-    <h1>{{ cases | length }} real crashes we would not pay.</h1>
-    <p class="lede">Fair Settle 1.0.0 replayed real long-tail crashes on historical windows. In each case below, the token's hourly close fell
-      below 20% of its reference, so naive last-price settlement would have paid. The manipulation checks refused instead.
-      Every transaction named here is a real Solana mainnet transaction, fetched from public RPC and checked; open any of them on Solscan.</p>
-    <div class="gal-chips">
-      <span>rule set 1.0.0</span>
-      <span>{{ cases | length }} cases · {{ n_tx }} transactions verified on mainnet</span>
-      <span>{{ n_sells }} sells · {{ n_links }} transfers</span>
-      {% if verified_at %}<span>verified {{ verified_at }}</span>{% endif %}
-      <span><a href="/gallery.json">gallery.json</a></span>
+  <header class="page-head ap-head gal-hero">
+    <div>
+      <div class="eyebrow"><a href="/proof">Proof</a><span class="sep">/</span><span>Manipulation gallery</span><span class="chip replay">REPLAY</span></div>
+      {% if available %}
+      <h1>{{ cases | length }} real crashes we would not pay.</h1>
+      <p class="lede">In each case the hourly close fell below 20% of the reference, so naive last-price settlement would have paid. Fair Settle's manipulation checks refused instead.
+        Every transaction named here is a real Solana mainnet transaction; open any of them on Solscan.</p>
+      {% else %}
+      <h1>No verified manipulation cases on this server.</h1>
+      <p class="lede">The gallery shows only cases with real mainnet transaction signatures that were checked against public RPC.
+        <span class="mono">lifeline/api/gallery_cases.json</span> is missing or empty here, so nothing is shown.</p>
+      {% endif %}
     </div>
-    <p class="gal-note">Concentration facts, not proof of intent. Every case is labelled <b>REPLAY</b>: a historical window judged with the live rules,
-      not a live policy. Sell shares and trigger closes are Lifeline-computed from market data · <a class="cg" href="https://www.coingecko.com/en/api">Data by CoinGecko API</a></p>
-    {% else %}
-    <h1>No verified manipulation cases on this server.</h1>
-    <p class="lede">The gallery shows only cases with real mainnet transaction signatures that were checked against public RPC.
-      <span class="mono">lifeline/api/gallery_cases.json</span> is missing or empty here, so nothing is shown.</p>
+    {% if available %}
+    <div class="ap-side">
+      <div class="ap-meta gal-chips">
+        <span class="ap-pill">rule set 1.0.0</span>
+        <span class="ap-pill">{{ n_tx }} transactions verified on mainnet</span>
+        <span class="ap-pill">{{ n_sells }} sells · {{ n_links }} transfers</span>
+        {% if verified_at %}<span class="ap-pill">verified {{ verified_at }}</span>{% endif %}
+        <span class="ap-pill"><a href="/gallery.json">gallery.json</a></span>
+      </div>
+    </div>
     {% endif %}
   </header>
 
   {% if available %}
-  <nav class="gal-index" aria-label="Cases">
+  <section class="gal-list panel" aria-label="Cases">
+    <div class="gal-list-head"><span>Case</span><span>Verdict</span><span>Seller entity share of crash selling</span><span class="num">Trigger close</span><span class="num">Mainnet tx</span></div>
     {% for c in cases %}
-    <a href="#{{ c.id }}"><span class="mono dim">{{ loop.index }}</span><b>{{ c.symbol }}</b><span class="chip v-refuse">{{ c.verdict_label }}</span><span class="dim">{{ c.entity_share }} of selling</span></a>
+    {% set ft = c.txs | selectattr("kind", "equalto", "sell") | first %}
+    <div class="gal-row">
+      <a class="gal-row-main" href="#{{ c.id }}"><span class="mono dim">{{ loop.index }}</span><b>{{ c.symbol }}</b><span class="dim gal-row-date">{{ c.cw_text }}</span></a>
+      <span class="gal-row-v"><span class="chip v-refuse">{{ c.verdict_label }}</span><span class="dim">{{ c.check_label }}</span></span>
+      <span class="gal-row-share" title="{{ c.entity_share }} of crash-window selling against a {{ c.threshold }} limit">
+        <span class="gal-mini" aria-hidden="true"><span style="width:{{ '%.1f' % [c.share.entity_share_ppm / 10000, 100] | min }}%"></span><i style="left:{{ '%.1f' % c.threshold_pct }}%"></i></span>
+        <span class="mono">{{ c.entity_share }}</span><span class="dim">&gt; {{ c.threshold }}</span></span>
+      <span class="num mono">{{ c.trigger_text }}</span>
+      <span class="num mono">{{ c.n_tx }}{% if ft %} · <a href="{{ ft.link }}" title="{{ ft.sig }}" rel="noopener">{{ ft.short }} ↗</a>{% endif %}</span>
+    </div>
     {% endfor %}
-  </nav>
+  </section>
+  <p class="ap-note">Concentration facts, not proof of intent. Every case is labelled <b>REPLAY</b>: a historical window judged with the live rules,
+    not a live policy. Sell shares and trigger closes are Lifeline-computed from market data · <a class="cg" href="https://www.coingecko.com/en/api">Data by CoinGecko API</a></p>
+  <div style="height:32px"></div>
 
   {% for c in cases %}
   <article class="panel gal-case" id="{{ c.id }}">

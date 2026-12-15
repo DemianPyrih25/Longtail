@@ -53,7 +53,11 @@
   }
   function depPreview() {
     const amt = parseUsdc($("vx-dep-amt").value);
-    $("vx-dep-shares").textContent = amt && amt > 0n ? group(sharesFor(amt)) : "—";
+    // shares are raw program units; what they are worth today is the readable number, the raw count is in the tooltip
+    const dsh = amt && amt > 0n ? sharesFor(amt) : null;
+    const dEl = $("vx-dep-shares");
+    dEl.textContent = dsh ? `≈ ${usdc(assetsFor(dsh))} test USDC of shares` : "—";
+    dEl.title = dsh ? `${group(dsh)} shares (raw units)` : "";
     updateButtons();
   }
   function wdPreview() {

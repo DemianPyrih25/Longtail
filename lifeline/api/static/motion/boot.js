@@ -30,14 +30,17 @@
     || !!(nav.connection && nav.connection.saveData);
 
   d.classList.add(RM ? "llm-rm" : "llm");
+  /* Calm mode (app pages: <html data-motion="calm"> from base.html): content is visible at once and only subtle
+     touches run, so nothing is pre-hidden and there is no smooth-scroll hijack. */
+  const CALM = d.getAttribute("data-motion") === "calm";
 
   /* M2: first-screen intro targets start hidden only when we run before the body is parsed. Opacity only: no layout. */
-  if (!RM && inHead) {
+  if (!RM && !CALM && inHead) {
     d.classList.add("llm-pre");
     const st = document.createElement("style");
     st.id = "llm-pre";
     st.textContent = [
-      ".nav > *", ".hero-light .hero-copy > *", ".page-head > *", ".proof-hero > :not(svg)", ".pol-hero > div > *",
+      ".appbar-in > *", ".hero-light .hero-copy > *", ".page-head > *", ".proof-hero > :not(svg)", ".pol-hero > div > *",
       ".pol-hero > aside", ".protect-main > *", ".counters > *",
     ].map((s) => "html.llm-pre " + s).join(",") + "{opacity:0}";
     document.head.appendChild(st);
@@ -62,7 +65,7 @@
   css(BASE + "motion.css");
 
   const ctx = (window.LLMotion = window.LLMotion || {});
-  Object.assign(ctx, { RM, lowPower, base: BASE, vendor: VENDOR, mq,
+  Object.assign(ctx, { RM, calm: CALM, lowPower, base: BASE, vendor: VENDOR, mq,
     fine: !!(window.matchMedia && matchMedia("(pointer: fine)").matches),
     pointer: { x: 0, y: 0, cx: innerWidth / 2, cy: innerHeight / 2 } });
   addEventListener("pointermove", (e) => {
@@ -76,9 +79,9 @@
     .then(() => Promise.all([
       window.ScrollTrigger ? 0 : js(VENDOR + "gsap/ScrollTrigger.min.js"),
       window.SplitText ? 0 : js(VENDOR + "gsap/SplitText.min.js"),
-      RM || window.Lenis ? 0 : js(VENDOR + "lenis/lenis.min.js"),
+      RM || CALM || window.Lenis ? 0 : js(VENDOR + "lenis/lenis.min.js"),
     ]));
-  if (!RM) css(VENDOR + "lenis/lenis.css");
+  if (!RM && !CALM) css(VENDOR + "lenis/lenis.css");
 
   const domReady = new Promise((r) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", r, { once: true }) : r()));
   const fontsReady = document.fonts ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 700))]) : Promise.resolve();

@@ -252,8 +252,7 @@ def create_app(service: Service | None = None, *, loops: bool | None = None) -> 
                 "reserve_reader": s.reserves.available, "loops": state["loops"]}
 
     # ---------------------------------------------------------------- public page
-    @app.get("/", response_class=HTMLResponse)
-    @app.get("/book", response_class=HTMLResponse)
+    @app.get("/book", response_class=HTMLResponse)   # "/" is the landing page (pages.py)
     def book_page(request: Request):
         s = svc()
         return TEMPLATES.TemplateResponse(request, "book.html", {

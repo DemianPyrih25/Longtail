@@ -116,8 +116,21 @@ def num(x: Any, dp: int = 0) -> str:
     return "—" if x is None else f"{float(x):,.{dp}f}"
 
 
+def cell_text(cell: Any) -> str:
+    """The model's age x volume cell in plain words: "30-90d | $1k-10k" -> "30–90 days old, trading $1k–10k a day"."""
+    if not cell:
+        return "—"
+    parts = [p.strip() for p in str(cell).split("|")]
+    age = parts[0].replace("-", "–")
+    if age.endswith("d"):
+        age = age[:-1] + " days old"
+    if len(parts) > 1:
+        return f"{age}, trading {parts[1].replace('-', '–')} a day"
+    return age
+
+
 for _name, _fn in {"usd": usd, "short": short, "ts_utc": ts_utc, "times_x": times_x, "pct_ppm": pct_ppm,
-                   "pct": pct, "price": price, "num": num}.items():
+                   "pct": pct, "price": price, "num": num, "cell_text": cell_text}.items():
     TEMPLATES.env.filters[_name] = _fn
 
 
@@ -283,9 +296,9 @@ def reliability_svg(rel: list[dict]) -> Markup:
         o.append(f'<circle cx="{x:.1f}" cy="{Y(float(b["obs"])):.1f}" r="5" fill="#D6A465"/>')
         o.append(f'<text x="{x:.1f}" y="{Y(float(b["obs_hi"])) - 8:.1f}" class="cv" text-anchor="middle">{i}</text>')
     last = rel[-1]
-    o.append(f'<text x="{X(float(last["pred_mean"])) - 12:.1f}" y="{Y(float(last["obs"])) + 4:.1f}" class="cl" '
-             f'text-anchor="end">bin {len(rel)} · {last["events"]} events · {float(last["obs"]) * 100:.2f}% observed vs '
-             f'{float(last["pred_mean"]) * 100:.2f}% predicted</text>')
+    # the top bin's numbers sit in the empty upper-left of the plot, clear of the y-axis labels and the points
+    o.append(f'<text x="{L + 14}" y="{T + 16}" class="cl">bin {len(rel)}: {last["events"]} events · '
+             f'{float(last["obs"]) * 100:.2f}% observed vs {float(last["pred_mean"]) * 100:.2f}% predicted</text>')
     o.append(f'<text x="{W - R}" y="{H - 6}" class="cl" text-anchor="end">mean predicted P(event) per pool-day →</text>'
              f'<text x="{L}" y="{T - 10}" class="cl">observed rate per pool-day (Wilson 95%)</text></svg>')
     return Markup("".join(o))
@@ -381,6 +394,17 @@ def policy_context(pv: dict, *, now: int, suffix: str, cluster_name: str, onchai
     finalized = status in ("NO_EVENT", "REFUSE") and oc_status == 5
     expired_after_verdict = status == "EXPIRED" and (oc_has_verdict or finalized)
     ctx.update(finalized=finalized, expired_after_verdict=expired_after_verdict)
+    # the lifecycle this policy actually went through (not every possible state): ACTIVE -> verdict -> claim / expire
+    path = ["ACTIVE"]
+    if status == "DELAY":
+        path.append("DELAY")
+    elif status == "CLAIMED":
+        path += ["PAYOUT", "CLAIMED"]
+    elif status != "ACTIVE":
+        path.append(status)
+    if finalized and path[-1] != "EXPIRED":
+        path.append("EXPIRED")
+    ctx["path"] = path
     fin_note = (" The policy was then finalized onchain with expire (status Expired): no funds moved and nothing "
                 "was refunded; the verdict stays readable onchain.") if finalized else ""
     cover = usd(pol.get("cover_usdc"))
@@ -465,7 +489,30 @@ def policy_context(pv: dict, *, now: int, suffix: str, cluster_name: str, onchai
     }
     ctx["countdown_to"] = pol.get("end_ts") if status in ("ACTIVE", "DELAY") and not replay else None
     ctx["claimable"] = status == "PAYOUT" and not ctx["house"] and bool(pol.get("policy_pda"))
+    ctx["next_text"] = _next_text(status, pol, ctx, cover)
     return ctx
+
+
+def _next_text(status: str, pol: dict, ctx: dict, cover: str) -> str:
+    """One plain sentence for the policy page: what happens next and what (if anything) the holder should do."""
+    if status == "ACTIVE":
+        if pol.get("verdict"):
+            return "The settler has decided and is posting the signed verdict onchain. This page reloads when it lands."
+        return (f"Nothing to do. Fair Settle checks the policy every 30 minutes until {ts_utc(pol.get('end_ts'))} UTC. "
+                f"If a trigger fires and the checks pass, {cover} becomes claimable here.")
+    if status == "DELAY":
+        return "Nothing to do. DELAY is never posted onchain; the settler retries every 30 minutes and this page reloads on a verdict."
+    if status == "PAYOUT":
+        if ctx["house"]:
+            return "A HOUSE shadow policy is settled offchain only: there is nothing to claim."
+        return f"Claim {cover} with the buyer wallet {short(pol.get('buyer'))}. One signature; a PAYOUT never expires."
+    if status == "CLAIMED":
+        return "Nothing left to do. The cover was paid onchain; anyone can re-run the verdict with the command below."
+    if status in ("NO_EVENT", "REFUSE") or ctx.get("expired_after_verdict"):
+        return "Nothing to claim. The verdict is final; anyone can re-run it with the command below and get the same answer."
+    if status == "EXPIRED":
+        return "Nothing to claim. The net premium went back to the buyer wallet when the policy was expired."
+    return ""
 
 
 # ---------------------------------------------------------------------------------------------- proof page
@@ -571,6 +618,291 @@ def _recent_policies(s: Any, n: int = 25) -> list[dict]:
     return (live + house)[:n]
 
 
+# ---------------------------------------------------------------------------------------------- landing "/"
+# The two devnet REPLAY policies of the P0 acceptance run (docs/P0_STATUS.md, flows B and C). When they are not in
+# this backend's database (another cluster, tests) the latest REPLAY policy with the same verdict is used instead,
+# and a scene with no such policy says so ("—") rather than showing a sample.
+LANDING_PAYOUT_PDA = "DwEWN6BokXLQBkUudDCxaZYEbkp8R23wau2TtdiX77Aw"
+LANDING_REFUSE_PDA = "DAYsrjWim3UouiMf7gmpAafW9yMoQ6Ybnm1AoWBTC5jS"
+
+
+def _view(s: Any, ident: str | None) -> dict | None:
+    if not ident:
+        return None
+    try:
+        return s.policy_view(ident)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _replay_policy(s: Any, preferred: str, verdict: str, code: int | None = None) -> dict | None:
+    def fits(pv: dict | None) -> bool:
+        pol = (pv or {}).get("policy") or {}
+        return bool(pol.get("replay") and pol.get("verdict") == verdict and pol.get("evidence")
+                    and (code is None or pol.get("verdict_code") == code))
+    pv = _view(s, preferred)
+    if fits(pv):
+        return pv
+    rows = s.db.all("""SELECT p.quote_id FROM policies p JOIN quotes q ON q.quote_id = p.quote_id
+                       WHERE p.verdict = ? AND (COALESCE(q.flags, 0) & 1) = 1 ORDER BY p.decided_at DESC LIMIT 10""",
+                    [verdict])
+    for r in rows:
+        pv = _view(s, r["quote_id"])
+        if fits(pv):
+            return pv
+    return None
+
+
+def _series_geom(ev: dict, W: int = 640, H: int = 300) -> dict | None:
+    """Coordinates for the landing's animated price chart: hourly clean close as a ratio of the reference."""
+    L, R, T, B = 6, 6, 16, 28
+    s = ev.get("series") or {}
+    pts = [(int(t), int(v)) for t, v in zip(s.get("boundaries") or [], s.get("ratio_ppm") or []) if v is not None]
+    if len(pts) < 2:
+        return None
+    terms = ev.get("terms") or {}
+    trig = int(terms.get("price_ratio_ppm") or 200_000)
+    t0, t1 = pts[0][0], pts[-1][0]
+    ymax = max(1_100_000, int(max(v for _, v in pts) * 1.06))
+    X = lambda t: L + (t - t0) / max(1, t1 - t0) * (W - L - R)  # noqa: E731
+    Y = lambda v: T + (1 - v / ymax) * (H - T - B)              # noqa: E731
+    d = " ".join(f"{'M' if i == 0 else 'L'}{X(t):.1f},{Y(v):.1f}" for i, (t, v) in enumerate(pts))
+    ep = (((ev.get("trigger") or {}).get("episodes")) or [None])[0] or {}
+    hit = None
+    if ep.get("trigger_at") and ep.get("min_ratio_ppm") is not None:
+        at = int(ep["trigger_at"])
+        hit = {"x": round(X(at), 1), "y": round(Y(int(ep["min_ratio_ppm"])), 1), "at": at,
+               "ratio_ppm": int(ep["min_ratio_ppm"]), "frac": round((at - t0) / max(1, t1 - t0), 4),
+               "outcome": ep.get("outcome"), "code": ep.get("code")}
+    cw = ep.get("cw") or []
+    ticks = [(round(X(t), 1), hhmm(t)) for t in range(t0, t1 + 1, 6 * 3600)]
+    return {"w": W, "h": H, "d": d, "area": f"{d} L{X(t1):.1f},{Y(0):.1f} L{X(t0):.1f},{Y(0):.1f} Z",
+            "trig_y": round(Y(trig), 1), "ref_y": round(Y(1_000_000), 1), "base_y": round(Y(0), 1), "trig_ppm": trig,
+            "hit": hit, "cw": [round(X(int(cw[0])), 1), round(X(int(cw[1])), 1)] if len(cw) == 2 else None,
+            "ticks": ticks, "n": len(pts), "low_ppm": min(v for _, v in pts), "t0": t0, "t1": t1}
+
+
+def _case(pv: dict, suffix: str, chart_h: int = 300) -> dict:
+    """One REPLAY policy as the landing shows it: terms, chart, checks, named wallets, links (all from the record)."""
+    q, pol = pv.get("quote") or {}, pv.get("policy") or {}
+    ev = pol.get("evidence") or {}
+    terms = ev.get("terms") or {}
+    bd = q.get("breakdown") or {}
+    checks = _checks(ev)
+    c201 = next((c for c in ev.get("checks") or [] if int(c.get("numeric") or 0) == 201), None) or {}
+    m201, f201 = c201.get("metrics") or {}, c201.get("facts") or {}
+    named = set((f201.get("entity") or {}).get("wallets") or [])
+    sellers = [{"wallet": x.get("wallet"), "short": short(x.get("wallet")), "share_ppm": int(x.get("share_ppm") or 0),
+                "pct": pct_ppm(x.get("share_ppm")), "named": x.get("wallet") in named,
+                "url": _mainnet_link("address", x.get("wallet", ""))} for x in (f201.get("top_sellers") or [])[:5]]
+    pda = pol.get("policy_pda") or pol.get("quote_id")
+    cobj = C.BY_NUM.get(int(pol.get("verdict_code") or 0))
+    return {
+        "pda": pda, "pda_short": short(pda, 6), "mint": pol.get("mint"), "mint_short": short(pol.get("mint")),
+        "mint_url": _mainnet_link("address", pol.get("mint", "")), "status": DISPLAY_STATUS.get(pol.get("status"), "—"),
+        "verdict": pol.get("verdict"), "code": pol.get("verdict_code"),
+        "code_name": cobj.name if cobj else None, "code_text": cobj.text if cobj else None,
+        "cover_usdc": pol.get("cover_usdc"), "premium_usdc": pol.get("premium_usdc"), "hazard": q.get("hazard"),
+        "cell": bd.get("cell"), "age_days": bd.get("age_days"),
+        "window_start": terms.get("window_start"), "window_end": terms.get("window_end"),
+        "ref_price": terms.get("ref_price") or (ev.get("reference") or {}).get("ref_price"),
+        "geom": _series_geom(ev, H=chart_h), "checks": checks,
+        "sellers": sellers, "group_share_ppm": (f201.get("entity") or {}).get("share_ppm"),
+        "named_wallets": [{"wallet": w, "short": short(w), "url": _mainnet_link("address", w)}
+                          for w in (f201.get("entity") or {}).get("wallets") or []],
+        "limit_ppm": m201.get("threshold_ppm"), "n_sells": m201.get("n_sells"), "n_sellers": m201.get("n_sellers"),
+        "top_share_ppm": m201.get("top_wallet_share_ppm"),
+        "evidence_commit": pol.get("evidence_commit"), "decided_at": pol.get("decided_at"),
+        "settle_url": _cluster_link("tx", pol["settle_tx"], suffix) if pol.get("settle_tx") else None,
+        "buy_url": _cluster_link("tx", pol["buy_tx"], suffix) if pol.get("buy_tx") else None,
+        "verify_command": pv.get("verify_command") or f"lifeline verify {pda}",
+        "attribution": (ev.get("attribution") or {}).get("text"),
+    }
+
+
+def _quote_example(s: Any) -> tuple[dict | None, dict | None]:
+    """The latest priced quote and the latest Q_TOO_YOUNG refusal on the book (live quotes first, HOUSE otherwise).
+    A quote priced above the minimum premium is preferred, so the price build on the landing shows the model at work."""
+    from ..model.premium import MIN_PREMIUM_RAW
+
+    def latest(cond: str) -> dict | None:
+        for house in (0, 1):
+            r = s.db.one(f"""SELECT quote_id FROM quotes WHERE house = ? AND (COALESCE(flags, 0) & 1) = 0
+                             AND COALESCE(stub, 0) = 0 AND {cond} ORDER BY created_at DESC LIMIT 1""", [house])
+            if r:
+                return (_view(s, r["quote_id"]) or {}).get("quote")
+        return None
+    priced = latest(f"premium_usdc > {int(MIN_PREMIUM_RAW)}") or latest("premium_usdc IS NOT NULL")
+    young = latest("refusal_code = 1001")
+    return priced, young
+
+
+SIGNAL_NAMES = {"reserve_drain": "Pool reserve drop", "concentration": "Holder concentration",
+                "creator_selling": "Creator selling", "holder_selling": "Large holders selling",
+                "anomalous_share": "Anomalous trades"}
+
+
+def price_build(q: dict | None) -> dict | None:
+    """How a signed premium is built, in test USDC, from the quote's own terms and the published premium formula
+    (lifeline/model/premium.py): base risk, the two loads, the live-signal multiplier, the fee, then the minimum and
+    the rounding to whole cents. The parts add up exactly to the signed premium."""
+    if not q or q.get("premium_usdc") is None or q.get("hazard") is None:
+        return None
+    from ..model import premium as PM
+    bd = q.get("breakdown") or {}
+    try:
+        cover = int(q["cover_usdc"])
+        h, hu = float(q["hazard"]), float(q.get("hazard_upper") or q["hazard"])
+        m = float(bd.get("signal_multiplier") or 1.0)
+        p = PM.compute(cover, h, hu, max(1.0, m))
+    except (KeyError, TypeError, ValueError):
+        return None
+    usdc = PM.USDC
+    base = cover * h
+    adverse = cover * h * PM.ADVERSE_LOAD
+    capital = cover * p.capital_rate
+    signals = cover * (p.net_rate - p.risk_rate - p.capital_rate)
+    gross = cover * p.net_rate / (1 - PM.PROTOCOL_FEE_BPS / 10_000)
+    fee = gross - cover * p.net_rate
+    prem = int(q["premium_usdc"])
+    floor_add = max(0.0, prem - gross) if p.floor_binds else 0.0
+    rounding = prem - gross - floor_add
+    fired, neutral = [], 0
+    for f in bd.get("factors") or []:
+        k = str(f.get("key") or "")
+        if not k.startswith("signal."):
+            continue
+        eff = str(f.get("effect") or "")
+        if eff in ("x1.00", "×1.00", ""):
+            neutral += 1
+        else:
+            fired.append({"name": SIGNAL_NAMES.get(k[7:], f.get("label") or k[7:]), "value": f.get("value"),
+                          "effect": eff.replace("x", "×", 1)})
+    parts = [("base", "Base risk", base), ("adverse", "Adverse-selection load", adverse),
+             ("capital", "Uncertainty charge", capital), ("signals", "Live signals", signals),
+             ("fee", "Protocol fee", fee)]
+    if floor_add > 0:   # shown as the rest once the other parts are rounded to the cent, so the rows add up exactly
+        shown = sum(round(v / usdc, 2) for _, _, v in parts) * usdc
+        parts.append(("floor", "Raised to the minimum", max(0.0, prem - shown)))
+    elif rounding > 0.5:
+        parts.append(("round", "Rounded up to the cent", rounding))
+    total = sum(v for _, _, v in parts) or 1
+    segs = [{"key": k, "label": lab, "usdc": v / usdc, "w": round(v / total * 100, 2)} for k, lab, v in parts if v > 0]
+    return {"segments": segs, "model_usdc": gross / usdc, "premium_usdc": prem / usdc, "floor_binds": p.floor_binds,
+            "min_usdc": PM.MIN_PREMIUM_RAW / usdc, "multiplier": m, "fired": fired, "neutral": neutral,
+            "fee_pct": PM.PROTOCOL_FEE_BPS / 100}
+
+
+def _group_feed(rows: list[dict], n: int = 8) -> list[dict]:
+    """Collapse identical consecutive book rows (same token, book, cover, premium and state) into one row with a count,
+    so repeated test quotes read as one line "×N" instead of filling the feed."""
+    out: list[dict] = []
+    for r in rows:
+        f = _feed_row(r)
+        sig = (f["token"], f["kind"], f["cover"], f["premium"], f["state"])
+        if out and out[-1]["_sig"] == sig:
+            out[-1]["count"] += 1
+            continue
+        f.update(_sig=sig, count=1)
+        out.append(f)
+        if len(out) > n:
+            break
+    return out[:n]
+
+
+def _recorded_verify(cluster_name: str, pda: str | None) -> dict | None:
+    """The `lifeline verify` output recorded by scripts/e2e_acceptance.py for this policy on this cluster, if any."""
+    if not pda:
+        return None
+    rec = _read_json(ROOT / "data" / f"e2e_acceptance_{cluster_name}.json") or {}
+    steps = rec.get("steps") or {}
+    step = next((v for v in steps.values() if isinstance(v, dict) and v.get("policy_pda") == pda), None)
+    ver = next((v for v in (steps.get("verify") or {}).values() if isinstance(v, dict) and v.get("policy") == pda), None)
+    if not step or not ver:
+        return None
+    text = step.get("verify_text_tail") or ""
+    lines = text.split("--- checks ---", 1)[1].strip("\r\n").splitlines() if "--- checks ---" in text else \
+        [f"  [{'OK' if ok else 'MISMATCH'}] {k}" for k, ok in (ver.get("checks") or {}).items()] + \
+        ["MATCH" if ver.get("match") else "MISMATCH"]
+    return {"lines": [ln.rstrip() for ln in lines if ln.strip()], "match": bool(ver.get("match")),
+            "exit_code": ver.get("exit_code"), "recorded_at": rec.get("finished_at"),
+            "claim_url": (steps.get("payout") or {}).get("claim_tx_url")}
+
+
+def _feed_row(r: dict) -> dict:
+    kind = "HOUSE" if r.get("house") else "REPLAY" if r.get("replay") else "LIVE"
+    if r.get("quote_status") == "refused":
+        state, cls = f"refused {r.get('refusal_code')}", "refuse"
+    elif r.get("verdict"):
+        state = f"{r['verdict']}{' ' + str(r['verdict_code']) if r.get('verdict_code') else ''}"
+        cls = {"PAYOUT": "payout", "REFUSE": "refuse", "NO_EVENT": "noevent"}.get(r["verdict"], "delay")
+    elif r.get("policy_status"):
+        state, cls = str(r["policy_status"]), "delay"
+    else:
+        state, cls = str(r.get("quote_status") or "—"), "na"
+    return {"id": r.get("policy_pda") or r.get("quote_id"), "t": hhmm(r["created_at"]) if r.get("created_at") else "—",
+            "token": r.get("symbol") or short(r.get("mint")), "kind": kind, "stub": bool(r.get("stub")),
+            "cover": usd(r.get("cover_usdc")), "premium": usd(r.get("premium_usdc")),
+            "hazard": pct(r.get("hazard")) if r.get("hazard") else "—", "state": state, "cls": cls}
+
+
+def _min_age_d() -> float | None:
+    try:
+        from ..model.pricing import MIN_AGE_D
+        return float(MIN_AGE_D)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _landing_reliability(rel: list[dict] | None) -> dict | None:
+    """The landing's small reliability chart: one scale for both axes (so the diagonal is the real 45° line), tick
+    labels, and the top bucket's counts (crashes seen vs expected) taken from the calibration artifact."""
+    if not rel:
+        return None
+    W, H, L, R, T, B = 320, 236, 40, 14, 14, 34
+    top = max(max(float(b["obs_hi"]) for b in rel), max(float(b["pred_max"]) for b in rel)) * 1.06
+    step = next(s for s in (0.0025, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0) if top / s <= 5)
+    top = math.ceil(top / step - 1e-9) * step
+    X = lambda v: L + v / top * (W - L - R)    # noqa: E731
+    Y = lambda v: T + (1 - v / top) * (H - T - B)  # noqa: E731
+    ticks = [round(i * step, 6) for i in range(int(round(top / step)) + 1)]
+    pts = [{"x": round(X(float(b["pred_mean"])), 1), "y": round(Y(float(b["obs"])), 1),
+            "lo": round(Y(float(b["obs_lo"])), 1), "hi": round(Y(float(b["obs_hi"])), 1),
+            "pred": float(b["pred_mean"]), "obs": float(b["obs"]), "events": int(b.get("events") or 0),
+            "expected": float(b["pred_mean"]) * int(b.get("units") or 0)} for b in rel]
+    last = pts[-1]
+    return {"w": W, "h": H, "l": L, "r": W - R, "t": T, "b": round(Y(0), 1), "pts": pts, "top_pt": last,
+            "diag": (round(X(0), 1), round(Y(0), 1), round(X(top), 1), round(Y(top), 1)),
+            "xt": [(round(X(v), 1), f"{v * 100:g}%") for v in ticks], "yt": [(round(Y(v), 1), f"{v * 100:g}%") for v in ticks]}
+
+
+def landing_context(s: Any) -> dict:
+    """Everything the landing page shows, read from the running system (book DB, calibration artifacts, the recorded
+    devnet acceptance run). Missing pieces stay None and render as "—"; nothing here is a sample."""
+    base = _base_ctx(s, "landing")
+    stats = s.stats()
+    rows = (s.book(limit=60).get("rows") or [])
+    payout_pv = _replay_policy(s, LANDING_PAYOUT_PDA, "PAYOUT")
+    refuse_pv = _replay_policy(s, LANDING_REFUSE_PDA, "REFUSE", 201) or _replay_policy(s, LANDING_REFUSE_PDA, "REFUSE")
+    payout = _case(payout_pv, base["explorer_suffix"]) if payout_pv else None
+    refuse = _case(refuse_pv, base["explorer_suffix"], chart_h=200) if refuse_pv else None
+    priced, young = _quote_example(s)
+    proof = proof_context()
+    cal = proof.get("cal") if proof.get("available") else None
+    rel_chart = _landing_reliability(cal.get("reliability") if cal else None)
+    base.update(
+        stats=stats, signed=max(0, int(stats.get("quotes") or 0) - int(stats.get("refusals") or 0)),
+        feed=_group_feed(rows), build=price_build(priced),
+        payout=payout, refuse=refuse, quote=priced, young=young, min_age_d=_min_age_d(),
+        verify=_recorded_verify(base["cluster"], (refuse or {}).get("pda")),
+        payout_record=_recorded_verify(base["cluster"], (payout or {}).get("pda")),
+        cal=cal, proof=proof, relc=rel_chart,
+        pricing_stub=bool(getattr(s.price, "is_stub", False)),
+        check_rules=sorted(CHECK_RULES.items()), codes_1001=C.BY_NUM[1001].text,
+    )
+    return base
+
+
 # ---------------------------------------------------------------------------------------------- router
 class SendTxIn(BaseModel):
     transaction: str
@@ -586,14 +918,20 @@ def build_router(svc: Callable[[], Any]) -> APIRouter:
         except Exception:  # noqa: BLE001
             raise ApiFailure(400, "not a base58 public key") from None
 
+    @router.get("/", response_class=HTMLResponse)
+    def landing_page(request: Request):
+        return TEMPLATES.TemplateResponse(request, "landing.html", landing_context(svc()))
+
     @router.get("/protect", response_class=HTMLResponse)
     def protect_page(request: Request, mint: str | None = None):
         s = svc()
         lo, hi = _cover_bounds()
         codes = {c.num: {"name": c.name, "text": c.text, "kind": c.kind} for c in C.BY_NUM.values()}
         ctx = _base_ctx(s, "protect")
+        from ..model.premium import CONSTANTS as PREMIUM_CONSTANTS
         ctx.update(prefill_mint=mint or "", cover_min=lo, cover_max=hi, codes=codes,
-                   quote_codes=[c for c in C.BY_NUM.values() if c.kind == "quote"])
+                   quote_codes=[c for c in C.BY_NUM.values() if c.kind == "quote"],
+                   pricing_consts=dict(PREMIUM_CONSTANTS, MIN_AGE_D=_min_age_d()))
         return TEMPLATES.TemplateResponse(request, "protect.html", ctx)
 
     @router.get("/policy", response_class=HTMLResponse)

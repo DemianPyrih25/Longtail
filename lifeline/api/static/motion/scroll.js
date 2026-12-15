@@ -5,7 +5,10 @@
      (digit roll) that are removed when they finish;
    - real values are in the HTML from first paint: the roll is a visual layer, live values never roll from zero;
    - "Data by CoinGecko API" (.cg) is never hidden; the REPLAY chip appears together with its subject;
-   - prefers-reduced-motion: init() returns at once, the page stays exactly as served. */
+   - prefers-reduced-motion: init() returns at once, the page stays exactly as served;
+   - calm mode (app pages, <body data-motion="calm">): content is visible at once and is never hidden, delayed or
+     re-typed. Only subtle touches run: card spotlight on hover, the verdict sweep (no hiding), live values that change,
+     the response to a quote the visitor asked for, the countdown pulse, section seams, button sheen. */
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -29,9 +32,10 @@ export function init(ctx) {
   const area = (el) => { const r = el.getBoundingClientRect(); return r.width * r.height; };
   const once = (el, fn, start = "top 88%") => ScrollTrigger.create({ trigger: el, start, once: true, onEnter: () => fn(el) });
   ctx.ease = E;
+  const calm = (ctx.calm = ctx.calm || document.body.dataset.motion === "calm" || document.documentElement.dataset.motion === "calm");
 
   /* ------------------------------------------------------------------ M1 smooth scroll */
-  if (Lenis) {
+  if (Lenis && !calm) {
     const lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 1, syncTouch: false, autoRaf: false, allowNestedScroll: true, anchors: { offset: -24, duration: 1.2 } });
     lenis.on("scroll", ScrollTrigger.update);
     gsap.ticker.add((t) => lenis.raf(t * 1000));
@@ -286,11 +290,11 @@ export function init(ctx) {
   const lifted = new Set();
 
   /* M2 nav intro (first screen only) */
-  const navKids = $$(".nav > *");
+  const navKids = calm ? [] : $$(".appbar-in > *");
   if (navKids.length) gsap.fromTo(navKids, { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.7, ease: E.quint, stagger: 0.08, delay: 0.05, clearProps: "transform" });
 
   /* M3 companion: hero copy lifts away and fades a little as the hero leaves (scrubbed; content stays readable) */
-  $$(".hero-light").forEach((hero) => {
+  if (!calm) $$(".hero-light").forEach((hero) => {
     const copy = $(".hero-copy", hero);
     if (!copy || !desktop()) return;
     gsap.to(copy, { y: -64, opacity: 0.5, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.6 } });
@@ -301,7 +305,7 @@ export function init(ctx) {
     "main .panel", ".counters > div", ".stat-row", ".mini-stats > div", "main .term", ".limit", ".pay",
     ".hero-stats > div", "main > .wrap > .notice", ".protect-main > *",
   ].join(",");
-  const cards = $$(CARD_SEL).filter((el) => !el.closest(".hidden") || el.id === "quote-panel");
+  const cards = calm ? [] : $$(CARD_SEL).filter((el) => !el.closest(".hidden") || el.id === "quote-panel");
   const cardSet = new Set(cards);
   const topCards = cards.filter((el) => !inside(el, cardSet));
   topCards.forEach((el) => { lifted.add(el); handled.add(el); gsap.set(el, liftFrom(el)); });
@@ -319,7 +323,7 @@ export function init(ctx) {
   if (ctx.fine) {
     const TILT_SEL = ".counters > div, .terms-strip > .panel, .pay, .pol-hero > aside, .vx-tier, .flow > .panel";
     $$(".llm-card, .pol-hero > aside").forEach((el) => {
-      const tilt = el.matches(TILT_SEL) && el.getBoundingClientRect().width < 560;
+      const tilt = !calm && el.matches(TILT_SEL) && el.getBoundingClientRect().width < 560;
       const sx = gsap.quickTo(el, "--llm-spot", { duration: 0.25, ease: "power2.out" });
       let rx, ry;
       if (tilt) {
@@ -341,6 +345,7 @@ export function init(ctx) {
 
   /* headings M5/M7 (h1, h2 outside cards), eyebrows, ledes M6, actions */
   const units = [];
+  if (!calm) {
   $$("main h1, main h2").forEach((h) => { if (!inside(h, cardSet) && !h.closest(".hidden")) units.push([h, "head"]); });
   $$("main .eyebrow, main .section-eyebrow, .hero-chips, .status-row, .book-hero .live, .proof-hero > div:last-child, .vx-hero-meta").forEach((el) => { if (!inside(el, cardSet)) units.push([el, "fade"]); });
   $$("main .lede").forEach((p) => { if (!inside(p, cardSet) && !p.closest(".hidden")) units.push([p, "lines"]); });
@@ -372,9 +377,10 @@ export function init(ctx) {
     };
     top ? run() : once(el, run, "top 90%");
   });
+  }
 
   /* step lists light in order (M20 without a pin: the page has no pinned scene) */
-  $$(".ol").forEach((ol) => {
+  if (!calm) $$(".ol").forEach((ol) => {
     const steps = Array.from(ol.children);
     gsap.set(steps, { opacity: 0.25 });
     once(ol, () => gsap.to(steps, { opacity: 1, duration: 0.5, stagger: 0.28, delay: 0.3, ease: "power1.out", clearProps: "opacity" }), "top 85%");
@@ -384,11 +390,12 @@ export function init(ctx) {
   const NUM_SEL = ".counters .v, .stat-row .n, .mini-stats .n, .hero-stats .n, .score .big .a, .score .big .b, .pol-hero .bignum, .chart-foot .n, .vx-stats .n, .vx-stats .v";
   $$(NUM_SEL).forEach((el) => {
     const top = el.getBoundingClientRect().top < vh();
-    once(el, () => roll(el, top ? 0.6 : 0.25), "top 92%");
+    if (!calm) once(el, () => roll(el, top ? 0.6 : 0.25), "top 92%");
     if (el.id && el.closest(".counters")) watchLive(el);
   });
 
   /* charts and bars */
+  if (!calm) {
   $$("svg.chart").forEach((svg) => { if (!svg.closest("#chart")) chart(svg); });
   $$("#chart").forEach(chartHost);
   $$("main .table tbody").forEach(tbody);
@@ -415,14 +422,16 @@ export function init(ctx) {
     const L = p.getTotalLength(); gsap.set(p, { strokeDasharray: L, strokeDashoffset: L });
     gsap.to(p, { strokeDashoffset: 0, duration: 2.2, delay: 0.5, ease: E.inout, onComplete: () => { p.style.strokeDasharray = ""; p.style.strokeDashoffset = ""; } });
   });
+  }
 
   /* terminals and copy commands (M9) */
-  $$("main .term-body").forEach((b) => once(b, () => typeTerm(b, 0.35), "top 85%"));
-  $$("main .copy").forEach((c) => { if (!c.closest(".hidden")) once(c, () => typeLine(c, intro() ? 1.4 : 0.3), "top 95%"); });
+  if (!calm) $$("main .term-body").forEach((b) => once(b, () => typeTerm(b, 0.35), "top 85%"));
+  if (!calm) $$("main .copy").forEach((c) => { if (!c.closest(".hidden")) once(c, () => typeLine(c, intro() ? 1.4 : 0.3), "top 95%"); });
 
   /* M28 VerdictReveal on the policy verdict card: sweep in the verdict colour, stamp, kv rows, sellers */
   $$(".verdict-reveal").forEach((card) => {
     card.classList.add("llm-vsweep");
+    if (calm) { once(card, () => gsap.delayedCall(0.2, () => sheen(card)), "top 85%"); return; }   // sweep only, nothing hidden
     const big = $(".verdict-big, .bignum", card);
     const rows = $$(".kv > div", card);
     const note = $(".notice", card);
@@ -449,7 +458,7 @@ export function init(ctx) {
       gsap.fromTo(svg, { "--llm-r": "-110deg", opacity: 0 }, { "--llm-r": "0deg", opacity: 1, duration: 1.2, ease: E.inout, clearProps: "opacity", onComplete: () => { svg.style.rotate = ""; } });
       if (c) gsap.fromTo(c, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.7, delay: 0.4, ease: E.quint, clearProps: "filter,opacity" });
     };
-    if (!ring.closest(".hidden")) (ring.getBoundingClientRect().top < vh() ? gsap.delayedCall(0.5, run) : once(ring, run, "top 90%"));
+    if (!calm && !ring.closest(".hidden")) (ring.getBoundingClientRect().top < vh() ? gsap.delayedCall(0.5, run) : once(ring, run, "top 90%"));
     ring.__run = run;
     const t = $("#ring-t", ring);
     if (t) new MutationObserver(() => {
@@ -536,7 +545,7 @@ export function init(ctx) {
   });
 
   /* M39 footer: columns rise, the ids strip lifts, the word band rises; the attribution line never animates */
-  const ft = $(".footer");
+  const ft = calm ? null : $(".footer");
   if (ft) {
     const cols = $$(".footer-top > div", ft), ids = $(".ids", ft), disc = $(".disclaimer", ft), band = $(".wordband", ft);
     gsap.set(cols, { opacity: 0, y: 16 });
@@ -551,7 +560,7 @@ export function init(ctx) {
   }
 
   /* M29 magnetic pull on the hero CTAs (independent `translate`, so the existing hover transform still applies) */
-  if (ctx.fine) {
+  if (ctx.fine && !calm) {
     $$(".hero-actions .btn").forEach((b) => {
       gsap.set(b, { "--llm-tx": "0px", "--llm-ty": "0px" });
       b.style.translate = "var(--llm-tx, 0px) var(--llm-ty, 0px)";
