@@ -193,7 +193,9 @@
   }
 
   /* ---------------------------------------------------------------- shared clock and listeners */
-  const flow = Flow();
+  // the landing flows faster: shorter holds, quicker hand-overs and sweeps (app pages keep the calm defaults)
+  const LANDING = location.pathname === "/" || /\/index\.html?$/.test(location.pathname);
+  const flow = Flow(LANDING ? { holdMin: 2.2, holdMax: 4.5, blendMin: 1.3, blendMax: 2.0, ripple: 1.0, sweepMin: 3.0, sweepMax: 4.5, swirl: 0.3 } : null);
   const renderers = new Set();       // light.js instances: { wake(), canvas, crestClient() -> {x, y} | null, webgl }
   let pulseS = null;                  // { t0, dur, col, at: {x, y} client px | null, strength }
   let bloom = { t0: -1e9, dur: 1000, dir: 0 };   // dir +1 blooming in, -1 receding, 0 idle

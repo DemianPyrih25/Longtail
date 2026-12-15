@@ -9,8 +9,8 @@
    - Content is never hidden waiting for the scroll: cards, verdicts, named wallets and terminal lines are in their
      final layout from the start (dimmed at most) and motion only adds emphasis. Only plain counters count up, and
      only once; prices, percentages and amounts are always shown at their real value.
-   - The light (window.LifelineLight from static/js/light.js + static/motion/lightflow.js) gets a scene per section and a
-     verdict pulse when a verdict lands. Entry buttons are wired by static/js/entry.js. */
+   - The light (window.LifelineLight from static/js/light.js + static/motion/lightflow.js) is one steady stage for the
+     whole page: no scene changes and no pulses on scroll, it only keeps flowing in random directions. Entry buttons are wired by static/js/entry.js. */
 (function () {
   "use strict";
 
@@ -167,10 +167,8 @@
     const l = LL();
     if (l && typeof l.setScene === "function") l.setScene(SCENE[name] || "default", { duration: 1600 });
   }
-  function pulse(verdict, el) {
-    const l = LL();
-    if (l && typeof l.pulse === "function") l.pulse(verdict, { at: el });
-  }
+  // verdicts land on the cards only; the background light does not react, so it stays steady while scrolling
+  function pulse() {}
 
   /* ---------------------------------------------------------------- helpers for the chart scenes */
   function lenAtX(path, x) {   // arc length where the path first reaches x (paths go left to right)
@@ -270,9 +268,8 @@
       G.from(el, { opacity: 0, y: 22, duration: 0.7, ease: "expo.out", scrollTrigger: { trigger: el, start: "top 94%", once: true } });
     });
 
-    // light scenes
-    $$("[data-scene]").forEach((sec) => ST.create({ trigger: sec, start: "top 55%", end: "bottom 45%",
-      onToggle: (s) => { if (s.isActive) scene(sec.dataset.scene); } }));
+    // the light is one still stage for the whole landing: it never changes scene while you scroll, it only keeps
+    // flowing in its random directions behind the content
     scene("hero");
 
     const mm = G.matchMedia();

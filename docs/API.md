@@ -258,7 +258,7 @@ The resolver API carries only Lifeline's own records and Lifeline-computed evide
 policy's window, check metrics) plus chain-native identifiers; it never returns raw CoinGecko rows. Nothing in it is
 produced by an LLM.
 
-## Environment variables (not yet in `.env.example`)
+## Environment variables
 
 | Variable | Default | Used by |
 |---|---|---|
