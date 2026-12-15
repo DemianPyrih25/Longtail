@@ -271,6 +271,10 @@ def create_app(service: Service | None = None, *, loops: bool | None = None) -> 
     app.include_router(build_vaults_router(svc))
     register_bonds(app, svc)
     app.include_router(build_gallery_router(svc))
+    from .blink import build_router as build_blink_router  # P2: /actions.json, /api/actions/insure (Solana Action)
+    app.include_router(build_blink_router(svc))
+    from .resolver_api import register_resolver_api  # P2: /v1/resolver/* (public resolver API), /api reference page
+    register_resolver_api(app, svc)
     return app
 
 

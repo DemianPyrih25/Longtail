@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+{# P·10 "Blink & Resolver API", section "Resolver API" (design/3.pen, frame V7KjcK): the public API reference.
+   Every endpoint listed is filtered against this app's own routes at request time, so nothing planned is shown.
+   Example responses are produced live from this backend's data (resolver_api.api_page_context). #}
+{% block title %}Lifeline · Public API{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/page-api.css?v=1">{% endblock %}
+{% set groups = [
+  ("Public resolver API", [
+    ("GET", "/v1/resolver/rules", "/v1/resolver/rules", "Rule set 1.0.0: triggers, checks and their codes, keys"),
+    ("GET", "/v1/resolver/verdicts", "/v1/resolver/verdicts", "Settled verdicts, newest first, with a cursor"),
+    ("GET", "/v1/resolver/policies/{ident}", "/v1/resolver/policies/{id}", "Verdict, signed message, named wallets"),
+    ("GET", "/v1/resolver/policies/{ident}/verify", "…/{id}/verify", "lifeline verify, run on this server")]),
+  ("Quotes", [
+    ("POST", "/v1/quotes", "/v1/quotes", "Signed quote and unsigned buy transaction, or a refusal"),
+    ("POST", "/v1/policies/confirm", "/v1/policies/confirm", "Records a purchase by its transaction")]),
+  ("Policies", [
+    ("GET", "/v1/policies/{ident}", "/v1/policies/{id}", "Quote, policy, every verdict attempt"),
+    ("GET", "/v1/policies/{ident}/terms", "…/{id}/terms", "TermsDoc, revealed once decided"),
+    ("GET", "/v1/policies/{ident}/evidence", "…/{id}/evidence", "PublicEvidence behind evidence_commit"),
+    ("GET", "/v1/policies/{ident}/reserve-samples", "…/{id}/reserve-samples", "Pool reserves read over RPC"),
+    ("GET", "/v1/policies/{ident}/claim-tx", "…/{id}/claim-tx", "Unsigned claim transaction for a PAYOUT")]),
+  ("Public book", [
+    ("GET", "/v1/book", "/v1/book", "Quotes, policies and verdicts; limit, offset, house"),
+    ("GET", "/v1/book/stats", "/v1/book/stats", "Live, house, replay and stub blocks, calibration"),
+    ("GET", "/v1/book/commits", "/v1/book/commits", "Merkle commits and their onchain anchors"),
+    ("GET", "/v1/book/proof/{record_id}", "/v1/book/proof/{record_id}", "Inclusion proof of one record")]),
+  ("Vaults, faucet, service", [
+    ("GET", "/v1/vaults", "/v1/vaults", "Vault accounts from the chain, book totals"),
+    ("POST", "/v1/faucet", "/v1/faucet", "Test USDC on the program cluster, once per 24 h"),
+    ("GET", "/v1/health", "/v1/health", "Cluster, program id, pricing and settler keys"),
+    ("GET", "/proof.md", "/proof.md", "docs/PROOF.md, the out-of-sample calibration")]),
+] %}
+{% macro method(m) %}<span class="api-m {{ m | lower }}">{{ m }}</span>{% endmacro %}
+{% macro code_block(title, status, body) %}
+<div class="api-code">
+  <div class="api-code-head"><span class="mono">{{ title }}</span>{% if status %}<span class="api-status mono">{{ status }}</span>{% endif %}</div>
+  <pre class="api-code-body mono">{{ body }}</pre>
+</div>
+{% endmacro %}
+
+{% block body %}
+<div class="wrap api">
+  {# ------------------------------------------------------------------ API Header #}
+  <header class="api-hero">
+    <div class="api-hero-art" aria-hidden="true"><span class="api-sheet"></span><span class="api-fold"></span></div>
+    <div class="api-hero-copy">
+      <span class="api-eyebrow">Public resolver API · P2</span>
+      <h1 class="api-title">Read every quote, policy and verdict. Then check it yourself.</h1>
+      <p class="api-lede">JSON over HTTP from the one Lifeline backend. Reads need no key and GET is open to any origin.
+        Every endpoint on this page is a route of this server right now; nothing listed here is planned.</p>
+      <div class="api-base">
+        <div class="api-base-box"><span class="api-base-k">Base URL</span><span class="api-base-v mono" id="api-base">{{ base }}</span></div>
+        {% if public_url_set %}<span class="api-pub on"><i></i>public URL</span>{% else %}<span class="api-pub"><i></i>public URL not set</span>{% endif %}
+      </div>
+      <p class="api-src mono">FastAPI · OpenAPI at <a href="/docs">/docs</a> · {{ cluster }} program, test USDC · Data by CoinGecko API</p>
+    </div>
+  </header>
+
+  <div class="api-body">
+    {# ---------------------------------------------------------------- API Index #}
+    <nav class="api-index" aria-label="Endpoints">
+      {% for gname, items in groups %}
+        {% set shown = items | selectattr("1", "in", paths) | list %}
+        {% if shown %}
+        <div class="api-index-g">
+          <span class="api-index-h">{{ gname }}</span>
+          {% for m, p, label, _ in shown %}
+          <a class="api-index-i" href="#{{ p | replace('/', '-') | replace('{', '') | replace('}', '') | replace('.', '-') | trim('-') }}">{{ method(m) }}<span class="mono">{{ label }}</span></a>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endfor %}
+      {% if blink_routes %}
+      <div class="api-index-g">
+        <span class="api-index-h">Solana Action (Blink)</span>
+        {% for m, p in blink_routes %}<span class="api-index-i">{{ method(m) }}<span class="mono">{{ p }}</span></span>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <div class="api-index-g api-index-note">
+        <span class="api-index-h">Not public</span>
+        <p>POST /v1/admin/replay-quotes and /v1/admin/settle-now exist only when LIFELINE_ADMIN_TOKEN is set and answer
+          404 without the x-admin-token header. They issue REPLAY demo policies; they are not part of the public API.</p>
+      </div>
+    </nav>
+
+    <div class="api-content">
+      {# -------------------------------------------------------------- resolver: rules #}
+      <section class="api-ep" id="v1-resolver-rules">
+        <div class="api-ep-head">
+          <div class="api-ep-line">{{ method("GET") }}<h2 class="mono">/v1/resolver/rules</h2></div>
+          <p>The rule set the resolver compares against: the price and liquidity triggers, the five manipulation
+            checks with their REFUSE codes and precedence, verdict and delay codes, every constant of
+            <span class="mono">lifeline/resolver/rules.py</span>, the LIFELINE_VERDICT_V1 byte layout, the settler key,
+            program id and cluster.</p>
+        </div>
+        {{ code_block("request · shell", none, "curl -s " ~ base ~ "/v1/resolver/rules") }}
+        {{ code_block("response · this server · excerpt", "200", rules_json) }}
+        <div class="api-checks">
+          {% for c in rules.manipulation_checks %}
+          <div class="api-check">
+            <span class="api-check-code mono">REFUSE {{ c.code }}</span>
+            <span class="api-check-name mono">{{ c.name }}</span>
+            <p>{{ c.text }} Fires when {{ c.fires_when }}.</p>
+          </div>
+          {% endfor %}
+        </div>
+        <p class="api-note">Precedence when several fire: {{ rules.refuse_precedence | join(" > ") }}. Triggers: price
+          ≤ {{ (rules.triggers[0].threshold_ppm / 10000) | round | int }}% of the reference on liquidity-weighted clean
+          hourly closes; reserves down ≥ {{ (rules.triggers[1].threshold_ppm / 10000) | round | int }}% via RPC.</p>
+      </section>
+
+      {# -------------------------------------------------------------- resolver: verdicts #}
+      <section class="api-ep" id="v1-resolver-verdicts">
+        <div class="api-ep-head">
+          <div class="api-ep-line">{{ method("GET") }}<h2 class="mono">/v1/resolver/verdicts</h2></div>
+          <p>Settled policies with their verdicts, newest decision first. A real policy appears once its verdict is
+            posted onchain; DELAY is never a settled verdict. REPLAY rows are labelled; HOUSE shadow quotes are listed
+            only with <span class="mono">kind=house</span> or <span class="mono">kind=all</span>.</p>
+        </div>
+        <div class="api-params">
+          <div><span class="mono">kind</span><span>onchain (default: LIVE + REPLAY) · live · replay · house · all</span></div>
+          <div><span class="mono">status</span><span>payout · no_event · refused · claimed · expired</span></div>
+          <div><span class="mono">verdict</span><span>PAYOUT · NO_EVENT · REFUSE</span></div>
+          <div><span class="mono">code</span><span>a verdict code, e.g. 201</span></div>
+          <div><span class="mono">mint</span><span>the covered token</span></div>
+          <div><span class="mono">limit · cursor</span><span>1–200 (50) · the opaque next_cursor of the previous page</span></div>
+        </div>
+        {{ code_block("request · shell", none, "curl -s '" ~ base ~ "/v1/resolver/verdicts?verdict=REFUSE&limit=3'") }}
+        {% if verdicts_json %}
+          {{ code_block("response · this server · ?limit=3 · excerpt", "200", verdicts_json) }}
+        {% endif %}
+        <p class="api-note">{{ settled_onchain }} settled polic{{ 'y' if settled_onchain == 1 else 'ies' }} on {{ cluster }}
+          in this backend's book{% if settled_replay %}, {{ settled_replay }} of them REPLAY{% endif %}.</p>
+      </section>
+
+      {# -------------------------------------------------------------- resolver: one policy #}
+      <section class="api-ep" id="v1-resolver-policies-ident">
+        <div class="api-ep-head">
+          <div class="api-ep-line">{{ method("GET") }}<h2 class="mono">/v1/resolver/policies/{id}</h2></div>
+          <p>One policy by Policy PDA or quote id: verdict and code, the signed LIFELINE_VERDICT_V1 message with its
+            parsed fields and the settler signature checked by the server, the evidence commit (recomputed from the
+            published document) and its URL, the wallets the fired checks name, buy and settle transactions, the
+            REPLAY label. While a policy is active the answer says so and carries no verdict.</p>
+        </div>
+        {% if example_policy %}
+          {{ code_block("request · shell", none, "curl -s " ~ base ~ "/v1/resolver/policies/" ~ example_policy) }}
+          {% if policy_json %}{{ code_block("response · this server · excerpt", "200", policy_json) }}{% endif %}
+        {% else %}
+          {{ code_block("request · shell", none, "curl -s " ~ base ~ "/v1/resolver/policies/<policy_pda | quote_id>") }}
+          <p class="api-note">No settled policy in this backend's book yet, so there is no live example to show.</p>
+        {% endif %}
+      </section>
+
+      {# -------------------------------------------------------------- resolver: verify #}
+      <section class="api-ep" id="v1-resolver-policies-ident-verify">
+        <div class="api-ep-head">
+          <div class="api-ep-line">{{ method("GET") }}<h2 class="mono">/v1/resolver/policies/{id}/verify</h2></div>
+          <p>Runs the same check as <span class="mono">lifeline verify</span> on this server: reads the Policy account
+            on {{ cluster }}, re-hashes the revealed TermsDoc and the published evidence, re-collects market data as of
+            <span class="mono">decided_at</span>, re-runs the resolver and answers MATCH or MISMATCH per check
+            (onchain_account, terms_commit, published_evidence, verdict, code, evidence_commit) with the recomputed
+            values and an evidence diff. Results are cached per policy, evidence commit and status.</p>
+        </div>
+        {{ code_block("request · shell", none, "curl -s " ~ base ~ "/v1/resolver/policies/" ~ (example_policy or "<id>") ~ "/verify") }}
+        <div class="api-rows">
+          <div><span class="api-code-k mono">200</span><span>result MATCH or MISMATCH, anchored, exit_code 0 or 1, checks[], recomputed, evidence_diff</span></div>
+          <div><span class="api-code-k mono">409</span><span>{ "error": "not settled yet: …", "exit_code": 3 }, the CLI's exit 3 for an Active policy</span></div>
+          <div><span class="api-code-k mono">429</span><span>verify has its own bucket: {{ limits.verify_per_hour }} per hour per client, burst {{ limits.verify_burst }}</span></div>
+          <div><span class="api-code-k mono">503</span><span>another verify is running on this server; Retry-After 15</span></div>
+        </div>
+        <p class="api-note">This runs on the Lifeline server with its own data access. For a check that does not
+          trust this server, run <span class="mono">uv run lifeline verify &lt;policy&gt; --api {{ base }}</span> with your
+          own COINGECKO_API_KEY and SOLANA_MAINNET_RPC.</p>
+      </section>
+
+      {# -------------------------------------------------------------- limits and caching #}
+      <section class="api-ep" id="limits">
+        <div class="api-ep-head">
+          <h2 class="api-h2">Limits, caching, CORS</h2>
+          <p>Applied to every <span class="mono">/v1/resolver/*</span> route. Counters live in this process's memory.</p>
+        </div>
+        <div class="api-rows">
+          <div><span class="api-code-k mono">rate</span><span>{{ limits.read_per_min }} requests per minute per client IP, burst {{ limits.read_burst }}; over it: 429 with Retry-After and retry_after_s</span></div>
+          <div><span class="api-code-k mono">ETag</span><span>every 200 carries an ETag; send it back in If-None-Match for a 304</span></div>
+          <div><span class="api-code-k mono">cache</span><span>rules 1 h · settled policy 60 s · verdict list 30 s · verify 5 min · active policy no-cache</span></div>
+          <div><span class="api-code-k mono">CORS</span><span>Access-Control-Allow-Origin: * for GET; preflight allows If-None-Match</span></div>
+        </div>
+      </section>
+
+      {# -------------------------------------------------------------- the rest of /v1 #}
+      <section class="api-ep" id="others">
+        <div class="api-ep-head">
+          <h2 class="api-h2">Quotes, policies, book, vaults and service</h2>
+          <p>The rest of the backend's JSON API. Amounts are raw test-USDC units, 6 decimals (50000000 = 50.00).</p>
+        </div>
+        <div class="api-table">
+          {% for gname, items in groups[1:] %}
+            {% for m, p, label, desc in items if p in paths %}
+            <div class="api-tr" id="{{ p | replace('/', '-') | replace('{', '') | replace('}', '') | replace('.', '-') | trim('-') }}">
+              {{ method(m) }}<span class="mono api-tr-p">{{ p | replace('{ident}', '{id}') }}</span><span class="api-tr-d">{{ desc }}</span>
+            </div>
+            {% endfor %}
+          {% endfor %}
+        </div>
+      </section>
+
+      {# -------------------------------------------------------------- errors #}
+      <section class="api-ep" id="errors">
+        <div class="api-ep-head">
+          <h2 class="api-h2">Errors</h2>
+          <p>Every failure is JSON with one <span class="mono">error</span> string and, sometimes, extra fields. The
+            messages below are strings the code returns.</p>
+        </div>
+        <div class="api-rows">
+          <div><span class="api-code-k mono">400</span><span class="mono">{ "error": "limit must be between 1 and 200" }</span></div>
+          <div><span class="api-code-k mono">404</span><span class="mono">{ "error": "unknown policy or quote" }</span></div>
+          <div><span class="api-code-k mono">404</span><span class="mono">{ "error": "evidence is revealed only after the policy is decided" }</span></div>
+          <div><span class="api-code-k mono">409</span><span class="mono">{ "error": "not settled yet: …", "exit_code": 3 }</span></div>
+          <div><span class="api-code-k mono">429</span><span class="mono">{ "error": "rate limit: too many requests to the resolver API", "retry_after_s": … }</span></div>
+          <div><span class="api-code-k mono">502</span><span class="mono">{ "error": "verify failed: …", "exit_code": 2 }</span></div>
+        </div>
+      </section>
+
+      {# -------------------------------------------------------------- verify yourself #}
+      <section class="api-ep" id="verify-yourself">
+        <div class="api-ep-head">
+          <h2 class="api-h2">Check it without us</h2>
+          <p>Three checks that need nothing from this server beyond the published data.</p>
+        </div>
+        <div class="api-steps">
+          <div class="api-step"><span class="api-step-n mono">1</span><h3>Re-run Fair Settle</h3>
+            <pre class="api-cmd mono">uv run lifeline verify &lt;policy&gt; --api {{ base }}</pre>
+            <p>Reads the Policy account, the revealed terms and the published evidence, fetches the market data again
+              with your own access and recomputes the verdict, the code and the evidence commit.</p></div>
+          <div class="api-step"><span class="api-step-n mono">2</span><h3>Check book inclusion</h3>
+            <pre class="api-cmd mono">GET /v1/book/proof/v:&lt;quote_id&gt;</pre>
+            <p>Hash the canonical record, fold the sibling hashes and compare the root with the BookCommit account at
+              <span class="mono">book_pda</span>.</p></div>
+          <div class="api-step"><span class="api-step-n mono">3</span><h3>Check the signatures</h3>
+            <pre class="api-cmd mono">message_hex · signature_hex</pre>
+            <p>A verdict is the 162-byte LIFELINE_VERDICT_V1 signed by the settler key
+              <span class="mono" title="{{ settler_pubkey }}">{{ settler_pubkey[:6] }}…{{ settler_pubkey[-4:] }}</span>; a quote is
+              the 266-byte LIFELINE_QUOTE_V1 signed by the pricing key
+              <span class="mono" title="{{ pricing_pubkey }}">{{ pricing_pubkey[:6] }}…{{ pricing_pubkey[-4:] }}</span>.</p></div>
+        </div>
+        <p class="api-src mono">{{ cluster }} · rule {{ rules.rule_version }} · examples generated at request time from this backend · {{ attribution.text }}</p>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  // copy the base URL on click (no network)
+  var b = document.getElementById("api-base");
+  if (b && navigator.clipboard) b.addEventListener("click", function () { navigator.clipboard.writeText(b.textContent.trim()); });
+})();
+</script>
+{% endblock %}
